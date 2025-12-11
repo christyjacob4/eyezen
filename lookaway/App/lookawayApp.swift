@@ -1,0 +1,206 @@
+//
+//  lookawayApp.swift
+//  lookaway
+//
+//  Created by Christy Jacob on 11/12/25.
+//
+
+import SwiftUI
+import Combine
+
+@main
+struct lookawayApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @StateObject private var appState = AppState.shared
+
+    var body: some Scene {
+        MenuBar(appState: appState, timerManager: appDelegate.timerManager)
+
+        Settings {
+            SettingsView(timerManager: appDelegate.timerManager)
+        }
+    }
+}
+
+private struct MenuBar: Scene {
+    @ObservedObject var appState: AppState
+    @ObservedObject var timerManager: TimerManager
+
+    var body: some Scene {
+        MenuBarExtra(appState.menuBarTitle, systemImage: appState.menuBarIcon) {
+            MenuBarView(timerManager: timerManager)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+class AppState: ObservableObject {
+    static let shared = AppState()
+
+    @Published var menuBarTitle: String = "LookAway"
+    @Published var menuBarIcon: String = "eye"
+
+    private init() {}
+}
+
+class AppDelegate: NSObject, NSApplicationDelegate {
+    var timerManager = TimerManager()
+    var breakWindow: NSWindow?
+    var onboardingWindow: NSWindow?
+    var cancellables = Set<AnyCancellable>()
+    var shortcutManager: KeyboardShortcutManager?
+    private var menuBarUpdateTimer: Timer?
+
+    @AppStorage(StorageKeys.hasCompletedOnboarding) var hasCompletedOnboarding: Bool = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Setup keyboard shortcuts
+        shortcutManager = KeyboardShortcutManager(timerManager: timerManager)
+
+        // Observe timer state
+        timerManager.$state
+            .receive(on: RunLoop.main)
+            .sink { [weak self] state in
+                self?.handleStateChange(state)
+                self?.updateMenuBar()
+            }
+            .store(in: &cancellables)
+
+        // Update menu bar every second
+        menuBarUpdateTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.updateMenuBar()
+        }
+
+        // Initial menu bar update
+        updateMenuBar()
+
+        // Show onboarding if needed
+        if !hasCompletedOnboarding {
+            showOnboardingWindow()
+        }
+    }
+
+    private func updateMenuBar() {
+        let showTime = UserDefaults.standard.bool(forKey: StorageKeys.showTimeInMenuBar)
+        DispatchQueue.main.async {
+            AppState.shared.menuBarTitle = showTime ? self.timerManager.formattedTime : "LookAway"
+            
+            switch self.timerManager.state {
+            case .working:
+                AppState.shared.menuBarIcon = "eye"
+            case .paused:
+                AppState.shared.menuBarIcon = "pause.circle.fill"
+            case .onBreak:
+                AppState.shared.menuBarIcon = "cup.and.saucer.fill"
+            case .idle:
+                AppState.shared.menuBarIcon = "eye"
+            }
+        }
+    }
+    
+    func showOnboardingWindow() {
+        guard onboardingWindow == nil else { 
+            onboardingWindow?.makeKeyAndOrderFront(nil)
+            return 
+        }
+        
+        let onboardingView = OnboardingView(isPresented: Binding(
+            get: { !self.hasCompletedOnboarding },
+            set: { if !$0 { self.closeOnboardingWindow() } }
+        ))
+        
+        let hostingController = NSHostingController(rootView: onboardingView)
+        
+        let window = NSWindow(contentViewController: hostingController)
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.title = "Welcome to LookAway"
+        window.titlebarAppearsTransparent = true
+        window.center()
+        window.isReleasedWhenClosed = false
+        
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        
+        self.onboardingWindow = window
+    }
+    
+    func closeOnboardingWindow() {
+        hasCompletedOnboarding = true
+        onboardingWindow?.close()
+        onboardingWindow = nil
+    }
+    
+    func handleStateChange(_ state: TimerState) {
+        if state == .onBreak {
+            showBreakWindow()
+        } else {
+            closeBreakWindow()
+        }
+    }
+    
+    func showBreakWindow() {
+        print("showBreakWindow called, current breakWindow: \(String(describing: breakWindow))")
+        
+        // Close existing window if any
+        if breakWindow != nil {
+            closeBreakWindow()
+        }
+
+        let breakView = BreakView(timerManager: timerManager)
+        let hostingController = NSHostingController(rootView: breakView)
+
+        let window = NSWindow(contentViewController: hostingController)
+        window.styleMask = [.borderless]
+        window.level = .screenSaver
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.isOpaque = true
+        window.hasShadow = false
+        window.backgroundColor = .black
+        window.ignoresMouseEvents = false
+        window.isReleasedWhenClosed = false
+        window.acceptsMouseMovedEvents = true
+
+        // Get screen frame
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        if let screenFrame = screen?.frame {
+            print("Setting window frame to: \(screenFrame)")
+            window.setFrame(screenFrame, display: true)
+        } else {
+            print("ERROR: No screen found!")
+            // Fallback to a reasonable size
+            window.setFrame(NSRect(x: 0, y: 0, width: 1920, height: 1080), display: true)
+        }
+
+        // Hide menu bar and dock
+        NSApp.presentationOptions = [.hideDock, .hideMenuBar]
+
+        // Store reference BEFORE showing
+        self.breakWindow = window
+        
+        // Show the window
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true)
+        
+        // Pause media if setting is enabled
+        MediaController.shared.pauseMediaForBreak()
+        
+        print("Break window should now be visible: \(window.isVisible)")
+    }
+    
+    func closeBreakWindow() {
+        print("closeBreakWindow called")
+        
+        // Resume media if it was paused by us
+        MediaController.shared.resumeMediaAfterBreak()
+        
+        // Restore menu bar and dock
+        NSApp.presentationOptions = []
+
+        if let window = breakWindow {
+            window.orderOut(nil)
+            window.close()
+        }
+        breakWindow = nil
+    }
+}

@@ -1,0 +1,122 @@
+import Foundation
+import Combine
+import AppKit
+import AVFoundation
+
+class AutoPauseManager: ObservableObject {
+    @Published var shouldPause: Bool = false
+
+    private var timer: Timer?
+    private var cancellables = Set<AnyCancellable>()
+
+    // Store the last known state
+    private var lastCameraInUse = false
+    private var lastMicInUse = false
+
+    init() {
+        startMonitoring()
+    }
+
+    func startMonitoring() {
+        // Delay the first check to avoid false positives on app launch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self = self else { return }
+            
+            // Check every 5 seconds
+            self.timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
+                self?.checkAutoPauseConditions()
+            }
+        }
+    }
+
+    func stopMonitoring() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func checkAutoPauseConditions() {
+        var shouldAutoPause = false
+
+        // Check if camera is in use (video calls)
+        if isCameraInUse() {
+            shouldAutoPause = true
+        }
+
+        // Check if screen is being recorded
+        if isScreenRecording() {
+            shouldAutoPause = true
+        }
+
+        // Check if any video conferencing apps are running
+        if isVideoConferencingAppActive() {
+            shouldAutoPause = true
+        }
+
+        DispatchQueue.main.async {
+            self.shouldPause = shouldAutoPause
+        }
+    }
+
+    private func isCameraInUse() -> Bool {
+        // Check if camera is in use
+        let devices = AVCaptureDevice.devices()
+        for device in devices {
+            if device.hasMediaType(.video) || device.hasMediaType(.muxed) {
+                if device.isInUseByAnotherApplication {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private func isScreenRecording() -> Bool {
+        // On macOS 13+, we can use ScreenCaptureKit
+        // For now, we'll check for common screen recording apps
+        let screenRecordingApps = [
+            "QuickTime Player",
+            "OBS",
+            "ScreenFlow",
+            "Camtasia",
+            "Loom"
+        ]
+
+        return isAnyAppRunning(screenRecordingApps)
+    }
+
+    private func isVideoConferencingAppActive() -> Bool {
+        let videoApps = [
+            "zoom.us",
+            "Google Meet",
+            "Microsoft Teams",
+            "FaceTime",
+            "Slack",
+            "Discord",
+            "Skype",
+            "WebEx"
+        ]
+
+        return isAnyAppRunning(videoApps)
+    }
+
+    private func isAnyAppRunning(_ appNames: [String]) -> Bool {
+        let runningApps = NSWorkspace.shared.runningApplications
+
+        for app in runningApps {
+            if let bundleId = app.bundleIdentifier,
+               appNames.contains(where: { bundleId.lowercased().contains($0.lowercased()) }) {
+                return true
+            }
+            if let appName = app.localizedName,
+               appNames.contains(where: { appName.lowercased().contains($0.lowercased()) }) {
+                return true
+            }
+        }
+
+        return false
+    }
+
+    deinit {
+        stopMonitoring()
+    }
+}
