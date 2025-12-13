@@ -130,7 +130,7 @@ export function Hero() {
                     className="flex flex-col sm:flex-row items-center gap-4 pt-4"
                 >
                     <Button size="lg" className="w-full sm:w-auto shadow-2xl shadow-primary/20" asChild>
-                        <Link href="https://github.com/librelook/librelook/releases" target="_blank">
+                        <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
                             <Download className="mr-2 size-5" /> Download for macOS
                         </Link>
                     </Button>

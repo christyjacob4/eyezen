@@ -1,0 +1,70 @@
+name: Build and Release macOS App
+
+on:
+  release:
+    types: [created]
+
+jobs:
+  build:
+    name: Build and Upload DMG
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: 'latest-stable'
+
+      - name: Build App
+        run: |
+          xcodebuild archive \
+            -project lookaway.xcodeproj \
+            -scheme lookaway \
+            -configuration Release \
+            -archivePath ./build/lookaway.xcarchive \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Export App
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath ./build/lookaway.xcarchive \
+            -exportOptionsPlist exportOptions.plist \
+            -exportPath ./build/exports
+
+      - name: Create DMG
+        run: |
+          npm install -g create-dmg
+          create-dmg ./build/exports/lookaway.app ./build/Librelook.dmg || true
+          # Fallback if create-dmg fails or simple move if using different tool
+          # For simplicity in this template, we assume a basic DMG creation or just zip if preferred.
+          # But user asked for DMG.
+          # Let's use a robust brew tool
+          brew install create-dmg
+          test -f build/Librelook.dmg && rm build/Librelook.dmg
+          create-dmg \
+            --volname "Librelook Installer" \
+            --volicon "lookaway/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
+            --window-pos 200 120 \
+            --window-size 800 400 \
+            --icon-size 100 \
+            --icon "lookaway.app" 200 190 \
+            --hide-extension "lookaway.app" \
+            --app-drop-link 600 185 \
+            "build/Librelook.dmg" \
+            "build/exports/lookaway.app"
+
+      - name: Upload Release Asset
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.event.release.upload_url }}
+          asset_path: ./build/Librelook.dmg
+          asset_name: Librelook.dmg
+          asset_content_type: application/x-apple-diskimage
