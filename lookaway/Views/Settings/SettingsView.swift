@@ -16,21 +16,21 @@ struct SettingsView: View {
 
         var icon: String {
             switch self {
-            case .general: return "gear"
+            case .general: return "gearshape.fill"
             case .smartPause: return "pause.circle.fill"
             case .appearance: return "paintbrush.fill"
             case .notifications: return "bell.fill"
-            case .about: return "info.circle.fill"
+            case .about: return "eyes"
             }
         }
 
         var color: Color {
             switch self {
-            case .general: return .gray
-            case .smartPause: return .purple
-            case .appearance: return .blue
-            case .notifications: return .orange
-            case .about: return .gray
+            case .general: return Color(hex: 0x8E8E93)
+            case .smartPause: return Color(hex: 0xBF5AF2)
+            case .appearance: return Color(hex: 0x0A84FF)
+            case .notifications: return Color(hex: 0xFF9F0A)
+            case .about: return Color(hex: 0x5E5CE6)
             }
         }
     }
@@ -84,17 +84,19 @@ struct SettingsLabel: View {
     let tab: SettingsView.SettingsTab
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: tab.icon)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
                 .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
+                .frame(width: 26, height: 26)
                 .background(tab.color)
-                .cornerRadius(6)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
 
             Text(tab.rawValue)
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
+        .padding(.vertical, 4)
     }
 }
 
@@ -253,7 +255,7 @@ struct GeneralSettingsView: View {
 }
 
 struct NotificationsSettingsView: View {
-    @AppStorage(StorageKeys.preBreakWarningSeconds) private var preBreakWarningSeconds: Int = 30
+    @AppStorage(StorageKeys.preBreakWarningSeconds) private var preBreakWarningSeconds: Int = 60
     @AppStorage(StorageKeys.notificationStyle) private var notificationStyle: String = "banner"
     @AppStorage(StorageKeys.notificationSound) private var notificationSound: String = "Ping"
 
@@ -360,6 +362,7 @@ struct NotificationsSettingsView: View {
                                 Text("30 seconds").tag(30)
                                 Text("1 minute").tag(60)
                                 Text("2 minutes").tag(120)
+                                Text("5 minutes").tag(300)
                             }
                             .labelsHidden()
                             .frame(width: 130)

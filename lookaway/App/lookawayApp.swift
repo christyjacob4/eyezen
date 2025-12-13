@@ -27,8 +27,15 @@ private struct MenuBar: Scene {
     @ObservedObject var timerManager: TimerManager
 
     var body: some Scene {
-        MenuBarExtra(appState.menuBarTitle, systemImage: appState.menuBarIcon) {
+        MenuBarExtra {
             MenuBarView(timerManager: timerManager)
+        } label: {
+            if appState.menuBarTitle == "LookAway" {
+                Image(systemName: appState.menuBarIcon)
+            } else {
+                Text("\(Image(systemName: appState.menuBarIcon))  \(appState.menuBarTitle)")
+                    .monospacedDigit()
+            }
         }
         .menuBarExtraStyle(.window)
     }
@@ -38,7 +45,7 @@ class AppState: ObservableObject {
     static let shared = AppState()
 
     @Published var menuBarTitle: String = "LookAway"
-    @Published var menuBarIcon: String = "eye"
+    @Published var menuBarIcon: String = "eyes"
 
     private init() {}
 }
@@ -87,13 +94,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             
             switch self.timerManager.state {
             case .working:
-                AppState.shared.menuBarIcon = "eye"
+                AppState.shared.menuBarIcon = "eyes"
             case .paused:
-                AppState.shared.menuBarIcon = "pause.circle.fill"
+                AppState.shared.menuBarIcon = "eyes"
             case .onBreak:
-                AppState.shared.menuBarIcon = "cup.and.saucer.fill"
+                AppState.shared.menuBarIcon = "eyes"
             case .idle:
-                AppState.shared.menuBarIcon = "eye"
+                AppState.shared.menuBarIcon = "eyes"
             }
         }
     }

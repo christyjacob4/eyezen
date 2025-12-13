@@ -62,6 +62,11 @@ class TimerManager: ObservableObject {
         timeRemaining = workDuration
         totalDuration = workDuration
         
+        // Initialize pre-break warning if not set
+        if defaults.object(forKey: StorageKeys.preBreakWarningSeconds) == nil {
+            defaults.set(60, forKey: StorageKeys.preBreakWarningSeconds)
+        }
+        
         print("Loaded settings - Work: \(workDuration/60) min, Break: \(breakDuration) sec")
     }
 
@@ -176,15 +181,30 @@ class TimerManager: ObservableObject {
     }
 
     private func sendPreBreakNotification() {
+        // Check notification style setting
+        let style = UserDefaults.standard.string(forKey: StorageKeys.notificationStyle) ?? "banner"
+        guard style != "none" else { return }
+
         let content = UNMutableNotificationContent()
-        content.title = "Break Coming Soon"
-        content.body = "Time for a break in \(Int(timeRemaining)) seconds"
+        content.title = "Break Starting Soon"
+        
+        // Format the remaining time for the message
+        let seconds = Int(timeRemaining)
+        if seconds >= 60 {
+            let minutes = seconds / 60
+            content.body = "Your break will start in \(minutes) minute\(minutes > 1 ? "s" : "")."
+        } else {
+            content.body = "Your break will start in \(seconds) seconds."
+        }
 
         // Use custom sound from settings
         let soundName = UserDefaults.standard.string(forKey: StorageKeys.notificationSound) ?? "Ping"
         content.sound = UNNotificationSound(named: UNNotificationSoundName("\(soundName).aiff"))
-
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        
+        // Create functionality for the notification
+        // We use an instant trigger since we're firing it when the timer condition is met
+        let request = UNNotificationRequest(identifier: "pre_break_warning", content: content, trigger: nil)
+        
         UNUserNotificationCenter.current().add(request) { error in
             if let error = error {
                 print("Error sending notification: \(error.localizedDescription)")
