@@ -95,7 +95,8 @@ export function FAQ() {
 export function FinalCTA() {
     return (
         <section className="py-32 px-4 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/20 via-primary/5 to-transparent pointer-events-none" />
+            {/* Soft bottom glow to blend with footer */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_100%,rgba(61,255,136,0.15),transparent)] pointer-events-none" />
 
             <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
                 <h2 className="text-4xl md:text-6xl font-bold tracking-tight">Take control of your screen habits today</h2>
@@ -118,11 +119,17 @@ export function FinalCTA() {
     )
 }
 
+import { Logo } from "@/components/ui/logo"
+
 export function Footer() {
     return (
-        <footer className="relative py-32 px-4 border-t border-white/5 bg-black overflow-hidden">
-            {/* Gradient Background Effect */}
+        <footer className="relative py-32 px-4 bg-transparent overflow-hidden">
+            {/* Gradient Background Effect - Top & Bottom */}
             <div className="absolute inset-0 pointer-events-none">
+                {/* Top Glow to blend with CTA */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-primary/10 blur-[100px] rounded-full mix-blend-screen" />
+
+                {/* Bottom Colorful Mesh */}
                 <div className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-primary/10 blur-[120px] rounded-full mix-blend-screen" />
                 <div className="absolute bottom-[-10%] left-[20%] w-[500px] h-[500px] bg-blue-500/5 blur-[100px] rounded-full mix-blend-screen" />
                 <div className="absolute bottom-[-10%] right-[20%] w-[500px] h-[500px] bg-purple-500/5 blur-[100px] rounded-full mix-blend-screen" />
@@ -133,12 +140,7 @@ export function Footer() {
                 {/* Brand & Links Stack */}
                 <div className="flex flex-col md:flex-row w-full items-start md:items-center justify-between gap-12">
                     <div className="space-y-4 max-w-sm">
-                        <div className="flex items-center gap-2">
-                            <div className="size-8 rounded-xl bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center shadow-lg shadow-primary/20">
-                                <div className="size-3 rounded-full bg-white" />
-                            </div>
-                            <span className="font-bold text-2xl tracking-tight">Librelook</span>
-                        </div>
+                        <Logo textSize="text-2xl" />
                         <p className="text-muted-foreground text-lg">
                             Open source eye care for the modern web. Built for focus, designed for health.
                         </p>

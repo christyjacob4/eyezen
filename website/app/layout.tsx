@@ -20,11 +20,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={cn("dark", jakarta.variable)}>
       <body
         className={cn(
-          jakarta.variable,
-          "min-h-screen bg-background font-sans text-foreground antialiased selection:bg-primary/20 selection:text-primary"
+          jakarta.className,
+          "min-h-screen bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary"
         )}
       >
         {children}

@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Eye, Menu, X } from "lucide-react"
+import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { Logo } from "@/components/ui/logo"
 
 export function Navbar() {
     const [isScrolled, setIsScrolled] = React.useState(false)
@@ -39,12 +40,7 @@ export function Navbar() {
                     isScrolled || isMobileMenuOpen ? "glass bg-black/40 backdrop-blur-md" : "bg-transparent border-transparent"
                 )}
             >
-                <div className="flex items-center gap-2">
-                    <div className="size-8 rounded-full bg-primary/20 flex items-center justify-center">
-                        <Eye className="size-5 text-primary" />
-                    </div>
-                    <span className="font-bold text-lg tracking-tight">Librelook</span>
-                </div>
+                <Logo />
 
                 {/* Desktop Nav */}
                 <div className="hidden md:flex items-center gap-8">
