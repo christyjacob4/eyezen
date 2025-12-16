@@ -7,166 +7,201 @@ import { Button } from "@/components/ui/button"
 import Link from "next/link"
 
 export function Hero() {
-    const [particles, setParticles] = useState<Array<{
-        width: string;
-        height: string;
-        left: string;
-        top: string;
-        opacity: number;
-        duration: number;
-        delay: number;
-    }>>([])
-
-    useEffect(() => {
-        // eslint-disable-next-line 
-        setParticles([...Array(20)].map(() => ({
-            width: Math.random() * 2 + 1 + "px",
-            height: Math.random() * 2 + 1 + "px",
-            left: Math.random() * 100 + "%",
-            top: Math.random() * 100 + "%",
-            opacity: Math.random() * 0.5 + 0.1,
-            duration: Math.random() * 10 + 10,
-            delay: Math.random() * 10
-        })))
-    }, [])
+    const [isCardHovered, setIsCardHovered] = useState(false)
 
     return (
         <section className="relative min-h-screen flex flex-col items-center justify-center pt-32 pb-20 px-4 overflow-hidden">
-            {/* Aurora Background */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            {/* Subtle Background Pattern */}
+            <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
+
+            {/* Content Container */}
+            <div className="relative z-10 w-full max-w-7xl mx-auto">
+                {/* Large Rounded Card */}
                 <motion.div
-                    animate={{
-                        opacity: [0.3, 0.5, 0.3],
-                        scale: [1, 1.2, 1],
-                        filter: ["blur(100px)", "blur(120px)", "blur(100px)"]
-                    }}
-                    transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute top-[-20%] left-1/2 -translate-x-1/2 w-[80vw] h-[80vh] bg-primary/10 rounded-full mix-blend-screen"
-                />
-                <motion.div
-                    animate={{ x: [-50, 50, -50], y: [-20, 20, -20] }}
-                    transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute top-[10%] left-[20%] w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[80px] mix-blend-screen"
-                />
-                <motion.div
-                    animate={{ x: [50, -50, 50], y: [20, -20, 20] }}
-                    transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-                    className="absolute top-[10%] right-[20%] w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[80px] mix-blend-screen"
-                />
-            </div>
-
-            {/* Spotlight Beam */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] opacity-40 pointer-events-none mix-blend-screen">
-                <div className="absolute inset-0 bg-[conic-gradient(from_180deg_at_50%_0%,transparent_0deg,var(--color-primary)_180deg,transparent_360deg)] opacity-30 blur-[60px]"
-                    style={{ maskImage: "linear-gradient(to bottom, black 0%, transparent 80%)" }} />
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[600px] bg-primary/20 blur-[80px] rounded-[100%] origin-top transform -scale-x-100" />
-            </div>
-
-            {/* Particles */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                {particles.map((p, i) => (
-                    <motion.div
-                        key={i}
-                        className="absolute bg-white rounded-full"
-                        style={{
-                            width: p.width,
-                            height: p.height,
-                            left: p.left,
-                            top: p.top,
-                            opacity: p.opacity,
-                        }}
-                        animate={{
-                            y: [0, -100],
-                            opacity: [0, 0.5, 0],
-                        }}
-                        transition={{
-                            duration: p.duration,
-                            repeat: Infinity,
-                            delay: p.delay,
-                            ease: "linear",
-                        }}
-                    />
-                ))}
-            </div>
-
-            {/* Grid Background -> Dot Pattern */}
-            <div className="absolute inset-0 bg-[radial-gradient(#ffffff20_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
-
-            {/* Content */}
-            <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto space-y-8">
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md"
+                    transition={{ duration: 0.8, delay: 0.1 }}
+                    className="relative rounded-[48px] overflow-hidden border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] backdrop-blur-xl shadow-2xl"
+                    onMouseEnter={() => setIsCardHovered(true)}
+                    onMouseLeave={() => setIsCardHovered(false)}
                 >
-                    <span className="flex size-2 rounded-full bg-primary animate-pulse" />
-                    v1.0 is now available
+                    {/* Theme-Matched Gradient Background (Green → Blue → Purple) */}
+                    <div className="absolute inset-0 overflow-hidden">
+                        {/* Left: Primary green/emerald gradient */}
+                        <div className="absolute bottom-0 left-0 w-[55%] h-[70%] bg-gradient-to-tr from-primary/30 via-emerald-500/25 to-transparent blur-[80px]" />
+                        {/* Right: Blue/cyan gradient */}
+                        <div className="absolute bottom-0 right-0 w-[55%] h-[75%] bg-gradient-to-tl from-blue-500/35 via-cyan-500/25 to-transparent blur-[80px]" />
+                        {/* Center: Purple blend to tie it together */}
+                        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[40%] h-[50%] bg-gradient-to-t from-purple-500/20 to-transparent blur-[60px]" />
+                    </div>
+
+                    {/* Subtle Grid Pattern */}
+                    <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none" />
+
+                    {/* Vertical Lines with Interactive Glowing Orbs */}
+                    <div className="absolute inset-0 pointer-events-none">
+                        {/* Left vertical line */}
+                        <div className="absolute left-[18%] top-[15%] bottom-[15%] w-px bg-gradient-to-b from-transparent via-white/15 to-transparent">
+                            {/* Left orb - moves from top to bottom on hover */}
+                            <motion.div
+                                animate={{ top: isCardHovered ? '85%' : '15%' }}
+                                transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                                className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full bg-white/30 backdrop-blur-sm border border-white/40 shadow-[0_0_20px_6px_rgba(255,255,255,0.15)]"
+                            />
+                        </div>
+
+                        {/* Right vertical line */}
+                        <div className="absolute right-[18%] top-[15%] bottom-[15%] w-px bg-gradient-to-b from-transparent via-white/15 to-transparent">
+                            {/* Right orb - moves from bottom to top on hover */}
+                            <motion.div
+                                animate={{ top: isCardHovered ? '15%' : '85%' }}
+                                transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                                className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 shadow-[0_0_20px_6px_rgba(255,255,255,0.1)]"
+                            />
+                        </div>
+                    </div>
+
+
+
+                    {/* Content */}
+                    <div className="relative z-10 px-8 md:px-16 py-16 md:py-20 text-center">
+                        {/* Badge - now inside the card */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6 }}
+                            className="flex justify-center mb-8"
+                        >
+                            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-muted-foreground backdrop-blur-md">
+                                <span className="flex size-2 rounded-full bg-primary animate-pulse" />
+                                v1.0 is now available
+                            </div>
+                        </motion.div>
+
+                        <motion.h1
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.3 }}
+                            className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6"
+                        >
+                            Discover a{" "}
+                            <span className="text-primary glow-text">calmer</span>
+                            <br />
+                            screen routine
+                        </motion.h1>
+
+                        <motion.p
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.4 }}
+                            className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-12"
+                        >
+                            Gentle, timed breaks that reduce eye strain and digital fatigue — with
+                            open-source transparency and privacy-first defaults.
+                        </motion.p>
+
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.5 }}
+                            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+                        >
+                            <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-base shadow-2xl shadow-primary/20" asChild>
+                                <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
+                                    <Download className="mr-2 size-5" /> Download for macOS
+                                </Link>
+                            </Button>
+                            <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 px-8 text-base border-white/20 hover:bg-white/10" asChild>
+                                <Link href="https://github.com/librelook/librelook" target="_blank">
+                                    <Github className="mr-2 size-5" /> View on GitHub
+                                </Link>
+                            </Button>
+                        </motion.div>
+
+                        <motion.p
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.6, delay: 0.6 }}
+                            className="text-sm text-muted-foreground/60 mt-8"
+                        >
+                            Works on macOS 13+ • No account required • Free forever
+                        </motion.p>
+                    </div>
                 </motion.div>
-
-                <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.1 }}
-                    className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]"
-                >
-                    Discover a <span className="text-primary glow-text">calmer</span> screen routine for healthier eyes.
-                </motion.h1>
-
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    className="text-lg md:text-xl text-muted-foreground max-w-2xl leading-relaxed"
-                >
-                    Librelook helps you take gentle, timed breaks that reduce eye strain and digital fatigue — with open-source transparency and privacy-first defaults.
-                </motion.p>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.3 }}
-                    className="flex flex-col sm:flex-row items-center gap-4 pt-4"
-                >
-                    <Button size="lg" className="w-full sm:w-auto shadow-2xl shadow-primary/20" asChild>
-                        <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
-                            <Download className="mr-2 size-5" /> Download for macOS
-                        </Link>
-                    </Button>
-                    <Button variant="outline" size="lg" className="w-full sm:w-auto" asChild>
-                        <Link href="https://github.com/librelook/librelook" target="_blank">
-                            <Github className="mr-2 size-5" /> View on GitHub
-                        </Link>
-                    </Button>
-                </motion.div>
-
-                <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.6, delay: 0.5 }}
-                    className="text-xs text-muted-foreground/60"
-                >
-                    Works on macOS 13+ • No account required
-                </motion.p>
 
                 {/* Social Proof */}
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 1, delay: 0.8 }}
-                    className="pt-20 w-full"
+                    transition={{ duration: 1, delay: 0.9 }}
+                    className="mt-20 text-center"
                 >
-                    <p className="text-sm text-white/20 mb-6 uppercase tracking-widest text-center">Trusted by builders at</p>
-                    <div className="flex flex-wrap justify-center gap-10 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-                        {/* Placeholders for logos - mimicking the screenshot's subtle look */}
+                    <p className="text-sm text-white/20 mb-6 uppercase tracking-widest">Trusted by builders at</p>
+                    <div className="flex flex-wrap justify-center gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
                         {["Raycast", "Figma", "Vercel", "Linear", "Stripe"].map(brand => (
                             <span key={brand} className="text-xl font-bold font-mono tracking-tighter text-white">{brand}</span>
                         ))}
                     </div>
                 </motion.div>
-
             </div>
         </section>
+    )
+}
+
+function MeteorShower() {
+    const [meteors, setMeteors] = useState<Array<{ id: number; left: string; top: string; duration: number; delay: number; direction: 'horizontal' | 'vertical' }>>([])
+
+    useEffect(() => {
+        const count = 12; // Fewer particles for cleaner look
+        const newMeteors = Array.from({ length: count }).map((_, i) => ({
+            id: i,
+            left: Math.floor(Math.random() * 100) + '%',
+            top: Math.floor(Math.random() * 100) + '%',
+            duration: Math.random() * 2 + 2, // 2s to 4s (slower, smoother)
+            delay: Math.random() * 5,
+            direction: Math.random() > 0.5 ? 'horizontal' : 'vertical' as 'horizontal' | 'vertical',
+        }))
+        setMeteors(newMeteors)
+    }, [])
+
+    return (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            {meteors.map((m) => (
+                <motion.div
+                    key={m.id}
+                    initial={{
+                        opacity: 0,
+                        x: 0,
+                        y: 0
+                    }}
+                    animate={
+                        m.direction === 'horizontal'
+                            ? {
+                                opacity: [0, 1, 1, 0],
+                                x: [0, 200], // Move 200px right
+                            }
+                            : {
+                                opacity: [0, 1, 1, 0],
+                                y: [0, 200], // Move 200px down
+                            }
+                    }
+                    transition={{
+                        duration: m.duration,
+                        repeat: Infinity,
+                        delay: m.delay,
+                        repeatDelay: Math.random() * 3 + 2,
+                        ease: "linear"
+                    }}
+                    style={{
+                        position: 'absolute',
+                        left: m.left,
+                        top: m.top,
+                    }}
+                >
+                    {/* Glowing Orb (No tail) */}
+                    <div className="size-1 rounded-full bg-white/60 shadow-[0_0_8px_2px_rgba(255,255,255,0.4)]" />
+                </motion.div>
+            ))}
+        </div>
     )
 }
