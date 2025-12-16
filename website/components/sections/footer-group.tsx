@@ -120,31 +120,54 @@ export function FinalCTA() {
 
 export function Footer() {
     return (
-        <footer className="py-12 px-4 border-t border-white/5 bg-black">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="flex items-center gap-2">
-                    <div className="size-6 rounded-full bg-primary/20 flex items-center justify-center">
-                        <div className="size-3 rounded-full bg-primary" />
-                    </div>
-                    <span className="font-bold text-lg">Librelook</span>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-muted-foreground">
-                    <Link href="#features" className="hover:text-foreground">Features</Link>
-                    <Link href="#pricing" className="hover:text-foreground">Pricing</Link>
-                    <Link href="#" className="hover:text-foreground">Docs</Link>
-                    <Link href="https://github.com/librelook/librelook" className="hover:text-foreground">GitHub</Link>
-                    <Link href="#" className="hover:text-foreground">Changelog</Link>
-                </div>
-
-                <div className="flex items-center gap-4">
-                    <Link href="#" className="text-muted-foreground hover:text-foreground"><Github className="size-5" /></Link>
-                    <Link href="#" className="text-muted-foreground hover:text-foreground"><Twitter className="size-5" /></Link>
-                    <Link href="#" className="text-muted-foreground hover:text-foreground"><Mail className="size-5" /></Link>
-                </div>
+        <footer className="relative py-32 px-4 border-t border-white/5 bg-black overflow-hidden">
+            {/* Gradient Background Effect */}
+            <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-primary/10 blur-[120px] rounded-full mix-blend-screen" />
+                <div className="absolute bottom-[-10%] left-[20%] w-[500px] h-[500px] bg-blue-500/5 blur-[100px] rounded-full mix-blend-screen" />
+                <div className="absolute bottom-[-10%] right-[20%] w-[500px] h-[500px] bg-purple-500/5 blur-[100px] rounded-full mix-blend-screen" />
             </div>
-            <div className="text-center mt-12 text-xs text-muted-foreground/40">
-                © {new Date().getFullYear()} Librelook • Open Source
+
+            <div className="max-w-7xl mx-auto flex flex-col items-center justify-between gap-12 relative z-10">
+
+                {/* Brand & Links Stack */}
+                <div className="flex flex-col md:flex-row w-full items-start md:items-center justify-between gap-12">
+                    <div className="space-y-4 max-w-sm">
+                        <div className="flex items-center gap-2">
+                            <div className="size-8 rounded-xl bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center shadow-lg shadow-primary/20">
+                                <div className="size-3 rounded-full bg-white" />
+                            </div>
+                            <span className="font-bold text-2xl tracking-tight">Librelook</span>
+                        </div>
+                        <p className="text-muted-foreground text-lg">
+                            Open source eye care for the modern web. Built for focus, designed for health.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-12 gap-y-4 text-sm font-medium">
+                        <Link href="#features" className="text-muted-foreground hover:text-primary transition-colors">Features</Link>
+                        <Link href="#pricing" className="text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
+                        <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Docs</Link>
+                        <Link href="https://github.com/librelook/librelook" className="text-muted-foreground hover:text-primary transition-colors">GitHub</Link>
+                        <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Changelog</Link>
+                    </div>
+                </div>
+
+                {/* Separator */}
+                <div className="w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+
+                {/* Bottom Bar */}
+                <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+                    <div className="text-sm text-muted-foreground/60">
+                        © {new Date().getFullYear()} Librelook • Open Source under MIT License
+                    </div>
+
+                    <div className="flex items-center gap-6">
+                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Github className="size-5" /></Link>
+                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Twitter className="size-5" /></Link>
+                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Mail className="size-5" /></Link>
+                    </div>
+                </div>
             </div>
         </footer>
     )
