@@ -18,7 +18,7 @@ export function Hero() {
     }>>([])
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line 
         setParticles([...Array(20)].map(() => ({
             width: Math.random() * 2 + 1 + "px",
             height: Math.random() * 2 + 1 + "px",
@@ -56,7 +56,7 @@ export function Hero() {
             </div>
 
             {/* Spotlight Beam */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[800px] h-[600px] opacity-40 pointer-events-none overflow-hidden mix-blend-screen">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] opacity-40 pointer-events-none mix-blend-screen">
                 <div className="absolute inset-0 bg-[conic-gradient(from_180deg_at_50%_0%,transparent_0deg,var(--color-primary)_180deg,transparent_360deg)] opacity-30 blur-[60px]"
                     style={{ maskImage: "linear-gradient(to bottom, black 0%, transparent 80%)" }} />
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[600px] bg-primary/20 blur-[80px] rounded-[100%] origin-top transform -scale-x-100" />
@@ -89,8 +89,8 @@ export function Hero() {
                 ))}
             </div>
 
-            {/* Grid Background */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
+            {/* Grid Background -> Dot Pattern */}
+            <div className="absolute inset-0 bg-[radial-gradient(#ffffff20_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
 
             {/* Content */}
             <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto space-y-8">

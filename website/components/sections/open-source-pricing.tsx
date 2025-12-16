@@ -1,10 +1,9 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Github, BookOpen, Heart, Shield, GitFork } from "lucide-react"
+import { Github, BookOpen, Shield, GitFork, Check } from "lucide-react"
 import Link from "next/link"
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card"
-import { Check } from "lucide-react"
 
 export function OpenSource() {
     return (
@@ -60,63 +59,65 @@ export function OpenSource() {
 
 export function Pricing() {
     return (
-        <section id="pricing" className="py-24 px-4">
-            <div className="max-w-5xl mx-auto space-y-16">
+        <section id="pricing" className="py-32 px-4 relative overflow-hidden">
+            {/* Background Glow */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
+
+            <div className="max-w-4xl mx-auto space-y-16 relative z-10">
                 <div className="text-center space-y-4">
-                    <h2 className="text-3xl md:text-5xl font-bold">Transparent pricing</h2>
-                    <p className="text-muted-foreground text-xl">Librelook is open source. Choose how you want to support development.</p>
+                    <h2 className="text-3xl md:text-5xl font-bold">Simple, transparent pricing.</h2>
+                    <p className="text-muted-foreground text-xl">No credit card required. No hidden fees. Just healthy eyes.</p>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-                    {/* Free Tier */}
-                    <Card className="flex flex-col h-full border-white/10 bg-white/[0.02]">
-                        <CardHeader>
-                            <CardTitle className="text-2xl">Free (Open Source)</CardTitle>
-                            <p className="text-4xl font-bold mt-4">$0</p>
-                            <CardDescription>Forever free. No ads.</CardDescription>
+                <div className="max-w-md mx-auto">
+                    <Card className="flex flex-col border-primary/20 bg-black/40 backdrop-blur-xl shadow-2xl shadow-primary/10 relative overflow-hidden group hover:border-primary/40 transition-colors">
+                        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
+
+                        <CardHeader className="text-center pb-2 relative">
+                            <div className="mx-auto mb-4 bg-primary/10 text-primary text-xs font-bold px-3 py-1 rounded-full border border-primary/20">
+                                MOST POPULAR
+                            </div>
+                            <CardTitle className="text-xl text-muted-foreground">Community Edition</CardTitle>
+                            <div className="flex items-baseline justify-center gap-1 mt-4">
+                                <span className="text-5xl font-bold text-white">$0</span>
+                                <span className="text-muted-foreground">/ forever</span>
+                            </div>
+                            <CardDescription className="pt-2"> Seriously. It&apos;s free. </CardDescription>
                         </CardHeader>
-                        <CardContent className="flex-1 space-y-4">
-                            {["All core break features", "Custom schedules", "Smart pause", "Local-only settings"].map(feature => (
-                                <div key={feature} className="flex items-center gap-3">
-                                    <Check className="size-5 text-primary" />
-                                    <span className="text-muted-foreground">{feature}</span>
-                                </div>
-                            ))}
+
+                        <CardContent className="flex-1 space-y-6 pt-6 relative">
+                            <div className="space-y-4">
+                                {[
+                                    "Unlimited breaks",
+                                    "Full customization",
+                                    "Smart pause integrations",
+                                    "Strictly local (Offline)",
+                                    "Open Source code",
+                                    "No account required"
+                                ].map(feature => (
+                                    <div key={feature} className="flex items-center gap-3">
+                                        <div className="size-5 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                                            <Check className="size-3 text-primary" />
+                                        </div>
+                                        <span className="text-foreground/80">{feature}</span>
+                                    </div>
+                                ))}
+                            </div>
                         </CardContent>
-                        <CardFooter>
-                            <Button className="w-full" asChild>
-                                <Link href="#download">Download</Link>
+
+                        <CardFooter className="relative">
+                            <Button size="lg" className="w-full shadow-lg shadow-primary/20" asChild>
+                                <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
+                                    <Github className="mr-2 size-4" /> Download for macOS
+                                </Link>
                             </Button>
                         </CardFooter>
                     </Card>
 
-                    {/* Supporter Tier */}
-                    <Card className="flex flex-col h-full border-primary/20 bg-primary/[0.03] relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-3">
-                            <div className="bg-primary text-black text-xs font-bold px-2 py-1 rounded">POPULAR</div>
-                        </div>
-                        <CardHeader>
-                            <CardTitle className="text-2xl text-primary">Supporter</CardTitle>
-                            <p className="text-4xl font-bold mt-4">$19<span className="text-lg font-normal text-muted-foreground"> / year</span></p>
-                            <CardDescription>Support open source development.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-1 space-y-4">
-                            {["Support development", "Early access builds", "Priority issue triage", "Supporter badge"].map(feature => (
-                                <div key={feature} className="flex items-center gap-3">
-                                    <Heart className="size-5 text-red-400 fill-red-400" />
-                                    <span className="text-foreground">{feature}</span>
-                                </div>
-                            ))}
-                        </CardContent>
-                        <CardFooter>
-                            <Button className="w-full bg-white text-black hover:bg-white/90" asChild>
-                                <Link href="#">Become a Supporter</Link>
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                    <p className="text-center text-xs text-muted-foreground mt-8">
+                        * There is no catch. We just want you to stop staring at the screen.
+                    </p>
                 </div>
-
-                <p className="text-center text-sm text-muted-foreground/60">Librelook remains fully functional for free.</p>
             </div>
         </section>
     )

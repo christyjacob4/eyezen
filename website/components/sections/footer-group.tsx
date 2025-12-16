@@ -46,26 +46,48 @@ export function Testimonials() {
 export function FAQ() {
     const faqs = [
         { q: "What is Librelook?", a: "Librelook is an open-source menubar app for macOS that helps you reduce eye strain by reminding you to take breaks using the 20-20-20 rule." },
-        { q: "Does it force breaks or can I postpone?", a: "Unlike other strict blockers, Librelook is designed to be gentle. You can always postpone or skip a break if you're in the middle of something urgent." },
+        { q: "Does it force breaks?", a: "Unlike other strict blockers, Librelook is designed to be gentle. You can always postpone or skip a break if you're in the middle of something urgent." },
         { q: "How does Smart Pause work?", a: "Librelook detects when you are in a meeting (using microphone/camera status), sharing your screen, or watching a video, and automatically pauses the timer." },
         { q: "Does Librelook collect any data?", a: "No. Librelook works entirely offline. No analytics, no tracking, no user data ever leaves your device." },
-        { q: "Can I automate actions during breaks?", a: "Yes! You can run AppleScripts or Shortcuts when a break starts or ends, allowing you to dim lights, pause music, or change your status." },
+        { q: "Can I automate actions?", a: "Yes! You can run AppleScripts or Shortcuts when a break starts or ends, allowing you to dim lights, pause music, or change your status." },
         { q: "Is there a mobile companion?", a: "A mobile companion app to sync break status is planned for the future, but currently Librelook is macOS only." },
     ]
 
     return (
-        <section id="faq" className="py-24 px-4 max-w-3xl mx-auto space-y-12">
-            <h2 className="text-3xl font-bold text-center">Frequently asked questions</h2>
-            <Accordion type="single" collapsible className="w-full">
-                {faqs.map((faq, i) => (
-                    <AccordionItem key={i} value={`item-${i}`}>
-                        <AccordionTrigger className="text-left text-lg">{faq.q}</AccordionTrigger>
-                        <AccordionContent className="text-muted-foreground text-base">
-                            {faq.a}
-                        </AccordionContent>
-                    </AccordionItem>
-                ))}
-            </Accordion>
+        <section id="faq" className="py-32 px-4 relative">
+            <div className="max-w-6xl mx-auto grid md:grid-cols-12 gap-12">
+
+                {/* Left Column: Title */}
+                <div className="md:col-span-4">
+                    <div className="sticky top-32">
+                        <h2 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">FAQs</h2>
+                        <p className="text-muted-foreground text-lg">
+                            Everything you need to know about the product and billing.
+                        </p>
+                    </div>
+                </div>
+
+                {/* Right Column: Accordion */}
+                <div className="md:col-span-8">
+                    <Accordion type="single" collapsible className="w-full space-y-4">
+                        {faqs.map((faq, i) => (
+                            <AccordionItem
+                                key={i}
+                                value={`item-${i}`}
+                                className="border-b-0 rounded-2xl border border-white/5 bg-white/[0.02] px-6 data-[state=open]:bg-white/[0.04] data-[state=open]:border-primary/40 data-[state=open]:shadow-[0_0_40px_-10px_rgba(61,255,136,0.15)] transition-all duration-300"
+                            >
+                                <AccordionTrigger className="text-left text-lg py-6 hover:no-underline hover:text-primary data-[state=open]:text-primary">
+                                    {faq.q}
+                                </AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground text-base pb-6 leading-relaxed">
+                                    {faq.a}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </div>
+
+            </div>
         </section>
     )
 }

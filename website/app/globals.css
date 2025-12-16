@@ -1,40 +1,51 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
   --color-background: #0B0D0F;
   --color-foreground: #EDEFF2;
-  
+
   --color-primary: #3DFF88;
   --color-primary-foreground: #0B0D0F;
-  
+
   --color-muted: rgba(255, 255, 255, 0.04);
   --color-muted-foreground: rgba(237, 239, 242, 0.60);
-  
+
   --color-accent: rgba(61, 255, 136, 0.15);
   --color-accent-foreground: #3DFF88;
-  
+
   --color-border: rgba(255, 255, 255, 0.08);
   --color-input: rgba(255, 255, 255, 0.08);
-  
+
   --color-card: rgba(255, 255, 255, 0.02);
   --color-card-foreground: #EDEFF2;
-  
+
   --radius-lg: 1rem;
   --radius-md: 0.75rem;
   --radius-sm: 0.5rem;
-  
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
   @keyframes accordion-down {
-    from { height: 0; }
-    to { height: var(--radix-accordion-content-height); }
+    from {
+      height: 0;
+    }
+
+    to {
+      height: var(--radix-accordion-content-height);
+    }
   }
+
   @keyframes accordion-up {
-    from { height: var(--radix-accordion-content-height); }
-    to { height: 0; }
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+
+    to {
+      height: 0;
+    }
   }
 }
 
@@ -48,6 +59,7 @@
 
 @utility glass-hover {
   transition: all 0.3s ease;
+
   &:hover {
     background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);
@@ -64,6 +76,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
     @apply antialiased selection:bg-primary/20 selection:text-primary;
   }
 }
