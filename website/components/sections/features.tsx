@@ -504,13 +504,21 @@ export function Features() {
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
                             <div className="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-bl from-primary/15 to-transparent rounded-full blur-2xl" />
                             <div className="absolute -bottom-10 -left-10 w-24 h-24 bg-gradient-to-tr from-cyan-500/10 to-transparent rounded-full blur-2xl" />
+                            {/* Horizontal light lines */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.04]" viewBox="0 0 200 200" preserveAspectRatio="none">
+                                <line x1="0" y1="60" x2="200" y2="60" stroke="#3dff88" strokeWidth="0.5" />
+                                <line x1="0" y1="80" x2="200" y2="80" stroke="#3dff88" strokeWidth="0.3" />
+                                <line x1="0" y1="140" x2="200" y2="140" stroke="#3dff88" strokeWidth="0.5" />
+                            </svg>
                         </div>
                         {/* Illustration */}
                         <div className="flex-1 flex items-center justify-center py-6 relative z-10">
-                            <div className="size-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-[0_0_20px_rgba(61,255,136,0.1)]">
-                                <svg className="size-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                </svg>
+                            <div className="size-16 rounded-2xl bg-[#111] border border-primary/20 flex items-center justify-center shadow-[0_0_20px_rgba(61,255,136,0.1)]">
+                                <div className="size-full rounded-2xl bg-primary/10 flex items-center justify-center">
+                                    <svg className="size-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                    </svg>
+                                </div>
                             </div>
                         </div>
                         {/* Text */}
@@ -534,6 +542,11 @@ export function Features() {
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
                             <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-40 h-20 bg-gradient-to-b from-sky-500/10 to-transparent rounded-full blur-2xl" />
                             <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-cyan-500/8 to-transparent rounded-full blur-xl" />
+                            {/* Curved arc */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.05]" viewBox="0 0 200 200" preserveAspectRatio="none">
+                                <path d="M-20,150 Q100,50 220,150" fill="none" stroke="#38bdf8" strokeWidth="1" />
+                                <path d="M-20,170 Q100,80 220,170" fill="none" stroke="#38bdf8" strokeWidth="0.5" />
+                            </svg>
                         </div>
                         {/* Illustration */}
                         <div className="flex-1 flex items-center justify-center py-6 relative z-10">
@@ -565,6 +578,11 @@ export function Features() {
                             <div className="absolute -top-10 -left-10 w-28 h-28 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full blur-2xl" />
                             <div className="absolute top-1/2 -right-8 w-20 h-20 bg-gradient-to-l from-primary/10 to-transparent rounded-full blur-xl" />
                             <div className="absolute -bottom-8 left-1/3 w-24 h-24 bg-gradient-to-t from-cyan-500/8 to-transparent rounded-full blur-xl" />
+                            {/* Flowing wave */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.04]" viewBox="0 0 200 200" preserveAspectRatio="none">
+                                <path d="M0,100 Q50,80 100,100 T200,100" fill="none" stroke="#3b82f6" strokeWidth="1" />
+                                <path d="M0,120 Q50,100 100,120 T200,120" fill="none" stroke="#22d3ee" strokeWidth="0.5" />
+                            </svg>
                         </div>
                         {/* Illustration */}
                         <div className="flex-1 flex items-center justify-center py-6 relative z-10">
@@ -608,6 +626,12 @@ export function Features() {
                             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(14,165,233,0.05)_0%,transparent_50%)]" />
                             <div className="absolute -top-16 -right-16 w-48 h-48 bg-gradient-to-bl from-sky-500/8 to-transparent rounded-full blur-3xl" />
                             <div className="absolute -bottom-12 -left-12 w-40 h-40 bg-gradient-to-tr from-primary/8 to-transparent rounded-full blur-2xl" />
+                            {/* Horizontal stripes */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.03]" viewBox="0 0 200 400" preserveAspectRatio="none">
+                                <line x1="0" y1="100" x2="200" y2="100" stroke="#38bdf8" strokeWidth="0.5" />
+                                <line x1="0" y1="200" x2="200" y2="200" stroke="#3dff88" strokeWidth="0.5" />
+                                <line x1="0" y1="300" x2="200" y2="300" stroke="#38bdf8" strokeWidth="0.5" />
+                            </svg>
                         </div>
                         {/* Illustration - Settings sliders */}
                         <div className="flex-1 flex flex-col justify-center py-4 space-y-4 relative z-10">
@@ -678,6 +702,10 @@ export function Features() {
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
                             <div className="absolute -top-8 -left-8 w-28 h-28 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-2xl" />
                             <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-gradient-to-tl from-teal-500/8 to-transparent rounded-full blur-xl" />
+                            {/* Single accent line */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.05]" viewBox="0 0 200 200" preserveAspectRatio="none">
+                                <line x1="180" y1="0" x2="180" y2="200" stroke="#22d3ee" strokeWidth="1" />
+                            </svg>
                         </div>
                         {/* Illustration */}
                         <div className="flex-1 flex items-center justify-center py-4 relative z-10">
@@ -709,6 +737,11 @@ export function Features() {
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
                             <div className="absolute -top-10 right-0 w-32 h-32 bg-gradient-to-bl from-white/5 to-transparent rounded-full blur-2xl" />
                             <div className="absolute -bottom-8 -left-8 w-28 h-28 bg-gradient-to-tr from-slate-400/8 to-transparent rounded-full blur-xl" />
+                            {/* Corner accent */}
+                            <svg className="absolute inset-0 w-full h-full opacity-[0.04]" viewBox="0 0 200 200" preserveAspectRatio="none">
+                                <path d="M150,0 L200,0 L200,50" fill="none" stroke="#ffffff" strokeWidth="1" />
+                                <path d="M0,150 L0,200 L50,200" fill="none" stroke="#ffffff" strokeWidth="1" />
+                            </svg>
                         </div>
                         {/* Illustration */}
                         <div className="flex-1 flex items-center justify-center py-4 relative z-10">
