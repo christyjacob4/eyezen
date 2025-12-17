@@ -105,7 +105,7 @@ export function Pricing() {
                             </div>
                         </CardContent>
 
-                        <CardFooter className="relative">
+                        <CardFooter className="relative pt-6">
                             <Button size="lg" className="w-full shadow-lg shadow-primary/20" asChild>
                                 <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
                                     <Github className="mr-2 size-4" /> Download for macOS

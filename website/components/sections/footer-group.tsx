@@ -14,6 +14,7 @@ import { Github, Twitter, Mail, Download } from "lucide-react"
 export function Testimonials() {
     const testimonials = [
         { name: "Mina S.", role: "Product Designer", quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying." },
+        { name: "Christy J.", role: "Software Engineer", quote: "You don't really think you need it till you use it. The difference it has made to my productivity is amazing." },
         { name: "Robert F.", role: "Senior Developer", quote: "The smart pause feature is a game changer. It knows exactly when I'm in a meeting or deep flow." },
         { name: "Ava W.", role: "Writer", quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this app." }
     ]
@@ -54,7 +55,7 @@ export function FAQ() {
     ]
 
     return (
-        <section id="faq" className="py-32 px-4 relative">
+        <section id="faq" className="pt-32 pb-40 px-4 relative">
             <div className="max-w-6xl mx-auto grid md:grid-cols-12 gap-12">
 
                 {/* Left Column: Title */}
