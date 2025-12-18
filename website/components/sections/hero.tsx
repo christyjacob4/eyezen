@@ -15,7 +15,7 @@ export function Hero() {
             <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
 
             {/* Content Container */}
-            <div className="relative z-10 w-full max-w-7xl mx-auto">
+            <div className="relative z-10 w-full max-w-9xl mx-auto px-4">
                 {/* Large Rounded Card */}
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
@@ -64,7 +64,7 @@ export function Hero() {
 
 
                     {/* Content */}
-                    <div className="relative z-10 px-8 md:px-16 py-16 md:py-20 text-center">
+                    <div className="relative z-10 px-8 md:px-16 py-20 md:py-28 text-center">
                         {/* Badge - now inside the card */}
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}

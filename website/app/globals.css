@@ -25,6 +25,14 @@
   --radius-md: 0.75rem;
   --radius-sm: 0.5rem;
 
+  /* Extended max-width utilities */
+  --max-width-8xl: 88rem;
+  /* 1408px */
+  --max-width-9xl: 96rem;
+  /* 1536px */
+  --max-width-10xl: 104rem;
+  /* 1664px */
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -70,6 +78,21 @@
 
 @utility glow-text {
   text-shadow: 0 0 20px rgba(61, 255, 136, 0.3);
+}
+
+@utility max-w-8xl {
+  max-width: 88rem;
+  /* 1408px */
+}
+
+@utility max-w-9xl {
+  max-width: 96rem;
+  /* 1536px */
+}
+
+@utility max-w-10xl {
+  max-width: 104rem;
+  /* 1664px */
 }
 
 @layer base {

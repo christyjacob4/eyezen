@@ -10,6 +10,8 @@ import {
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { Github, Twitter, Mail, Download } from "lucide-react"
+import { motion, useScroll, useTransform } from "framer-motion"
+import { useRef } from "react"
 
 export function Testimonials() {
     const testimonials = [
@@ -20,24 +22,26 @@ export function Testimonials() {
     ]
 
     return (
-        <section className="py-24 px-4 bg-white/[0.02]">
-            <div className="max-w-6xl mx-auto space-y-12">
-                <h2 className="text-3xl font-bold text-center">See what our users say</h2>
-                <div className="grid md:grid-cols-3 gap-6">
-                    {testimonials.map((t, i) => (
-                        <Card key={i} className="border-white/5 bg-transparent">
-                            <CardContent className="pt-6 space-y-4">
-                                <p className="text-lg leading-relaxed italic">&quot;{t.quote}&quot;</p>
-                                <div className="flex items-center gap-3">
-                                    <div className="size-8 rounded-full bg-white/10" />
-                                    <div>
-                                        <p className="font-bold">{t.name}</p>
-                                        <p className="text-sm text-muted-foreground">{t.role}</p>
+        <section className="py-24">
+            <div className="bg-white/[0.03] border border-white/[0.05] rounded-[2.5rem] mx-4 md:mx-8 px-8 md:px-16 py-16">
+                <div className="max-w-6xl mx-auto space-y-12">
+                    <h2 className="text-3xl font-bold text-center">See what our users say</h2>
+                    <div className="grid md:grid-cols-3 gap-6">
+                        {testimonials.map((t, i) => (
+                            <Card key={i} className="border-white/5 bg-transparent">
+                                <CardContent className="pt-6 space-y-4">
+                                    <p className="text-lg leading-relaxed italic">&quot;{t.quote}&quot;</p>
+                                    <div className="flex items-center gap-3">
+                                        <div className="size-8 rounded-full bg-white/10" />
+                                        <div>
+                                            <p className="font-bold">{t.name}</p>
+                                            <p className="text-sm text-muted-foreground">{t.role}</p>
+                                        </div>
                                     </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>
@@ -95,84 +99,131 @@ export function FAQ() {
 
 export function FinalCTA() {
     return (
-        <section className="py-32 px-4 relative overflow-hidden">
-            {/* Subtle ambient glow */}
-            <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-primary/8 blur-[120px] rounded-full" />
-            </div>
+        <section className="relative overflow-hidden">
+            {/* Main content area with rounded background */}
+            <div className="bg-white/[0.03] border border-b-0 border-white/[0.05] rounded-t-[2.5rem] mx-4 md:mx-8 mt-16">
+                <div className="max-w-7xl mx-auto px-8 md:px-16 py-24 md:py-32">
+                    <div className="grid md:grid-cols-12 gap-12 md:gap-8 items-end">
 
-            <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
-                <h2 className="text-4xl md:text-6xl font-bold tracking-tight">Take control of your screen habits today</h2>
-                <p className="text-xl text-muted-foreground">Download Librelook and start feeling better after long sessions.</p>
+                        {/* Left side - Giant headline */}
+                        <div className="md:col-span-7">
+                            <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[9rem] font-bold leading-[0.85] tracking-tight">
+                                <span className="bg-gradient-to-b from-white/80 via-primary/90 to-primary bg-clip-text text-transparent">
+                                    Take a
+                                </span>
+                                <br />
+                                <span className="bg-gradient-to-b from-white/70 via-primary to-primary bg-clip-text text-transparent">
+                                    break.
+                                </span>
+                            </h2>
+                        </div>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                    <Button size="lg" className="w-full sm:w-auto h-14 text-lg" asChild>
-                        <Link href="#download">
-                            <Download className="mr-2 size-5" /> Download for macOS
-                        </Link>
-                    </Button>
-                    <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 text-lg" asChild>
-                        <Link href="https://github.com/librelook/librelook">
-                            <Github className="mr-2 size-5" /> View on GitHub
-                        </Link>
-                    </Button>
+                        {/* Right side - CTA content */}
+                        <div className="md:col-span-5 space-y-8">
+                            <p className="text-xl md:text-2xl text-white/60 italic font-light leading-relaxed">
+                                Start taking care of your eyes today. Download Librelook and feel the difference.
+                            </p>
+
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-4">
+                                    <span className="text-white/40 text-sm min-w-[80px]">Download</span>
+                                    <span className="text-white/20">—</span>
+                                    <Button size="sm" className="rounded-full px-6" asChild>
+                                        <Link href="#download">
+                                            <Download className="mr-2 size-4" /> macOS
+                                        </Link>
+                                    </Button>
+                                </div>
+
+                                <div className="flex items-center gap-4">
+                                    <span className="text-white/40 text-sm min-w-[80px]">Source</span>
+                                    <span className="text-white/20">—</span>
+                                    <Link
+                                        href="https://github.com/christyjacob4/lookaway"
+                                        className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
+                                    >
+                                        github.com/christyjacob4/lookaway
+                                    </Link>
+                                </div>
+
+                                <div className="flex items-center gap-4">
+                                    <span className="text-white/40 text-sm min-w-[80px]">Contact</span>
+                                    <span className="text-white/20">—</span>
+                                    <Link
+                                        href="mailto:hello@librelook.app"
+                                        className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
+                                    >
+                                        hello@librelook.app
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-
-            {/* Bottom fade transition to footer */}
-            <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         </section>
     )
 }
 
 import { Logo } from "@/components/ui/logo"
+import { ExternalLink } from "lucide-react"
 
 export function Footer() {
     return (
-        <footer className="relative pt-16 pb-12 px-4 overflow-hidden">
-            {/* Subtle aurora background */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                {/* Soft centered glow */}
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-primary/5 blur-[80px] rounded-full" />
-
-                {/* Bottom corner accents */}
-                <div className="absolute bottom-0 left-0 w-[400px] h-[300px] bg-gradient-to-tr from-primary/5 to-transparent blur-[60px] rounded-full" />
-                <div className="absolute bottom-0 right-0 w-[400px] h-[300px] bg-gradient-to-tl from-cyan-500/5 to-transparent blur-[60px] rounded-full" />
-            </div>
-
-            <div className="max-w-7xl mx-auto flex flex-col items-center justify-between gap-12 relative z-10">
-
-                {/* Brand & Links Stack */}
-                <div className="flex flex-col md:flex-row w-full items-start md:items-center justify-between gap-12">
-                    <div className="space-y-4 max-w-sm">
-                        <Logo textSize="text-2xl" />
-                        <p className="text-muted-foreground text-lg">
-                            Open source eye care for the modern web. Built for focus, designed for health.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-x-12 gap-y-4 text-sm font-medium">
-                        <Link href="#features" className="text-muted-foreground hover:text-primary transition-colors">Features</Link>
-                        <Link href="#pricing" className="text-muted-foreground hover:text-primary transition-colors">Pricing</Link>
-                        <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Docs</Link>
-                        <Link href="https://github.com/librelook/librelook" className="text-muted-foreground hover:text-primary transition-colors">GitHub</Link>
-                        <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Changelog</Link>
-                    </div>
-                </div>
-
+        <footer className="bg-white/[0.03] border-x border-b border-white/[0.05] mx-4 md:mx-8 rounded-b-[2.5rem] mb-8">
+            <div className="max-w-7xl mx-auto px-8 md:px-16 py-8">
                 {/* Separator */}
-                <div className="w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                <div className="w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-8" />
 
-                {/* Bottom Bar */}
-                <div className="flex flex-col md:flex-row items-center justify-between w-full gap-6">
-                    <div className="text-sm text-muted-foreground/60">
-                        © {new Date().getFullYear()} Librelook • Open Source under MIT License
+                {/* Footer content */}
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+                    {/* Social Links */}
+                    <div className="flex flex-wrap items-center gap-8 md:gap-12">
+                        <Link
+                            href="https://github.com/christyjacob4/lookaway"
+                            className="group flex flex-col gap-0.5"
+                        >
+                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium flex items-center gap-1">
+                                GitHub <ExternalLink className="size-3" />
+                            </span>
+                            <span className="text-white/30 text-xs">@christyjacob4</span>
+                        </Link>
+
+                        <Link
+                            href="https://twitter.com/librelook"
+                            className="group flex flex-col gap-0.5"
+                        >
+                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium flex items-center gap-1">
+                                X.com <ExternalLink className="size-3" />
+                            </span>
+                            <span className="text-white/30 text-xs">@librelook</span>
+                        </Link>
+
+                        <Link
+                            href="#features"
+                            className="group flex flex-col gap-0.5"
+                        >
+                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium">
+                                Features
+                            </span>
+                            <span className="text-white/30 text-xs">What's inside</span>
+                        </Link>
+
+                        <Link
+                            href="#pricing"
+                            className="group flex flex-col gap-0.5"
+                        >
+                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium">
+                                Pricing
+                            </span>
+                            <span className="text-white/30 text-xs">It's free</span>
+                        </Link>
                     </div>
 
-                    <div className="flex items-center gap-6">
-                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Github className="size-5" /></Link>
-                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Twitter className="size-5" /></Link>
-                        <Link href="#" className="text-muted-foreground/60 hover:text-white transition-colors"><Mail className="size-5" /></Link>
+                    {/* Copyright */}
+                    <div className="flex flex-col items-start md:items-end gap-1">
+                        <span className="text-primary text-sm font-medium">{new Date().getFullYear()}</span>
+                        <span className="text-white/30 text-xs">MIT License • Open Source</span>
                     </div>
                 </div>
             </div>
