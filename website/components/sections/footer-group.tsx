@@ -12,37 +12,123 @@ import Link from "next/link"
 import { Github, Twitter, Mail, Download } from "lucide-react"
 import { motion, useScroll, useTransform } from "framer-motion"
 import { useRef } from "react"
+import { Star } from "lucide-react"
+import {
+    Carousel,
+    CarouselContent,
+    CarouselItem,
+    CarouselNext,
+    CarouselPrevious,
+} from "@/components/ui/carousel"
 
 export function Testimonials() {
     const testimonials = [
-        { name: "Mina S.", role: "Product Designer", quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying." },
-        { name: "Christy J.", role: "Software Engineer", quote: "You don't really think you need it till you use it. The difference it has made to my productivity is amazing." },
-        { name: "Robert F.", role: "Senior Developer", quote: "The smart pause feature is a game changer. It knows exactly when I'm in a meeting or deep flow." },
-        { name: "Ava W.", role: "Writer", quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this app." }
+        {
+            name: "Mina S.",
+            role: "Product Designer at Figma",
+            quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
+            rating: 5,
+            avatar: "M"
+        },
+        {
+            name: "Christy J.",
+            role: "Software Engineer at Vercel",
+            quote: "You don't really think you need it till you use it. The difference it has made to my productivity is absolutely amazing.",
+            rating: 5,
+            avatar: "C"
+        },
+        {
+            name: "Robert F.",
+            role: "Senior Developer at Linear",
+            quote: "The smart pause feature is a game changer. It knows exactly when I'm in a meeting or in deep flow state.",
+            rating: 5,
+            avatar: "R"
+        },
+        {
+            name: "Ava W.",
+            role: "Writer & Content Creator",
+            quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this beautiful app.",
+            rating: 5,
+            avatar: "A"
+        },
+        {
+            name: "James L.",
+            role: "Founder at Startup",
+            quote: "Finally an app that doesn't interrupt my focus but still reminds me to take care of my eyes. Brilliant concept.",
+            rating: 5,
+            avatar: "J"
+        }
     ]
 
     return (
-        <section className="py-24">
-            <div className="bg-white/[0.03] border border-white/[0.05] rounded-[2.5rem] mx-4 md:mx-8 px-8 md:px-16 py-16">
-                <div className="max-w-6xl mx-auto space-y-12">
-                    <h2 className="text-3xl font-bold text-center">See what our users say</h2>
-                    <div className="grid md:grid-cols-3 gap-6">
+        <section className="py-32 relative overflow-hidden">
+            {/* Background gradient */}
+            <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-primary/5 blur-[120px] rounded-full" />
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 relative z-10">
+                {/* Header */}
+                <div className="text-center space-y-6 mb-16">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-muted-foreground backdrop-blur-md">
+                        Testimonials
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
+                        Don't take our word for it.
+                        <br />
+                        <span className="text-white/60">Over 100+ people trust us.</span>
+                    </h2>
+                </div>
+
+                {/* Carousel */}
+                <Carousel
+                    opts={{
+                        align: "center",
+                        loop: true,
+                    }}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
                         {testimonials.map((t, i) => (
-                            <Card key={i} className="border-white/5 bg-transparent">
-                                <CardContent className="pt-6 space-y-4">
-                                    <p className="text-lg leading-relaxed italic">&quot;{t.quote}&quot;</p>
-                                    <div className="flex items-center gap-3">
-                                        <div className="size-8 rounded-full bg-white/10" />
-                                        <div>
-                                            <p className="font-bold">{t.name}</p>
-                                            <p className="text-sm text-muted-foreground">{t.role}</p>
+                            <CarouselItem key={i} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                                <div className="h-full p-6 rounded-2xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-sm hover:bg-white/[0.05] hover:border-white/[0.12] transition-all duration-300">
+                                    {/* Quote */}
+                                    <p className="text-white/70 text-base leading-relaxed mb-6">
+                                        "{t.quote}"
+                                    </p>
+
+                                    {/* Footer with avatar, info, and rating */}
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            {/* Avatar */}
+                                            <div className="size-10 rounded-full bg-gradient-to-br from-primary/30 to-cyan-500/30 flex items-center justify-center text-white font-semibold text-sm border border-white/10">
+                                                {t.avatar}
+                                            </div>
+                                            {/* Name and role */}
+                                            <div>
+                                                <p className="font-semibold text-white text-sm">{t.name}</p>
+                                                <p className="text-xs text-white/40">{t.role}</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Star rating */}
+                                        <div className="flex gap-0.5">
+                                            {Array.from({ length: t.rating }).map((_, j) => (
+                                                <Star key={j} className="size-4 fill-primary text-primary" />
+                                            ))}
                                         </div>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </CarouselItem>
                         ))}
+                    </CarouselContent>
+
+                    {/* Navigation */}
+                    <div className="flex items-center justify-center gap-4 mt-10">
+                        <CarouselPrevious className="static translate-y-0 size-10 rounded-full border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20" />
+                        <CarouselNext className="static translate-y-0 size-10 rounded-full border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20" />
                     </div>
-                </div>
+                </Carousel>
             </div>
         </section>
     )
