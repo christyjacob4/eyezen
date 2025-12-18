@@ -144,7 +144,7 @@ struct WelcomePage: View {
                     )
             }
             
-            Text("Welcome to LookAway")
+            Text("Welcome to Librelook")
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.Colors.textPrimary)
             
@@ -290,7 +290,7 @@ struct PermissionsPage: View {
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.Colors.textPrimary)
             
-            Text("LookAway needs accessibility access to:\n• Pause your media during breaks\n• Detect when you're in fullscreen apps")
+            Text("Librelook needs accessibility access to:\n• Pause your media during breaks\n• Detect when you're in fullscreen apps")
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.center)

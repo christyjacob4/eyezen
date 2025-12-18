@@ -437,7 +437,7 @@ struct AboutSettingsView: View {
                         .foregroundStyle(Theme.Colors.primary)
                         .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 12)
 
-                    Text("LookAway")
+                    Text("Librelook")
                         .font(Theme.Fonts.header(size: 28))
                         .foregroundStyle(Theme.Colors.textPrimary)
 
@@ -454,7 +454,7 @@ struct AboutSettingsView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(Theme.Colors.textPrimary)
 
-                    Text("LookAway helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
+                    Text("Librelook helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -513,7 +513,7 @@ struct SmartPauseSettingsView: View {
             VStack(alignment: .leading, spacing: 24) {
                 // Auto Pause During Section
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Automatically pause LookAway during")
+                    Text("Automatically pause Librelook during")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.Colors.textSecondary)
 
@@ -616,7 +616,7 @@ struct SmartPauseSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("Pause or resume LookAway when I step away")
+                            Text("Pause or resume Librelook when I step away")
                                 .font(.system(size: 13))
                                 .foregroundStyle(Theme.Colors.textPrimary)
                             Spacer()
@@ -629,7 +629,7 @@ struct SmartPauseSettingsView: View {
                             .frame(width: 130)
                         }
 
-                        Text("When set to automatic, LookAway intelligently pauses or resumes timers when you step away based on your activity and settings.")
+                        Text("When set to automatic, Librelook intelligently pauses or resumes timers when you step away based on your activity and settings.")
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.Colors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

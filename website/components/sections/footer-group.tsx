@@ -145,7 +145,7 @@ export function FAQ() {
     ]
 
     return (
-        <section id="faq" className="pt-32 pb-40 px-4 relative">
+        <section id="faq" className="pt-32 pb-40 px-4 relative overflow-visible">
             <div className="max-w-6xl mx-auto grid md:grid-cols-12 gap-12">
 
                 {/* Left Column: Title */}
@@ -160,12 +160,12 @@ export function FAQ() {
 
                 {/* Right Column: Accordion */}
                 <div className="md:col-span-8">
-                    <Accordion type="single" collapsible className="w-full space-y-4">
+                    <Accordion type="single" collapsible className="w-full space-y-4 pb-4">
                         {faqs.map((faq, i) => (
                             <AccordionItem
                                 key={i}
                                 value={`item-${i}`}
-                                className="border-b-0 rounded-2xl border border-white/5 bg-white/[0.02] px-6 data-[state=open]:bg-white/[0.04] data-[state=open]:border-primary/40 data-[state=open]:shadow-[0_0_40px_-10px_rgba(61,255,136,0.15)] transition-all duration-300"
+                                className="border-b-0 rounded-2xl border border-white/5 bg-white/[0.02] px-6 data-[state=open]:bg-white/[0.04] data-[state=open]:border-primary/40 data-[state=open]:shadow-[0_0_40px_-10px_rgba(61,255,136,0.15)] transition-all duration-300 overflow-visible"
                             >
                                 <AccordionTrigger className="text-left text-lg py-6 hover:no-underline hover:text-primary data-[state=open]:text-primary">
                                     {faq.q}

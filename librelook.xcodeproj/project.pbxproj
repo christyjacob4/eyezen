@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		139B142C2EE9FADC004E7BD1 /* lookaway.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = lookaway.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		139B142C2EE9FADC004E7BD1 /* librelook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = librelook.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		139B142E2EE9FADC004E7BD1 /* lookaway */ = {
+		139B142E2EE9FADC004E7BD1 /* librelook */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = lookaway;
+			path = librelook;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,7 +32,7 @@
 		139B14232EE9FADC004E7BD1 = {
 			isa = PBXGroup;
 			children = (
-				139B142E2EE9FADC004E7BD1 /* lookaway */,
+				139B142E2EE9FADC004E7BD1 /* librelook */,
 				139B142D2EE9FADC004E7BD1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +40,7 @@
 		139B142D2EE9FADC004E7BD1 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				139B142C2EE9FADC004E7BD1 /* lookaway.app */,
+				139B142C2EE9FADC004E7BD1 /* librelook.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		139B142B2EE9FADC004E7BD1 /* lookaway */ = {
+		139B142B2EE9FADC004E7BD1 /* librelook */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 139B14372EE9FADD004E7BD1 /* Build configuration list for PBXNativeTarget "lookaway" */;
+			buildConfigurationList = 139B14372EE9FADD004E7BD1 /* Build configuration list for PBXNativeTarget "librelook" */;
 			buildPhases = (
 				139B14282EE9FADC004E7BD1 /* Sources */,
 				139B14292EE9FADC004E7BD1 /* Frameworks */,
@@ -61,13 +61,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				139B142E2EE9FADC004E7BD1 /* lookaway */,
+				139B142E2EE9FADC004E7BD1 /* librelook */,
 			);
-			name = lookaway;
+			name = librelook;
 			packageProductDependencies = (
 			);
-			productName = lookaway;
-			productReference = 139B142C2EE9FADC004E7BD1 /* lookaway.app */;
+			productName = librelook;
+			productReference = 139B142C2EE9FADC004E7BD1 /* librelook.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 139B14272EE9FADC004E7BD1 /* Build configuration list for PBXProject "lookaway" */;
+			buildConfigurationList = 139B14272EE9FADC004E7BD1 /* Build configuration list for PBXProject "librelook" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				139B142B2EE9FADC004E7BD1 /* lookaway */,
+				139B142B2EE9FADC004E7BD1 /* librelook */,
 			);
 		};
 /* End PBXProject section */
@@ -261,7 +261,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = orionlabs.work.lookaway;
+				PRODUCT_BUNDLE_IDENTIFIER = orionlabs.work.librelook;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -291,7 +291,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = orionlabs.work.lookaway;
+				PRODUCT_BUNDLE_IDENTIFIER = orionlabs.work.librelook;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -306,7 +306,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		139B14272EE9FADC004E7BD1 /* Build configuration list for PBXProject "lookaway" */ = {
+		139B14272EE9FADC004E7BD1 /* Build configuration list for PBXProject "librelook" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				139B14352EE9FADD004E7BD1 /* Debug */,
@@ -315,7 +315,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		139B14372EE9FADD004E7BD1 /* Build configuration list for PBXNativeTarget "lookaway" */ = {
+		139B14372EE9FADD004E7BD1 /* Build configuration list for PBXNativeTarget "librelook" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				139B14382EE9FADD004E7BD1 /* Debug */,

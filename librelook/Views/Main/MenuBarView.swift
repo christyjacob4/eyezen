@@ -17,7 +17,7 @@ struct MenuBarView: View {
                         .foregroundStyle(Theme.Colors.primary)
                         .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 8)
                     
-                    Text("LookAway")
+                    Text("Librelook")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(Theme.Colors.textPrimary)
                 }
