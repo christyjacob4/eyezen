@@ -103,8 +103,8 @@ export function Hero() {
                             transition={{ duration: 0.6, delay: 0.4 }}
                             className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-12"
                         >
-                            Gentle, timed breaks that reduce eye strain and digital fatigue — with
-                            open-source transparency and privacy-first defaults.
+                            Smart, gentle reminders to look away from your screen. Protect your eyes,
+                            reduce headaches, and actually feel good after a long coding session.
                         </motion.p>
 
                         <motion.div
