@@ -24,7 +24,6 @@ export function Navbar() {
         { name: "How it works", href: "#how-it-works" },
         { name: "Pricing", href: "#pricing" },
         { name: "FAQ", href: "#faq" },
-        { name: "Open Source", href: "#open-source" },
     ]
 
     return (

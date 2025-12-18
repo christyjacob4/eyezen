@@ -275,13 +275,13 @@ export function Footer() {
                         </Link>
 
                         <Link
-                            href="https://twitter.com/librelook"
+                            href="#faq"
                             className="group flex flex-col gap-0.5"
                         >
-                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium flex items-center gap-1">
-                                X.com <ExternalLink className="size-3" />
+                            <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium">
+                                FAQ
                             </span>
-                            <span className="text-white/30 text-xs">@librelook</span>
+                            <span className="text-white/30 text-xs">Common questions</span>
                         </Link>
 
                         <Link
