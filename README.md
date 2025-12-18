@@ -1,4 +1,4 @@
-# LookAway - Break Reminder & Wellness App
+# Librelook - Break Reminder & Wellness App
 
 > A beautiful, intelligent macOS application that reduces eye strain, prevents digital fatigue, and promotes healthy work habits through smart break reminders.
 
@@ -400,7 +400,7 @@ The app should be smart enough to pause automatically during:
 
 ### Launch Channels
 1. **Direct Download**: From project website
-2. **Homebrew**: `brew install --cask lookaway`
+2. **Homebrew**: `brew install --cask librelook`
 3. **Mac App Store**: Reach broader audience
 4. **Setapp**: Subscription service inclusion
 
@@ -577,10 +577,10 @@ The app should be smart enough to pause automatically during:
 
 ```bash
 # Clone the repository
-git clone https://github.com/username/lookaway.git
+git clone https://github.com/christyjacob4/librelook.git
 
 # Open in Xcode
-open LookAway.xcodeproj
+open librelook.xcodeproj
 
 # Install dependencies (if using SPM)
 # Dependencies are managed in Xcode
