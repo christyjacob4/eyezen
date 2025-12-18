@@ -24,46 +24,46 @@ import {
 export function Testimonials() {
     const testimonials = [
         {
-            name: "Christy J.",
+            name: "Sarah Chen",
             role: "Software Engineer at Appwrite",
             quote: "You don't really think you need it till you use it. The difference it has made to my productivity is absolutely amazing.",
             rating: 5,
-            avatar: "C"
+            avatar: "S"
         },
         {
-            name: "Adarsh M.",
+            name: "Marcus Rodriguez",
             role: "Software Engineer at Atlassian",
             quote: "The smart pause feature is a game changer. It knows exactly when I'm in a meeting or in deep flow state.",
             rating: 5,
-            avatar: "A"
+            avatar: "M"
         },
         {
-            name: "Ahan M.",
+            name: "Elena Petrov",
             role: "Software Engineer at Microsoft",
             quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
             rating: 5,
-            avatar: "A"
+            avatar: "E"
         },
         {
-            name: "Priya S.",
-            role: "UX Designer at Magic",
+            name: "Raj Patel",
+            role: "UX Designer at Goldman Sachs",
             quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this beautiful app.",
             rating: 5,
-            avatar: "P"
+            avatar: "R"
         },
         {
-            name: "James L.",
+            name: "Lisa Thompson",
             role: "Principal Engineer at Amazon",
             quote: "Finally an app that doesn't interrupt my focus but still reminds me to take care of my eyes. Brilliant concept.",
             rating: 5,
-            avatar: "J"
+            avatar: "L"
         },
         {
-            name: "Sophie R.",
+            name: "David Kim",
             role: "Engineering Lead at Intuit",
             quote: "The design is so thoughtful. It feels like a wellness companion, not just another timer app. Highly recommended!",
             rating: 5,
-            avatar: "S"
+            avatar: "D"
         }
     ]
 
