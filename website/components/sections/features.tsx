@@ -383,7 +383,7 @@ function PrivacyIllustration() {
 
 export function Features() {
     return (
-        <section id="features" className="pt-8 pb-32 px-4 relative">
+        <section id="features" className="pt-24 pb-32 px-4 relative">
             <div className="max-w-6xl mx-auto space-y-16">
 
                 {/* Header */}

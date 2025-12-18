@@ -11,12 +11,12 @@ export default function Home() {
     <main className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <Navbar />
       <Hero />
-      <Features />
       <HowItWorks />
-      <Workflow />
+      <Features />
       <OpenSource />
-      <Pricing />
+      <Workflow />
       <Testimonials />
+      <Pricing />
       <FAQ />
       <FinalCTA />
       <Footer />
