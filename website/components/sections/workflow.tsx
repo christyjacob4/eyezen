@@ -93,12 +93,11 @@ export function Workflow() {
                 {/* Bento Grid - Symmetric 3x2 layout */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-                    {/* Card 1: Auto Pause */}
+                    {/* Card 1: Auto Pause - Primary Green */}
                     <BentoCard className="p-6" delay={0} glowColor="rgba(61, 255, 136, 0.15)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-10 -left-10 w-32 h-32 bg-gradient-to-br from-primary/15 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-tl from-emerald-500/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute -top-10 -left-10 w-32 h-32 bg-gradient-to-br from-primary/20 to-transparent rounded-full blur-2xl" />
                         </div>
 
                         {/* Illustration */}
@@ -136,12 +135,11 @@ export function Workflow() {
                         </div>
                     </BentoCard>
 
-                    {/* Card 2: Meetings & Calls */}
-                    <BentoCard className="p-6" delay={0.05} glowColor="rgba(61, 255, 136, 0.12)">
+                    {/* Card 2: Meetings & Calls - Sky Blue */}
+                    <BentoCard className="p-6" delay={0.05} glowColor="rgba(56, 189, 248, 0.15)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-8 -left-8 w-28 h-28 bg-gradient-to-br from-emerald-500/15 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-gradient-to-tl from-primary/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-sky-500/15 to-transparent rounded-full blur-3xl" />
                         </div>
 
                         {/* Illustration */}
@@ -153,8 +151,8 @@ export function Workflow() {
                                 transition={{ delay: 0.2 }}
                                 className="relative"
                             >
-                                <div className="size-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
-                                    <svg className="size-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                <div className="size-16 rounded-full bg-sky-500/20 border border-sky-500/30 flex items-center justify-center">
+                                    <svg className="size-8 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
                                     </svg>
                                 </div>
@@ -163,10 +161,10 @@ export function Workflow() {
                                     whileInView={{ opacity: 1, scale: 1 }}
                                     viewport={{ once: true }}
                                     transition={{ delay: 0.4 }}
-                                    className="absolute -top-1 -right-1 size-5 rounded-full bg-green-500/30 border border-green-500/50 flex items-center justify-center"
+                                    className="absolute -bottom-1 -right-1 size-5 rounded-full bg-green-500/40 border border-green-500/60 flex items-center justify-center"
                                 >
                                     <motion.div
-                                        animate={{ scale: [1, 1.2, 1], opacity: [1, 0.5, 1] }}
+                                        animate={{ scale: [1, 1.3, 1] }}
                                         transition={{ duration: 1.5, repeat: Infinity }}
                                         className="size-2 rounded-full bg-green-400"
                                     />
@@ -183,12 +181,11 @@ export function Workflow() {
                         </div>
                     </BentoCard>
 
-                    {/* Card 3: Fullscreen & Gaming */}
-                    <BentoCard className="p-6" delay={0.1} glowColor="rgba(61, 255, 136, 0.12)">
+                    {/* Card 3: Fullscreen & Gaming - Violet */}
+                    <BentoCard className="p-6" delay={0.1} glowColor="rgba(167, 139, 250, 0.15)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-bl from-teal-500/12 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute -bottom-10 -right-10 w-36 h-36 bg-gradient-to-tl from-violet-500/15 to-transparent rounded-full blur-2xl" />
                         </div>
 
                         {/* Illustration */}
@@ -200,8 +197,8 @@ export function Workflow() {
                                 transition={{ delay: 0.2 }}
                                 className="relative"
                             >
-                                <div className="size-16 rounded-2xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center">
-                                    <svg className="size-8 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                <div className="size-16 rounded-xl bg-violet-500/20 border border-violet-500/30 flex items-center justify-center">
+                                    <svg className="size-8 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
                                     </svg>
                                 </div>
@@ -217,12 +214,11 @@ export function Workflow() {
                         </div>
                     </BentoCard>
 
-                    {/* Card 4: Screen Recording */}
-                    <BentoCard className="p-6" delay={0.15} glowColor="rgba(61, 255, 136, 0.12)">
+                    {/* Card 4: Screen Recording - Rose/Red */}
+                    <BentoCard className="p-6" delay={0.15} glowColor="rgba(251, 113, 133, 0.15)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-10 right-0 w-28 h-28 bg-gradient-to-bl from-primary/12 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-gradient-to-tr from-emerald-500/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-gradient-radial from-rose-500/10 to-transparent rounded-full blur-2xl" />
                         </div>
 
                         {/* Illustration */}
@@ -234,8 +230,8 @@ export function Workflow() {
                                 transition={{ delay: 0.2 }}
                                 className="relative"
                             >
-                                <div className="size-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center">
-                                    <svg className="size-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                <div className="size-16 rounded-2xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center">
+                                    <svg className="size-8 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
                                     </svg>
                                 </div>
@@ -245,12 +241,12 @@ export function Workflow() {
                                     whileInView={{ opacity: 1 }}
                                     viewport={{ once: true }}
                                     transition={{ delay: 0.4 }}
-                                    className="absolute -top-1 -right-1 size-5 rounded-full bg-primary/40 border border-primary/60 flex items-center justify-center"
+                                    className="absolute -top-1 -right-1 size-5 rounded-full bg-red-500/40 border border-red-500/60 flex items-center justify-center"
                                 >
                                     <motion.div
                                         animate={{ opacity: [1, 0.3, 1] }}
                                         transition={{ duration: 1, repeat: Infinity }}
-                                        className="size-2 rounded-full bg-primary"
+                                        className="size-2 rounded-full bg-red-400"
                                     />
                                 </motion.div>
                             </motion.div>
@@ -265,12 +261,11 @@ export function Workflow() {
                         </div>
                     </BentoCard>
 
-                    {/* Card 5: Absence Detection */}
-                    <BentoCard className="p-6" delay={0.2} glowColor="rgba(61, 255, 136, 0.12)">
+                    {/* Card 5: Absence Detection - Amber/Yellow */}
+                    <BentoCard className="p-6" delay={0.2} glowColor="rgba(251, 191, 36, 0.12)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-bl from-emerald-500/15 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-gradient-to-tr from-teal-500/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute -top-8 left-0 w-28 h-28 bg-gradient-to-br from-amber-500/15 to-transparent rounded-full blur-2xl" />
                         </div>
 
                         {/* Illustration */}
@@ -282,8 +277,8 @@ export function Workflow() {
                                 transition={{ delay: 0.2 }}
                                 className="relative"
                             >
-                                <div className="size-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
-                                    <svg className="size-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                <div className="size-16 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+                                    <svg className="size-8 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                     </svg>
                                 </div>
@@ -293,9 +288,9 @@ export function Workflow() {
                                     whileInView={{ opacity: 1 }}
                                     viewport={{ once: true }}
                                     transition={{ delay: 0.4 }}
-                                    className="absolute -top-1 -right-1 size-5 rounded-full bg-primary/30 border border-primary/50 flex items-center justify-center"
+                                    className="absolute -top-1 -left-1 size-5 rounded-full bg-amber-500/30 border border-amber-500/50 flex items-center justify-center"
                                 >
-                                    <div className="size-2 rounded-full bg-primary" />
+                                    <div className="size-2 rounded-full bg-amber-400" />
                                 </motion.div>
                             </motion.div>
                         </div>
@@ -309,12 +304,11 @@ export function Workflow() {
                         </div>
                     </BentoCard>
 
-                    {/* Card 6: Custom Schedule */}
-                    <BentoCard className="p-6" delay={0.25} glowColor="rgba(61, 255, 136, 0.12)">
+                    {/* Card 6: Custom Schedule - Cyan/Teal */}
+                    <BentoCard className="p-6" delay={0.25} glowColor="rgba(34, 211, 238, 0.12)">
                         {/* Background decorations */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-36 h-20 bg-gradient-to-b from-primary/12 to-transparent rounded-full blur-2xl" />
-                            <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-gradient-to-tl from-emerald-500/10 to-transparent rounded-full blur-xl" />
+                            <div className="absolute bottom-0 right-0 w-36 h-24 bg-gradient-to-tl from-cyan-500/15 to-transparent rounded-full blur-2xl" />
                         </div>
 
                         {/* Illustration */}
@@ -326,8 +320,8 @@ export function Workflow() {
                                 transition={{ delay: 0.2 }}
                                 className="relative"
                             >
-                                <div className="size-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center">
-                                    <svg className="size-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                <div className="size-16 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center">
+                                    <svg className="size-8 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
                                 </div>
