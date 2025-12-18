@@ -96,8 +96,10 @@ export function FAQ() {
 export function FinalCTA() {
     return (
         <section className="py-32 px-4 relative overflow-hidden">
-            {/* Soft bottom glow to blend with footer */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_100%,rgba(61,255,136,0.15),transparent)] pointer-events-none" />
+            {/* Subtle ambient glow */}
+            <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-primary/8 blur-[120px] rounded-full" />
+            </div>
 
             <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
                 <h2 className="text-4xl md:text-6xl font-bold tracking-tight">Take control of your screen habits today</h2>
@@ -116,6 +118,9 @@ export function FinalCTA() {
                     </Button>
                 </div>
             </div>
+
+            {/* Bottom fade transition to footer */}
+            <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         </section>
     )
 }
@@ -124,16 +129,15 @@ import { Logo } from "@/components/ui/logo"
 
 export function Footer() {
     return (
-        <footer className="relative py-32 px-4 bg-transparent overflow-hidden">
-            {/* Gradient Background Effect - Top & Bottom */}
-            <div className="absolute inset-0 pointer-events-none">
-                {/* Top Glow to blend with CTA */}
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-primary/10 blur-[100px] rounded-full mix-blend-screen" />
+        <footer className="relative pt-16 pb-12 px-4 overflow-hidden">
+            {/* Subtle aurora background */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                {/* Soft centered glow */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-primary/5 blur-[80px] rounded-full" />
 
-                {/* Bottom Colorful Mesh */}
-                <div className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-primary/10 blur-[120px] rounded-full mix-blend-screen" />
-                <div className="absolute bottom-[-10%] left-[20%] w-[500px] h-[500px] bg-blue-500/5 blur-[100px] rounded-full mix-blend-screen" />
-                <div className="absolute bottom-[-10%] right-[20%] w-[500px] h-[500px] bg-purple-500/5 blur-[100px] rounded-full mix-blend-screen" />
+                {/* Bottom corner accents */}
+                <div className="absolute bottom-0 left-0 w-[400px] h-[300px] bg-gradient-to-tr from-primary/5 to-transparent blur-[60px] rounded-full" />
+                <div className="absolute bottom-0 right-0 w-[400px] h-[300px] bg-gradient-to-tl from-cyan-500/5 to-transparent blur-[60px] rounded-full" />
             </div>
 
             <div className="max-w-7xl mx-auto flex flex-col items-center justify-between gap-12 relative z-10">
