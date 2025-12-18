@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
-import { Download, Github } from "lucide-react"
+import { Download, Copy, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 
 export function Hero() {
     const [isCardHovered, setIsCardHovered] = useState(false)
+    const [copied, setCopied] = useState(false)
+
+    const copyToClipboard = () => {
+        navigator.clipboard.writeText("brew install --cask librelook")
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+    }
 
     return (
         <section className="relative min-h-screen flex flex-col items-center justify-center pt-32 pb-20 px-4 overflow-hidden">
@@ -111,11 +118,18 @@ export function Hero() {
                                     <Download className="mr-2 size-5" /> Download for macOS
                                 </Link>
                             </Button>
-                            <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 px-8 text-base border-white/20 hover:bg-white/10" asChild>
-                                <Link href="https://github.com/librelook/librelook" target="_blank">
-                                    <Github className="mr-2 size-5" /> View on GitHub
-                                </Link>
-                            </Button>
+                            <button
+                                onClick={copyToClipboard}
+                                className="w-full sm:w-auto h-14 px-6 text-base border border-white/20 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-3 font-mono text-sm cursor-pointer"
+                            >
+                                <span className="text-white/50">$</span>
+                                <code className="text-white/80">brew install --cask librelook</code>
+                                {copied ? (
+                                    <Check className="size-4 text-primary ml-2" />
+                                ) : (
+                                    <Copy className="size-4 text-white/40 ml-2 hover:text-white/60" />
+                                )}
+                            </button>
                         </motion.div>
 
                         <motion.p
