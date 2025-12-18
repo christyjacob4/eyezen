@@ -24,39 +24,46 @@ import {
 export function Testimonials() {
     const testimonials = [
         {
-            name: "Mina S.",
-            role: "Product Designer at Figma",
-            quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
-            rating: 5,
-            avatar: "M"
-        },
-        {
             name: "Christy J.",
-            role: "Software Engineer at Vercel",
+            role: "Software Engineer at Appwrite",
             quote: "You don't really think you need it till you use it. The difference it has made to my productivity is absolutely amazing.",
             rating: 5,
             avatar: "C"
         },
         {
-            name: "Robert F.",
-            role: "Senior Developer at Linear",
+            name: "Adarsh M.",
+            role: "Software Engineer at Atlassian",
             quote: "The smart pause feature is a game changer. It knows exactly when I'm in a meeting or in deep flow state.",
-            rating: 5,
-            avatar: "R"
-        },
-        {
-            name: "Ava W.",
-            role: "Writer & Content Creator",
-            quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this beautiful app.",
             rating: 5,
             avatar: "A"
         },
         {
+            name: "Ahan M.",
+            role: "Software Engineer at Microsoft",
+            quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
+            rating: 5,
+            avatar: "A"
+        },
+        {
+            name: "Priya S.",
+            role: "UX Designer at Magic",
+            quote: "My headaches have significantly decreased since I started using the 20-20-20 rule with this beautiful app.",
+            rating: 5,
+            avatar: "P"
+        },
+        {
             name: "James L.",
-            role: "Founder at Startup",
+            role: "Principal Engineer at Amazon",
             quote: "Finally an app that doesn't interrupt my focus but still reminds me to take care of my eyes. Brilliant concept.",
             rating: 5,
             avatar: "J"
+        },
+        {
+            name: "Sophie R.",
+            role: "Engineering Lead at Intuit",
+            quote: "The design is so thoughtful. It feels like a wellness companion, not just another timer app. Highly recommended!",
+            rating: 5,
+            avatar: "S"
         }
     ]
 
@@ -193,11 +200,11 @@ export function FinalCTA() {
                         {/* Left side - Giant headline */}
                         <div className="md:col-span-7">
                             <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[9rem] font-bold leading-[0.85] tracking-tight">
-                                <span className="bg-gradient-to-b from-white/80 via-primary/90 to-primary bg-clip-text text-transparent">
+                                <span className="bg-gradient-to-br from-cyan-400 via-teal-400 to-primary bg-clip-text text-transparent">
                                     Take a
                                 </span>
                                 <br />
-                                <span className="bg-gradient-to-b from-white/70 via-primary to-primary bg-clip-text text-transparent">
+                                <span className="bg-gradient-to-br from-primary via-emerald-400 to-teal-400 bg-clip-text text-transparent animate-gradient bg-[length:200%_200%]">
                                     break.
                                 </span>
                             </h2>

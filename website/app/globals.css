@@ -95,6 +95,23 @@
   /* 1664px */
 }
 
+/* Animated gradient for text */
+@keyframes gradient-shift {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient {
+  animation: gradient-shift 4s ease-in-out infinite;
+}
+
 @layer base {
   body {
     background-color: var(--color-background);

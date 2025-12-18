@@ -138,7 +138,7 @@ export function Hero() {
                 >
                     <p className="text-sm text-white/20 mb-6 uppercase tracking-widest">Trusted by builders at</p>
                     <div className="flex flex-wrap justify-center gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
-                        {["Raycast", "Figma", "Vercel", "Linear", "Stripe"].map(brand => (
+                        {["Appwrite", "Magic", "Intuit", "Microsoft", "Amazon", "Atlassian"].map(brand => (
                             <span key={brand} className="text-xl font-bold font-mono tracking-tighter text-white">{brand}</span>
                         ))}
                     </div>
