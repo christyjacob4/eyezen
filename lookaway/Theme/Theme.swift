@@ -2,30 +2,45 @@ import SwiftUI
 
 struct Theme {
     struct Colors {
+        // Primary accent color matching website (#3DFF88)
+        static let primary = Color(hex: 0x3DFF88)
+        
+        // Background gradient matching website (#0B0D0F)
         static let bgGradient = LinearGradient(
-            colors: [Color(nsColor: NSColor(white: 0.12, alpha: 1)), Color(nsColor: NSColor(white: 0.08, alpha: 1))],
+            colors: [
+                Color(hex: 0x0B0D0F),
+                Color(hex: 0x0B0D0F).opacity(0.95)
+            ],
             startPoint: .top,
             endPoint: .bottom
         )
         
-        static let cardColor = Color(nsColor: NSColor(white: 0.18, alpha: 0.4))
+        // Solid background color
+        static let background = Color(hex: 0x0B0D0F)
         
+        // Card background with subtle transparency
+        static let cardColor = Color.white.opacity(0.03)
+        static let cardBorder = Color.white.opacity(0.05)
+        
+        // Accent gradient using primary green
         static let accentGradient = LinearGradient(
-            colors: [.blue, .purple], 
+            colors: [primary, Color(hex: 0x2CE5A0)], 
             startPoint: .leading, 
             endPoint: .trailing
         )
         
-        static let textPrimary = Color.white
-        static let textSecondary = Color.white.opacity(0.8)
-        static let textTertiary = Color.white.opacity(0.6)
+        // Text colors matching website (#EDEFF2)
+        static let textPrimary = Color(hex: 0xEDEFF2)
+        static let textSecondary = Color(hex: 0xEDEFF2).opacity(0.6)
+        static let textTertiary = Color(hex: 0xEDEFF2).opacity(0.4)
+        static let textMuted = Color(hex: 0xEDEFF2).opacity(0.3)
         
         static func statusColor(for state: TimerState) -> Color {
             switch state {
-            case .working: return Color(hex: 0x5E5CE6) // Indigo
-            case .onBreak: return Color(hex: 0x30D158) // Green
-            case .paused: return Color(hex: 0xFF9F0A) // Orange
-            case .idle: return Color(hex: 0x8E8E93) // Gray
+            case .working: return primary // Green when working
+            case .onBreak: return Color(hex: 0x30D158) // System green for break
+            case .paused: return Color(hex: 0xFF9F0A) // Orange for paused
+            case .idle: return Color(hex: 0x8E8E93) // Gray for idle
             }
         }
     }

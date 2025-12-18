@@ -23,10 +23,11 @@ struct BreakView: View {
             VStack(spacing: 40) {
                 Spacer()
                 
-                // Icon
+                // Icon with glow effect
                 Image(systemName: "eyes")
                     .font(.system(size: 80))
-                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .foregroundStyle(Theme.Colors.primary)
+                    .shadow(color: Theme.Colors.primary.opacity(0.5), radius: 20)
                     .symbolEffect(.bounce, value: timerManager.timeRemaining)
                 
                 // Message
@@ -41,7 +42,7 @@ struct BreakView: View {
                 // Timer
                 Text(timerManager.formattedTime)
                     .font(.system(size: 96, weight: .thin, design: .monospaced))
-                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .foregroundStyle(Theme.Colors.primary)
                     .contentTransition(.numericText())
                 
                 Spacer()
@@ -139,13 +140,13 @@ struct BreakView: View {
         case "blue":
             return [.blue, .purple]
         case "green":
-            return [.green, .teal]
+            return [Theme.Colors.primary, Color(hex: 0x2CE5A0)] // Theme green gradient
         case "orange":
             return [.orange, .pink]
         case "purple":
             return [.purple, .indigo]
         default:
-            return [.blue, .purple]
+            return [Theme.Colors.primary.opacity(0.6), Color(hex: 0x2CE5A0).opacity(0.4)] // Default to theme green
         }
     }
 

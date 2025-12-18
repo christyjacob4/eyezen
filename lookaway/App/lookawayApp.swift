@@ -30,11 +30,14 @@ private struct MenuBar: Scene {
         MenuBarExtra {
             MenuBarView(timerManager: timerManager)
         } label: {
-            if appState.menuBarTitle == "LookAway" {
+            // Always show the eye logo
+            HStack(spacing: 4) {
                 Image(systemName: appState.menuBarIcon)
-            } else {
-                Text("\(Image(systemName: appState.menuBarIcon))  \(appState.menuBarTitle)")
-                    .monospacedDigit()
+                    .symbolRenderingMode(.hierarchical)
+                if appState.menuBarTitle != "LookAway" {
+                    Text(appState.menuBarTitle)
+                        .monospacedDigit()
+                }
             }
         }
         .menuBarExtraStyle(.window)

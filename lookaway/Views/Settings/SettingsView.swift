@@ -127,7 +127,7 @@ struct GeneralSettingsView: View {
                             Toggle("", isOn: $launchAtLogin)
                                 .toggleStyle(.switch)
                                 .labelsHidden()
-                                .tint(Color(hex: 0x30D158))
+                                                                .tint(Theme.Colors.primary)
                         }
                         .padding(16)
                         .background(Theme.Colors.cardColor)
@@ -144,7 +144,7 @@ struct GeneralSettingsView: View {
                             Toggle("", isOn: $showTimeInMenuBar)
                                 .toggleStyle(.switch)
                                 .labelsHidden()
-                                .tint(Color(hex: 0x30D158))
+                                                                .tint(Theme.Colors.primary)
                         }
                         .padding(16)
                         .background(Theme.Colors.cardColor)
@@ -195,7 +195,7 @@ struct GeneralSettingsView: View {
                                     .foregroundStyle(Theme.Colors.textSecondary)
                             }
                             Slider(value: $breakDurationSeconds, in: 10...300, step: 10)
-                                .tint(Color(hex: 0x30D158))
+                                                                .tint(Theme.Colors.primary)
                         }
                         .padding(16)
                         .background(Theme.Colors.cardColor)
@@ -229,7 +229,7 @@ struct GeneralSettingsView: View {
                             Toggle("", isOn: $autoPauseMediaDuringBreak)
                                 .toggleStyle(.switch)
                                 .labelsHidden()
-                                .tint(Color(hex: 0x30D158))
+                                                                .tint(Theme.Colors.primary)
                         }
                         .padding(16)
                         .background(Theme.Colors.cardColor)
@@ -434,7 +434,8 @@ struct AboutSettingsView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "eyes")
                         .font(.system(size: 64))
-                        .foregroundStyle(Theme.Colors.accentGradient)
+                        .foregroundStyle(Theme.Colors.primary)
+                        .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 12)
 
                     Text("LookAway")
                         .font(Theme.Fonts.header(size: 28))
@@ -686,7 +687,7 @@ struct SmartPauseRow: View {
             Toggle("", isOn: $isOn)
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .tint(Color(hex: 0x30D158))
+                                                .tint(Theme.Colors.primary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

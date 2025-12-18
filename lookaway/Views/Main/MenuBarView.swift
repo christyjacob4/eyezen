@@ -14,7 +14,8 @@ struct MenuBarView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "eyes")
                         .font(.system(size: 22))
-                        .foregroundStyle(Theme.Colors.accentGradient)
+                        .foregroundStyle(Theme.Colors.primary)
+                        .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 8)
                     
                     Text("LookAway")
                         .font(.system(size: 18, weight: .semibold))
@@ -77,12 +78,22 @@ struct MenuBarView: View {
                 )
                 .padding(.top, 24)
                 
-                // Timer Display
-                Text(timerManager.formattedTime)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .contentTransition(.numericText())
+                // Timer Display with Logo - Flip clock style
+                HStack(spacing: 16) {
+                    // Small logo icon
+                    Image(systemName: "eyes")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Theme.Colors.primary)
+                        .shadow(color: Theme.Colors.primary.opacity(0.3), radius: 6)
+                    
+                    // Timer with flip animation
+                    Text(timerManager.formattedTime)
+                        .font(.system(size: 64, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                        .contentTransition(.numericText(countsDown: true))
+                        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
+                }
                 
                 // Progress Bar
                 GeometryReader { geo in
@@ -209,11 +220,23 @@ struct MenuBarView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
         }
-        .frame(width: 360)
+        .frame(width: 400)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Theme.Colors.bgGradient)
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Theme.Colors.background)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(Theme.Colors.cardBorder, lineWidth: 1)
+                )
         )
+        .scaleEffect(isVisible ? 1 : 0.95)
+        .opacity(isVisible ? 1 : 0)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isVisible)
+        .onAppear {
+            withAnimation {
+                isVisible = true
+            }
+        }
         .preferredColorScheme(.dark)
     }
     
