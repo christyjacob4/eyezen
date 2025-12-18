@@ -148,7 +148,7 @@ export function Hero() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 1, delay: 0.9 }}
-                    className="mt-12 text-center"
+                    className="mt-24 text-center"
                 >
                     <p className="text-sm text-white/20 mb-6 uppercase tracking-widest">Trusted by builders at</p>
                     <div className="flex flex-wrap justify-center gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">

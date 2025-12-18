@@ -12,6 +12,10 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Librelook — Open-source smart breaks for healthy eyes",
   description: "Librelook helps you take gentle, timed breaks that reduce eye strain and digital fatigue — with open-source transparency.",
+  icons: {
+    icon: '/icon.svg',
+    apple: '/apple-icon.png',
+  },
 };
 
 export default function RootLayout({
