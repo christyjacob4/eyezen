@@ -91,7 +91,6 @@ export function FAQ() {
                         ))}
                     </Accordion>
                 </div>
-
             </div>
         </section>
     )
@@ -99,9 +98,9 @@ export function FAQ() {
 
 export function FinalCTA() {
     return (
-        <section className="relative overflow-hidden">
+        <section className="relative overflow-hidden mt-16">
             {/* Main content area with rounded background */}
-            <div className="bg-white/[0.03] border border-b-0 border-white/[0.05] rounded-t-[2.5rem] mx-4 md:mx-8 mt-16">
+            <div className="bg-white/[0.03] border border-b-0 border-white/[0.05] rounded-t-[2.5rem] mx-4 md:mx-8">
                 <div className="max-w-7xl mx-auto px-8 md:px-16 py-24 md:py-32">
                     <div className="grid md:grid-cols-12 gap-12 md:gap-8 items-end">
 

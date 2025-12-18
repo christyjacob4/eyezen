@@ -64,7 +64,7 @@ export function Hero() {
 
 
                     {/* Content */}
-                    <div className="relative z-10 px-8 md:px-16 py-20 md:py-28 text-center">
+                    <div className="relative z-10 px-8 md:px-16 py-24 md:py-32 text-center">
                         {/* Badge - now inside the card */}
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
