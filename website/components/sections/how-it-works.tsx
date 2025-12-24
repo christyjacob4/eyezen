@@ -16,7 +16,7 @@ function FlipDigit({ digit, prevDigit }: { digit: string; prevDigit: string }) {
     const hasChanged = digit !== prevDigit
 
     return (
-        <div className="relative w-[52px] h-[72px] overflow-hidden">
+        <div className="relative w-[40px] sm:w-[52px] h-[56px] sm:h-[72px] overflow-hidden">
             {/* Minimal background - matches theme */}
             <div className="absolute inset-0 bg-white/[0.03] rounded-lg border border-white/[0.06]" />
 
@@ -34,7 +34,7 @@ function FlipDigit({ digit, prevDigit }: { digit: string; prevDigit: string }) {
                             damping: 30,
                             mass: 0.8
                         }}
-                        className="text-5xl font-bold text-white font-mono tabular-nums"
+                        className="text-3xl sm:text-5xl font-bold text-white font-mono tabular-nums"
                     >
                         {digit}
                     </motion.span>
@@ -151,7 +151,7 @@ export function HowItWorks() {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true }}
                             transition={{ duration: 0.6 }}
-                            className="relative w-[420px]"
+                            className="relative w-full max-w-[420px]"
                         >
                             {/* Outer glow ring */}
                             <div className="absolute -inset-1 bg-gradient-to-b from-primary/20 via-transparent to-cyan-500/20 rounded-[20px] blur-sm" />

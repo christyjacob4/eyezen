@@ -130,11 +130,13 @@ export function Testimonials() {
                         ))}
                     </CarouselContent>
 
-                    {/* Navigation */}
-                    <div className="flex items-center justify-center gap-4 mt-10">
+                    {/* Navigation - hidden on mobile, users can swipe */}
+                    <div className="hidden sm:flex items-center justify-center gap-4 mt-10">
                         <CarouselPrevious className="static translate-y-0 size-10 rounded-full border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20" />
                         <CarouselNext className="static translate-y-0 size-10 rounded-full border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20" />
                     </div>
+                    {/* Mobile swipe hint */}
+                    <p className="sm:hidden text-center text-xs text-white/30 mt-6">Swipe to see more →</p>
                 </Carousel>
             </div>
         </section>
@@ -195,11 +197,11 @@ export function FinalCTA() {
             {/* Main content area with rounded background */}
             <div className="bg-white/[0.03] border border-b-0 border-white/[0.05] rounded-t-[2.5rem] mx-4 md:mx-8">
                 <div className="max-w-7xl mx-auto px-8 md:px-16 py-24 md:py-32">
-                    <div className="grid md:grid-cols-12 gap-12 md:gap-8 items-end">
+                    <div className="grid md:grid-cols-12 gap-8 md:gap-8 items-end">
 
                         {/* Left side - Giant headline */}
                         <div className="md:col-span-7">
-                            <h2 className="text-6xl sm:text-7xl md:text-8xl lg:text-[9rem] font-bold leading-[0.85] tracking-tight">
+                            <h2 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-[9rem] font-bold leading-[0.85] tracking-tight">
                                 <span className="bg-gradient-to-br from-cyan-400 via-teal-400 to-primary bg-clip-text text-transparent">
                                     Take a
                                 </span>

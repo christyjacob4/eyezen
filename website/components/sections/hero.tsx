@@ -120,10 +120,10 @@ export function Hero() {
                             </Button>
                             <button
                                 onClick={copyToClipboard}
-                                className="w-full sm:w-auto h-14 px-6 text-base border border-white/20 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-3 font-mono text-sm cursor-pointer"
+                                className="w-full sm:w-auto h-14 px-4 sm:px-6 text-base border border-white/20 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center justify-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm cursor-pointer overflow-hidden"
                             >
                                 <span className="text-white/50">$</span>
-                                <code className="text-white/80">brew install --cask librelook</code>
+                                <code className="text-white/80 truncate">brew install --cask librelook</code>
                                 {copied ? (
                                     <Check className="size-4 text-primary ml-2" />
                                 ) : (
@@ -151,9 +151,9 @@ export function Hero() {
                     className="mt-24 text-center"
                 >
                     <p className="text-sm text-white/20 mb-6 uppercase tracking-widest">Trusted by builders at</p>
-                    <div className="flex flex-wrap justify-center gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
+                    <div className="flex flex-wrap justify-center gap-6 sm:gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
                         {["Appwrite", "Goldman Sachs", "Intuit", "Microsoft", "Amazon", "Atlassian"].map(brand => (
-                            <span key={brand} className="text-xl font-bold font-mono tracking-tighter text-white">{brand}</span>
+                            <span key={brand} className="text-base sm:text-xl font-bold font-mono tracking-tighter text-white">{brand}</span>
                         ))}
                     </div>
                 </motion.div>
