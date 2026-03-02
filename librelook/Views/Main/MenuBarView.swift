@@ -293,8 +293,32 @@ struct MenuBarView: View {
             .padding(.horizontal, 16)
             .padding(.top, 4)
             
+            // Weekly chart
+            VStack(alignment: .leading, spacing: 8) {
+                Text("This Week")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(timerManager.statisticsManager.getLast7DaysBreakCounts(), id: \.day) { item in
+                        VStack(spacing: 4) {
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(item.count > 0 ? Theme.Colors.primary : Color.primary.opacity(0.08))
+                                .frame(width: 28, height: max(4, CGFloat(item.count) * 8))
+                                .frame(maxHeight: 48, alignment: .bottom)
+                            Text(item.day)
+                                .font(.system(size: 9))
+                                .foregroundStyle(Theme.Colors.textTertiary)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+
             Spacer()
-            
+
             // Quit button
             HStack {
                 Spacer()

@@ -132,6 +132,15 @@ struct GeneralSettingsView: View {
                 }
             }
 
+            Section("Quick Presets") {
+                HStack(spacing: 10) {
+                    timerPresetButton(label: "20-20-20", work: 20, breakSec: 20)
+                    timerPresetButton(label: "Pomodoro", work: 25, breakSec: 300)
+                    timerPresetButton(label: "Deep Focus", work: 45, breakSec: 60)
+                }
+                .padding(.vertical, 4)
+            }
+
             Section {
                 HStack {
                     Text("Work Interval")
@@ -264,6 +273,28 @@ struct GeneralSettingsView: View {
         .onChange(of: breakDurationSeconds) { oldValue, newValue in
             timerManager.updateSettings(workMinutes: workDurationMinutes, breakSeconds: newValue)
         }
+    }
+
+    private func timerPresetButton(label: String, work: Double, breakSec: Double) -> some View {
+        let isActive = Int(workDurationMinutes) == Int(work) && Int(breakDurationSeconds) == Int(breakSec)
+        return Button {
+            workDurationMinutes = work
+            breakDurationSeconds = breakSec
+            timerManager.updateSettings(workMinutes: work, breakSeconds: breakSec)
+        } label: {
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(isActive ? Theme.Colors.primary.opacity(0.15) : Color.primary.opacity(0.05))
+                .foregroundStyle(isActive ? Theme.Colors.primary : .primary)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(isActive ? Theme.Colors.primary : .clear, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     private func resetAllSettings() {
@@ -1120,6 +1151,14 @@ struct AboutSettingsView: View {
             }
 
             Section {
+                Button("Export Statistics to CSV") {
+                    exportCSV()
+                }
+            } header: {
+                Text("Data")
+            }
+
+            Section {
                 Label("All data stays on your device. No analytics, no cloud, no tracking.", systemImage: "lock.shield.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -1129,5 +1168,18 @@ struct AboutSettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("About")
+    }
+
+    private func exportCSV() {
+        let stats = StatisticsManager()
+        let csv = stats.exportToCSV()
+
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "librelook-stats.csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+
+        if panel.runModal() == .OK, let url = panel.url {
+            try? csv.write(to: url, atomically: true, encoding: .utf8)
+        }
     }
 }
