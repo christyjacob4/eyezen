@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 struct SettingsView: View {
     @ObservedObject var timerManager: TimerManager
@@ -201,6 +202,11 @@ struct NotificationsSettingsView: View {
     @AppStorage(StorageKeys.preBreakWarningSeconds) private var preBreakWarningSeconds: Int = 60
     @AppStorage(StorageKeys.notificationStyle) private var notificationStyle: String = "banner"
     @AppStorage(StorageKeys.notificationSound) private var notificationSound: String = "Ping"
+    @AppStorage(StorageKeys.breakStartSoundEnabled) private var breakStartSoundEnabled = true
+    @AppStorage(StorageKeys.breakEndSoundEnabled) private var breakEndSoundEnabled = true
+    @AppStorage(StorageKeys.breakStartSound) private var breakStartSound: String = "Glass"
+    @AppStorage(StorageKeys.breakEndSound) private var breakEndSound: String = "Hero"
+    @AppStorage(StorageKeys.soundVolume) private var soundVolume: Double = 0.7
 
     @State private var systemSounds: [String] = []
 
@@ -218,7 +224,7 @@ struct NotificationsSettingsView: View {
                 Text("Banners appear briefly and then disappear. Alerts stay on screen until dismissed.")
             }
 
-            Section("Sound") {
+            Section("Pre-Break Warning Sound") {
                 Picker("Sound", selection: $notificationSound) {
                     ForEach(systemSounds, id: \.self) { sound in
                         Text(sound).tag(sound)
@@ -230,6 +236,44 @@ struct NotificationsSettingsView: View {
 
                 Button("Preview Sound") {
                     playSound(notificationSound)
+                }
+            }
+
+            Section("Break Start") {
+                Toggle("Play sound when break starts", isOn: $breakStartSoundEnabled)
+                if breakStartSoundEnabled {
+                    Picker("Sound", selection: $breakStartSound) {
+                        ForEach(systemSounds, id: \.self) { sound in
+                            Text(sound).tag(sound)
+                        }
+                    }
+                    .onChange(of: breakStartSound) { _, newValue in
+                        playSound(newValue)
+                    }
+                }
+            }
+
+            Section("Break End") {
+                Toggle("Play sound when break ends", isOn: $breakEndSoundEnabled)
+                if breakEndSoundEnabled {
+                    Picker("Sound", selection: $breakEndSound) {
+                        ForEach(systemSounds, id: \.self) { sound in
+                            Text(sound).tag(sound)
+                        }
+                    }
+                    .onChange(of: breakEndSound) { _, newValue in
+                        playSound(newValue)
+                    }
+                }
+            }
+
+            Section("Volume") {
+                HStack {
+                    Image(systemName: "speaker.fill")
+                        .foregroundStyle(.secondary)
+                    Slider(value: $soundVolume, in: 0...1, step: 0.1)
+                    Image(systemName: "speaker.wave.3.fill")
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -247,6 +291,16 @@ struct NotificationsSettingsView: View {
                 if preBreakWarningSeconds > 0 {
                     Text("You'll receive a notification \(formatSeconds(preBreakWarningSeconds)) before each break starts.")
                 }
+            }
+
+            Section {
+                Button("Send Test Notification") {
+                    sendTestNotification()
+                }
+            } header: {
+                Text("Test")
+            } footer: {
+                Text("Send a test notification to verify your settings work correctly.")
             }
         }
         .formStyle(.grouped)
@@ -276,8 +330,20 @@ struct NotificationsSettingsView: View {
     private func playSound(_ soundName: String) {
         let soundPath = "/System/Library/Sounds/\(soundName).aiff"
         if let sound = NSSound(contentsOfFile: soundPath, byReference: true) {
+            sound.volume = Float(soundVolume)
             sound.play()
         }
+    }
+
+    private func sendTestNotification() {
+        let content = UNMutableNotificationContent()
+        content.title = "Test Notification"
+        content.body = "Your notification settings are working correctly!"
+        let soundName = notificationSound
+        content.sound = UNNotificationSound(named: UNNotificationSoundName("\(soundName).aiff"))
+
+        let request = UNNotificationRequest(identifier: "test_notification", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 
     private func formatSeconds(_ seconds: Int) -> String {
