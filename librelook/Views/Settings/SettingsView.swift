@@ -515,6 +515,8 @@ struct AppearanceSettingsView: View {
     @AppStorage(StorageKeys.breakBackgroundType) private var backgroundType: String = "Gradient"
     @AppStorage(StorageKeys.breakBackgroundColor) private var backgroundColor: String = "blue"
     @AppStorage(StorageKeys.breakBackgroundOpacity) private var backgroundOpacity: Double = 0.8
+    @AppStorage(StorageKeys.reduceMotion) private var reduceMotion = false
+    @AppStorage(StorageKeys.customBreakMessage) private var customBreakMessage: String = ""
     @State private var imageRefreshToken = UUID()
     @State private var customPickerColor: Color = .blue
     @State private var pickerInitialized = false
@@ -570,6 +572,33 @@ struct AppearanceSettingsView: View {
                         }
                     }
                 }
+
+                Divider().padding(.vertical, 4)
+
+                // Custom Break Message
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Custom Break Message")
+                        .font(.headline)
+                    TextField("e.g. Time to rest your eyes!", text: $customBreakMessage)
+                        .textFieldStyle(.roundedBorder)
+                    Text("Replaces the default message on the break screen. Leave empty for default.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                // Accessibility
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Accessibility")
+                        .font(.headline)
+                    Toggle(isOn: $reduceMotion) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Reduce motion")
+                            Text("Disable animations and transitions on the break screen")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             .padding(20)
         }
@@ -614,6 +643,21 @@ struct AppearanceSettingsView: View {
                     .font(.system(size: 32, weight: .thin, design: .monospaced))
                     .foregroundStyle(Theme.Colors.primary)
             }
+
+            // Background type label
+            VStack {
+                HStack {
+                    Spacer()
+                    Text(parsedType.rawValue)
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                Spacer()
+            }
+            .padding(10)
         }
     }
 
