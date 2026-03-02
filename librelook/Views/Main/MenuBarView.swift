@@ -96,258 +96,224 @@ struct MenuBarView: View {
     // MARK: - Now Tab Content
     var nowTabContent: some View {
         VStack(spacing: 0) {
-            // Timer Section
-            VStack(spacing: 16) {
-                // Hourglass Icon
-                Image(systemName: "hourglass")
-                    .font(.system(size: 22, weight: .light))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .padding(.top, 4)
-
-                // Status Text
+            // Status + Timer — compact
+            VStack(spacing: 6) {
                 Text(timerStatusText)
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.top, 8)
 
-                // Large Timer Display
                 Text(timerManager.formattedTime)
-                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .font(.system(size: 48, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
+
+                // Paused badge or next break time
+                if timerManager.state == .paused {
+                    HStack(spacing: 4) {
+                        Circle().fill(.orange).frame(width: 6, height: 6)
+                        Text("Paused")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.orange)
+                    }
+                } else if timerManager.state == .working {
+                    Text("Next break at \(estimatedBreakTime)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 18)
-            
-            // State indicators
-            if timerManager.state == .paused {
-                HStack(spacing: 6) {
-                    Image(systemName: "pause.circle.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.orange)
-                    Text("Timer Paused")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.orange)
-                }
-                .padding(.bottom, 8)
-            }
-
-            // Estimated next break
-            if timerManager.state == .working {
-                Text("Next break at \(estimatedBreakTime)")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.Colors.textTertiary)
-                    .padding(.bottom, 12)
-            }
+            .padding(.bottom, 12)
 
             // Action Buttons Row
-            HStack(spacing: 8) {
-                // Start break now / Skip break
+            HStack(spacing: 6) {
                 Button(action: { primaryAction() }) {
                     Text(primaryButtonText)
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .focusable(false)
 
-                // Micro-break
-                Button(action: {
-                    timerManager.startMicroBreak()
-                }) {
+                Button(action: { timerManager.startMicroBreak() }) {
                     Text("5s")
-                        .font(Theme.Fonts.satoshi(size: 11, weight: .medium))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.Colors.iconPink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 10)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 8)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(HoverPillButtonStyle())
                 .focusable(false)
-                .help("Take a quick 5-second micro-break")
 
-                // Quick time buttons
                 ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
                     Button(action: { addTime(time) }) {
                         Text(time)
-                            .font(Theme.Fonts.satoshi(size: 11, weight: .medium))
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Theme.Colors.textPrimary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 8)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(HoverPillButtonStyle())
                     .focusable(false)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 18)
-            
+            .padding(.horizontal, 14)
+            .padding(.bottom, 14)
+
             // Info Cards
-            VStack(spacing: 6) {
-                // Total focus time today
-                infoRow(
-                    icon: "flame.fill",
-                    iconColor: Theme.Colors.primary,
-                    iconBgColor: Theme.Colors.primary.opacity(0.2),
-                    title: "Focus today",
-                    value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration)
-                )
-
-                // Current session
-                infoRow(
-                    icon: "bolt.fill",
-                    iconColor: Theme.Colors.iconYellow,
-                    iconBgColor: Theme.Colors.iconYellow.opacity(0.2),
-                    title: "Current session",
-                    value: formatDuration(timerManager.currentSessionDuration)
-                )
-
-                // Upcoming break
-                infoRow(
-                    icon: "cup.and.saucer.fill",
-                    iconColor: Theme.Colors.iconPink,
-                    iconBgColor: Theme.Colors.iconPink.opacity(0.2),
-                    title: "Upcoming break",
-                    value: "Short",
-                    secondaryValue: formatDuration(timerManager.breakDuration)
-                )
-
-                // Snoozes available
-                infoRow(
-                    icon: "zzz",
-                    iconColor: Theme.Colors.textSecondary,
-                    iconBgColor: Theme.Colors.iconGray.opacity(0.2),
-                    title: "Snoozes available",
-                    value: "\(timerManager.snoozesRemaining)"
-                )
+            VStack(spacing: 5) {
+                infoRow(icon: "flame.fill", iconColor: Theme.Colors.primary, iconBgColor: Theme.Colors.primary.opacity(0.2),
+                        title: "Focus today", value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration))
+                infoRow(icon: "bolt.fill", iconColor: Theme.Colors.iconYellow, iconBgColor: Theme.Colors.iconYellow.opacity(0.2),
+                        title: "Current session", value: formatDuration(timerManager.currentSessionDuration))
+                infoRow(icon: "cup.and.saucer.fill", iconColor: Theme.Colors.iconPink, iconBgColor: Theme.Colors.iconPink.opacity(0.2),
+                        title: "Upcoming break", value: "Short", secondaryValue: formatDuration(timerManager.breakDuration))
+                infoRow(icon: "zzz", iconColor: Theme.Colors.textSecondary, iconBgColor: Theme.Colors.iconGray.opacity(0.2),
+                        title: "Snoozes", value: "\(timerManager.snoozesRemaining)")
             }
             .padding(.horizontal, 12)
-            .padding(.bottom, 12)
+            .padding(.bottom, 10)
         }
     }
-    
+
     // MARK: - Stats Tab Content
     var statsTabContent: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             // Date header
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Today")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.Colors.textPrimary)
                 Text(todayDateString)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.Colors.textTertiary)
                 Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-
-            if timerManager.breaksTakenToday == 0 && timerManager.totalFocusTimeToday < 60 {
-                // Empty state
-                VStack(spacing: 10) {
-                    Image(systemName: "cup.and.saucer")
-                        .font(.system(size: 28))
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                    Text("No breaks taken yet")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                    Text("Start working and your stats will appear here")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.Colors.textTertiary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 20)
-            } else {
-                // Daily goal progress
-                VStack(spacing: 6) {
-                    HStack {
-                        Text("Daily Goal")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                        Spacer()
-                        Text("\(timerManager.breaksTakenToday)/\(dailyBreakGoal)")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.Colors.primary)
+                // Streak badge
+                let streak = timerManager.statisticsManager.getCurrentStreak()
+                if streak > 0 {
+                    HStack(spacing: 3) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 10))
+                        Text("\(streak)d streak")
+                            .font(.system(size: 10, weight: .semibold))
                     }
-                    ProgressView(value: Double(timerManager.breaksTakenToday), total: Double(max(dailyBreakGoal, 1)))
-                        .tint(Theme.Colors.primary)
-                }
-                .padding(.horizontal, 20)
-            }
-
-            // Stats cards
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    statsCard(
-                        icon: "clock.fill",
-                        iconColor: Theme.Colors.primary,
-                        title: "Focus time",
-                        value: formatDuration(timerManager.totalFocusTimeToday)
-                    )
-
-                    statsCard(
-                        icon: "cup.and.saucer.fill",
-                        iconColor: Theme.Colors.iconPink,
-                        title: "Breaks taken",
-                        value: "\(timerManager.breaksTakenToday)"
-                    )
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(.orange.opacity(0.12), in: Capsule())
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 4)
-            
+            .padding(.top, 10)
+
+            // Daily goal ring + big number
+            HStack(spacing: 16) {
+                // Circular progress
+                ZStack {
+                    Circle()
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 5)
+                    Circle()
+                        .trim(from: 0, to: min(Double(timerManager.breaksTakenToday) / Double(max(dailyBreakGoal, 1)), 1.0))
+                        .stroke(Theme.Colors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 1) {
+                        Text("\(timerManager.breaksTakenToday)")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                        Text("of \(dailyBreakGoal)")
+                            .font(.system(size: 9))
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                }
+                .frame(width: 64, height: 64)
+
+                // Summary stats column
+                VStack(alignment: .leading, spacing: 6) {
+                    statLine(icon: "clock.fill", color: Theme.Colors.primary, label: "Focus time", value: formatDuration(timerManager.totalFocusTimeToday))
+                    statLine(icon: "cup.and.saucer.fill", color: Theme.Colors.iconPink, label: "Breaks taken", value: "\(timerManager.breaksTakenToday)")
+                    statLine(icon: "arrow.uturn.backward", color: .orange, label: "Skipped", value: "\(timerManager.statisticsManager.todayStats.breaksSkipped)")
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+
+            // Divider
+            Rectangle().fill(Color.primary.opacity(0.06)).frame(height: 1).padding(.horizontal, 16)
+
             // Weekly chart
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("This Week")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.Colors.textSecondary)
 
                 let weekData = timerManager.statisticsManager.getLast7DaysBreakCounts()
                 let maxCount = max(weekData.map(\.count).max() ?? 1, 1)
-                HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(Array(weekData.enumerated()), id: \.offset) { _, item in
-                        VStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(item.count > 0 ? Theme.Colors.primary : Color.primary.opacity(0.08))
-                                .frame(width: 28, height: item.count > 0 ? max(6, CGFloat(item.count) / CGFloat(maxCount) * 40) : 4)
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(Array(weekData.enumerated()), id: \.offset) { idx, item in
+                        let isToday = idx == weekData.count - 1
+                        VStack(spacing: 3) {
+                            Text("\(item.count)")
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundStyle(item.count > 0 ? Theme.Colors.textSecondary : .clear)
+
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(isToday ? Theme.Colors.primary : (item.count > 0 ? Theme.Colors.primary.opacity(0.5) : Color.primary.opacity(0.06)))
+                                .frame(height: item.count > 0 ? max(8, CGFloat(item.count) / CGFloat(maxCount) * 36) : 4)
+
                             Text(item.day)
-                                .font(.system(size: 9))
-                                .foregroundStyle(Theme.Colors.textTertiary)
+                                .font(.system(size: 9, weight: isToday ? .bold : .regular))
+                                .foregroundStyle(isToday ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
                         }
+                        .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(height: 56)
-                .frame(maxWidth: .infinity)
+                .frame(height: 64)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 8)
 
-            Spacer()
+            Spacer(minLength: 4)
 
             // Quit button
             HStack {
                 Spacer()
                 Button(action: { NSApplication.shared.terminate(nil) }) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Image(systemName: "power")
-                            .font(.system(size: 11))
+                            .font(.system(size: 10))
                         Text("Quit")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 10, weight: .medium))
                     }
-                    .foregroundStyle(Color.red.opacity(0.7))
+                    .foregroundStyle(Color.red.opacity(0.6))
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 4)
                     .contentShape(RoundedRectangle(cornerRadius: 6))
                 }
                 .buttonStyle(HoverButtonStyle())
                 .focusable(false)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.bottom, 8)
         }
-        .frame(minHeight: 200)
+    }
+
+    // MARK: - Stat Line (for Stats tab)
+    private func statLine(icon: String, color: Color, label: String, value: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 10))
+                .foregroundStyle(color)
+                .frame(width: 14)
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.Colors.textPrimary)
+        }
     }
     
     // MARK: - Info Row Component
