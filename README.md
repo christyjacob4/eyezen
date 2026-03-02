@@ -603,4 +603,72 @@ This project aims to help people maintain their health while working. Contributi
 
 ---
 
+## Feature TODO List
+
+### General & Settings
+- [ ] 1. Wire up Launch at Login using ServiceManagement framework
+- [ ] 2. Add "Reset All Settings to Defaults" button in General settings
+- [ ] 3. Add auto-start timer on app launch toggle
+- [ ] 4. Add weekend mode toggle to disable breaks on weekends
+- [ ] 5. Add daily break goal setting (target number of breaks)
+- [ ] 6. Show help text under Work Interval slider
+- [ ] 7. Show help text under Break Duration slider
+- [ ] 8. Add privacy note in About section
+- [ ] 9. Show actual bundle version from Info.plist in About
+- [ ] 10. Add link to project website in About section
+
+### Notifications & Sound
+- [ ] 11. Add "Test Notification" button to preview break notifications
+- [ ] 12. Add break start sound toggle and picker
+- [ ] 13. Add break end sound toggle and picker
+- [ ] 14. Add volume control slider for notification sounds
+- [ ] 15. Show selected sound name preview label
+
+### Appearance
+- [ ] 16. Show background type label overlay on live preview card
+- [ ] 17. Add hover highlight effect on photo thumbnails
+- [ ] 18. Add "Remove All Photos" button for user photos
+- [ ] 19. Add reduce motion accessibility toggle in Appearance
+- [ ] 20. Add custom break message text field in Appearance
+
+### Break Screen
+- [ ] 21. Show break count for today on break screen ("Break #5 today")
+- [ ] 22. Add rotating motivational wellness quotes on break screen
+- [ ] 23. Add breathing guide prompt text on break screen
+- [ ] 24. Add progress ring around the break countdown timer
+- [ ] 25. Add break warmup countdown overlay (3... 2... 1...)
+- [ ] 26. Add strict mode toggle that hides skip button during breaks
+- [ ] 27. Show remaining snoozes count on break screen
+- [ ] 28. Show keyboard shortcut hints on break screen
+- [ ] 29. Add fade-in animation when break screen appears
+- [ ] 30. Show current clock time on break screen
+- [ ] 31. Add "Look at something 20 feet away" tip on break screen
+- [ ] 32. Add gentle pulse animation to the eyes icon on break screen
+- [ ] 33. Add stretch reminder text rotation on break screen
+- [ ] 34. Long break configuration — every N short breaks triggers a longer break
+- [ ] 35. Show "Break complete!" celebration when break ends
+
+### Menu Bar
+- [ ] 36. Menu bar icon color tint based on timer state
+- [ ] 37. Show estimated next break time in menu bar popover
+- [ ] 38. Show total focus time today in menu bar header
+- [ ] 39. Add micro-break quick action button (5-second break)
+- [ ] 40. Show "No data yet" empty state in Stats tab when no breaks taken
+- [ ] 41. Add date header ("Today") in Stats tab
+- [ ] 42. Add daily goal progress indicator in Stats tab
+
+### Timer & Logic
+- [ ] 43. Snooze limit configuration (1-5 snoozes per break cycle)
+- [ ] 44. Configurable snooze duration (30s, 60s, 120s)
+- [ ] 45. Auto-resume timer after returning from idle
+- [ ] 46. Custom timer presets (20-20-20 Rule, Pomodoro, Extended Focus)
+- [ ] 47. Pause indicator — "Paused" badge in menu bar popover
+
+### Data & Statistics
+- [ ] 48. Session history log (last 20 breaks with timestamps)
+- [ ] 49. Export statistics to CSV file
+- [ ] 50. Weekly mini bar chart (7-day break history) in Stats tab
+
+---
+
 **Remember**: This isn't just a break reminder app. It's a wellness companion that respects the user's time, understands their workflow, and genuinely helps them maintain their health. Every decision should be made with the user's wellbeing in mind.
