@@ -183,6 +183,18 @@ class TimerManager: ObservableObject {
     func startTimer() {
         startWorkSession()
     }
+
+    /// Take a quick 5-second micro-break
+    func startMicroBreak() {
+        if let startTime = workSessionStartTime {
+            let workDuration = Date().timeIntervalSince(startTime)
+            statisticsManager.recordWorkTime(duration: workDuration)
+        }
+        state = .onBreak
+        totalDuration = 5
+        timeRemaining = 5
+        startTimerInternal()
+    }
     
     private func startTimerInternal() {
         timer?.cancel()

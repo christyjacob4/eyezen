@@ -152,6 +152,21 @@ struct MenuBarView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .focusable(false)
 
+                // Micro-break
+                Button(action: {
+                    timerManager.startMicroBreak()
+                }) {
+                    Text("5s")
+                        .font(Theme.Fonts.satoshi(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.Colors.iconPink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 10)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(HoverPillButtonStyle())
+                .focusable(false)
+                .help("Take a quick 5-second micro-break")
+
                 // Quick time buttons
                 ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
                     Button(action: { addTime(time) }) {
