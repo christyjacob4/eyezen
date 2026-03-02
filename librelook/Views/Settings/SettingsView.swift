@@ -844,6 +844,13 @@ struct AppearanceSettingsView: View {
 // MARK: - About Settings
 
 struct AboutSettingsView: View {
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    }
+    private var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
+
     var body: some View {
         Form {
             Section {
@@ -856,7 +863,7 @@ struct AboutSettingsView: View {
                     Text("Librelook")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
 
-                    Text("Version 1.0.0")
+                    Text("Version \(appVersion) (\(buildNumber))")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -873,6 +880,15 @@ struct AboutSettingsView: View {
                     Text("Christy Jacob")
                 }
                 Link("GitHub Repository", destination: URL(string: "https://github.com/christyjacob4/lookaway")!)
+                Link("Website", destination: URL(string: "https://librelook.com")!)
+            }
+
+            Section {
+                Label("All data stays on your device. No analytics, no cloud, no tracking.", systemImage: "lock.shield.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Privacy")
             }
         }
         .formStyle(.grouped)
