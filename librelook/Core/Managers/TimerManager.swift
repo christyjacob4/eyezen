@@ -15,7 +15,8 @@ class TimerManager: ObservableObject {
     @Published var totalDuration: TimeInterval = 3 * 60
     @Published var breakDuration: TimeInterval = 20
     @Published var workDuration: TimeInterval = 3 * 60
-
+    @Published var snoozesRemaining: Int = 3
+    
     private var timer: AnyCancellable?
     private var autoPauseManager: AutoPauseManager?
     private var cancellables = Set<AnyCancellable>()
@@ -24,6 +25,20 @@ class TimerManager: ObservableObject {
 
     var statisticsManager = StatisticsManager()
     private var workSessionStartTime: Date?
+    
+    // Computed properties for UI
+    var currentSessionDuration: TimeInterval {
+        guard let startTime = workSessionStartTime else { return 0 }
+        return Date().timeIntervalSince(startTime)
+    }
+    
+    var totalFocusTimeToday: TimeInterval {
+        return statisticsManager.getTodayFocusTime()
+    }
+    
+    var breaksTakenToday: Int {
+        return statisticsManager.getTodayBreakCount()
+    }
 
     init() {
         // Load persisted settings from UserDefaults
@@ -112,7 +127,7 @@ class TimerManager: ObservableObject {
         timeRemaining = workDuration
         hasShownPreBreakNotification = false
         workSessionStartTime = Date()
-        startTimer()
+        startTimerInternal()
     }
 
     func startBreak() {
@@ -125,7 +140,7 @@ class TimerManager: ObservableObject {
         state = .onBreak
         totalDuration = breakDuration
         timeRemaining = breakDuration
-        startTimer()
+        startTimerInternal()
     }
     
     func pauseTimer() {
@@ -136,7 +151,7 @@ class TimerManager: ObservableObject {
     func resumeTimer() {
         if timeRemaining > 0 {
             state = (totalDuration == breakDuration) ? .onBreak : .working
-            startTimer()
+            startTimerInternal()
         }
     }
     
@@ -149,11 +164,27 @@ class TimerManager: ObservableObject {
         timeRemaining += seconds
         if state != .working {
             state = .working
-            startTimer()
+            startTimerInternal()
         }
     }
     
-    private func startTimer() {
+    /// Add time to the current timer (for +1m, +5m, +15m buttons)
+    func addTime(_ seconds: TimeInterval) {
+        timeRemaining += seconds
+        totalDuration += seconds
+        
+        // Use a snooze if adding time during work
+        if state == .working && snoozesRemaining > 0 {
+            snoozesRemaining -= 1
+        }
+    }
+    
+    /// Start the timer (public version for idle state)
+    func startTimer() {
+        startWorkSession()
+    }
+    
+    private func startTimerInternal() {
         timer?.cancel()
         timer = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
@@ -217,6 +248,7 @@ class TimerManager: ObservableObject {
             startBreak()
         } else if state == .onBreak {
             statisticsManager.recordBreakCompleted(duration: breakDuration)
+            snoozesRemaining = 3 // Reset snoozes after break
             startWorkSession()
         }
     }
@@ -253,3 +285,4 @@ class TimerManager: ObservableObject {
         return String(format: "%02d:%02d", minutes, seconds)
     }
 }
+

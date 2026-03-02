@@ -74,9 +74,10 @@ struct BreakView: View {
                                 .font(.caption)
                         }
                         .frame(width: 80, height: 80)
-                        .background(.white)
-                        .foregroundStyle(.black)
+                        .background(Theme.Colors.primary)
+                        .foregroundStyle(Color(hex: 0x0B0D0F))
                         .clipShape(Circle())
+                        .shadow(color: Theme.Colors.primaryGlow, radius: 12, y: 2)
                     }
                     .buttonStyle(.plain)
                 }
@@ -125,7 +126,7 @@ struct BreakView: View {
                 ZStack {
                     Color.black
                     LinearGradient(
-                        colors: [.blue, .purple],
+                        colors: [Theme.Colors.primary, Theme.Colors.emerald],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -137,26 +138,48 @@ struct BreakView: View {
 
     private var gradientColors: [Color] {
         switch backgroundColor {
-        case "blue":
-            return [.blue, .purple]
-        case "green":
-            return [Theme.Colors.primary, Color(hex: 0x2CE5A0)] // Theme green gradient
-        case "orange":
+        case "aurora", "blue", "green":
+            return [Theme.Colors.primary, Theme.Colors.emerald]
+        case "ocean":
+            return [.blue, .cyan]
+        case "sunset", "orange":
             return [.orange, .pink]
-        case "purple":
+        case "twilight", "purple":
             return [.purple, .indigo]
+        case "rose":
+            return [.pink, .red]
+        case "midnight":
+            return [Color(hex: 0x191970), Color(hex: 0x000033)]
+        case "ember":
+            return [.red, .orange]
+        case "forest":
+            return [Color(hex: 0x228B22), Theme.Colors.emerald]
         default:
-            return [Theme.Colors.primary.opacity(0.6), Color(hex: 0x2CE5A0).opacity(0.4)] // Default to theme green
+            return [Theme.Colors.primary.opacity(0.6), Theme.Colors.emerald.opacity(0.4)]
         }
     }
 
     private func colorFromString(_ colorName: String) -> Color {
+        if colorName.hasPrefix("hex:") {
+            let hex = String(colorName.dropFirst(4))
+            if let value = UInt(hex, radix: 16) {
+                return Color(hex: value)
+            }
+            return .blue
+        }
         switch colorName {
         case "blue": return .blue
+        case "cyan": return .cyan
+        case "teal": return .teal
         case "green": return .green
+        case "mint": return .mint
+        case "yellow": return .yellow
         case "orange": return .orange
-        case "purple": return .purple
         case "red": return .red
+        case "pink": return .pink
+        case "purple": return .purple
+        case "indigo": return .indigo
+        case "gray": return .gray
         case "black": return .black
         default: return .blue
         }

@@ -97,12 +97,31 @@ struct GeneralSettingsView: View {
     @AppStorage(StorageKeys.workDurationMinutes) private var workDurationMinutes: Double = 3
     @AppStorage(StorageKeys.breakDurationSeconds) private var breakDurationSeconds: Double = 20
     @AppStorage(StorageKeys.autoPauseMediaDuringBreak) private var autoPauseMediaDuringBreak = true
+    @AppStorage(StorageKeys.autoStartTimer) private var autoStartTimer = true
+    @AppStorage(StorageKeys.weekendModeEnabled) private var weekendModeEnabled = false
+    @State private var showingResetAlert = false
 
     var body: some View {
         Form {
             Section {
                 Toggle("Launch at Login", isOn: $launchAtLogin)
                 Toggle("Show time remaining in menu bar", isOn: $showTimeInMenuBar)
+                Toggle(isOn: $autoStartTimer) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Auto-start timer on launch")
+                        Text("Begin tracking immediately when app opens")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(isOn: $weekendModeEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Weekend mode")
+                        Text("Automatically disable break reminders on weekends")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             Section {
@@ -139,15 +158,40 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("Break Behavior")
             }
+
+            Section {
+                Button("Reset All Settings to Defaults", role: .destructive) {
+                    showingResetAlert = true
+                }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("General")
+        .alert("Reset All Settings?", isPresented: $showingResetAlert) {
+            Button("Cancel", role: .cancel) {}
+            Button("Reset", role: .destructive) {
+                resetAllSettings()
+            }
+        } message: {
+            Text("This will restore all settings to their default values. Your statistics will not be affected.")
+        }
         .onChange(of: workDurationMinutes) { oldValue, newValue in
             timerManager.updateSettings(workMinutes: newValue, breakSeconds: breakDurationSeconds)
         }
         .onChange(of: breakDurationSeconds) { oldValue, newValue in
             timerManager.updateSettings(workMinutes: workDurationMinutes, breakSeconds: newValue)
         }
+    }
+
+    private func resetAllSettings() {
+        workDurationMinutes = 3
+        breakDurationSeconds = 20
+        launchAtLogin = true
+        showTimeInMenuBar = false
+        autoPauseMediaDuringBreak = true
+        autoStartTimer = true
+        weekendModeEnabled = false
+        timerManager.updateSettings(workMinutes: 3, breakSeconds: 20)
     }
 }
 

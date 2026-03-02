@@ -94,6 +94,14 @@ class StatisticsManager: ObservableObject {
         guard total > 0 else { return 0 }
         return Double(getTotalBreaksCompleted()) / Double(total)
     }
+    
+    func getTodayFocusTime() -> TimeInterval {
+        return todayStats.workTime
+    }
+    
+    func getTodayBreakCount() -> Int {
+        return todayStats.breaksCompleted
+    }
 
     func getCurrentStreak() -> Int {
         let calendar = Calendar.current

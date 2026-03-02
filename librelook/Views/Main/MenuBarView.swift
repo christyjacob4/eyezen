@@ -4,281 +4,402 @@ struct MenuBarView: View {
     @ObservedObject var timerManager: TimerManager
     @Environment(\.openWindow) var openWindow
     @Environment(\.openSettings) var openSettings
-    @State private var isVisible = false
-
+    @Environment(\.dismiss) var dismiss
+    @State private var selectedTab = 0 // 0 = Now, 1 = Stats
+    
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            HStack(alignment: .center) {
-                // App Logo and Name
-                HStack(spacing: 10) {
-                    Image(systemName: "eyes")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Theme.Colors.primary)
-                        .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 8)
-                    
-                    Text("Librelook")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
+            // Header with segmented control and settings
+            headerSection
+            
+            if selectedTab == 0 {
+                // Now Tab Content
+                nowTabContent
+            } else {
+                // Stats Tab Content
+                statsTabContent
+            }
+        }
+        .frame(width: 310)
+        // No custom background — the MenuBarExtra .window style
+        // provides the native system panel chrome automatically.
+    }
+    
+    // MARK: - Header Section
+    var headerSection: some View {
+        HStack(alignment: .center, spacing: 12) {
+            // Segmented Control
+            HStack(spacing: 0) {
+                // Now Tab
+                Button(action: { withAnimation(.spring(response: 0.3)) { selectedTab = 0 } }) {
+                    Text("Now")
+                        .font(Theme.Fonts.satoshi(size: 12, weight: .medium))
+                        .foregroundStyle(selectedTab == 0 ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .background(
+                            Capsule()
+                                .fill(selectedTab == 0 ? Theme.Colors.pillActiveBackground : Color.clear)
+                        )
+                        .contentShape(Capsule())
                 }
-                
-                Spacer()
-                
-                // Settings Button - with text like reference image
-                Button(action: { bringSettingsToFront() }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 13))
-                        Text("Settings")
-                            .font(.system(size: 13))
-                    }
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.white.opacity(0.0001)) // Invisible but captures clicks
-                    )
-                    .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .focusable(false)
+
+                // Stats Tab
+                Button(action: { withAnimation(.spring(response: 0.3)) { selectedTab = 1 } }) {
+                    Text("Stats")
+                        .font(Theme.Fonts.satoshi(size: 12, weight: .medium))
+                        .foregroundStyle(selectedTab == 1 ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .background(
+                            Capsule()
+                                .fill(selectedTab == 1 ? Theme.Colors.pillActiveBackground : Color.clear)
+                        )
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(ScaleButtonStyle())
+                .buttonStyle(.plain)
                 .focusable(false)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            .padding(.bottom, 16)
+            .padding(4)
+            .background(
+                Capsule()
+                    .fill(Theme.Colors.pillBackground)
+            )
             
-            // Divider
-            Rectangle()
-                .fill(Color.white.opacity(0.08))
-                .frame(height: 1)
-                .padding(.horizontal, 20)
+            Spacer()
             
-            // Timer Section
-            VStack(spacing: 20) {
-                // Status Badge
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Theme.Colors.statusColor(for: timerManager.state))
-                        .frame(width: 8, height: 8)
-                        .shadow(color: Theme.Colors.statusColor(for: timerManager.state).opacity(0.6), radius: 4)
-                    
-                    Text(statusText)
-                        .font(.system(size: 13, weight: .medium))
+            // Settings Button with dropdown indicator
+            Button(action: { bringSettingsToFront() }) {
+                HStack(spacing: 4) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(Color.white.opacity(0.06))
-                        .overlay(
-                            Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1)
-                        )
-                )
-                .padding(.top, 24)
-                
-                // Timer Display with Logo - Flip clock style
-                HStack(spacing: 16) {
-                    // Small logo icon
-                    Image(systemName: "eyes")
-                        .font(.system(size: 28))
-                        .foregroundStyle(Theme.Colors.primary)
-                        .shadow(color: Theme.Colors.primary.opacity(0.3), radius: 6)
-                    
-                    // Timer with flip animation
-                    Text(timerManager.formattedTime)
-                        .font(.system(size: 64, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                        .contentTransition(.numericText(countsDown: true))
-                        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
-                }
-                
-                // Progress Bar
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color.white.opacity(0.1))
-                            .frame(height: 6)
-                        
-                        Capsule()
-                            .fill(Theme.Colors.statusColor(for: timerManager.state))
-                            .frame(width: max(6, geo.size.width * timerManager.progress), height: 6)
-                            .shadow(color: Theme.Colors.statusColor(for: timerManager.state).opacity(0.5), radius: 8)
-                            .animation(.spring(response: 0.5, dampingFraction: 0.8), value: timerManager.progress)
-                    }
-                }
-                .frame(height: 6)
-                .padding(.horizontal, 40)
-                
-                // Action Buttons
-                HStack(spacing: 12) {
-                    // Play/Pause Button
-                    Button(action: toggleTimer) {
-                        Image(systemName: timerManager.state == .paused ? "play.fill" : "pause.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Theme.Colors.statusColor(for: timerManager.state))
-                            .frame(width: 56, height: 56)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(Theme.Colors.statusColor(for: timerManager.state).opacity(0.15))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke(Theme.Colors.statusColor(for: timerManager.state).opacity(0.3), lineWidth: 1)
-                                    )
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .focusable(false)
-                    
-                    // Secondary Action Button
-                    if timerManager.state == .working || (timerManager.state == .paused && timerManager.totalDuration != timerManager.breakDuration) {
-                        Button(action: { timerManager.startBreak() }) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "cup.and.saucer.fill")
-                                    .font(.system(size: 14))
-                                Text("Start Break")
-                                    .font(.system(size: 14, weight: .medium))
-                            }
-                            .foregroundStyle(Theme.Colors.textPrimary)
-                            .padding(.horizontal, 24)
-                            .frame(height: 56)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(Theme.Colors.cardColor)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                                    )
-                            )
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(ScaleButtonStyle())
-                        .focusable(false)
-                    } else if timerManager.state == .onBreak || (timerManager.state == .paused && timerManager.totalDuration == timerManager.breakDuration) {
-                        Button(action: { timerManager.skipBreak() }) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "forward.end.fill")
-                                    .font(.system(size: 14))
-                                Text("Skip Break")
-                                    .font(.system(size: 14, weight: .medium))
-                            }
-                            .foregroundStyle(Theme.Colors.textPrimary)
-                            .padding(.horizontal, 24)
-                            .frame(height: 56)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(Theme.Colors.cardColor)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                                    )
-                            )
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(ScaleButtonStyle())
-                        .focusable(false)
-                    }
-                }
-                .padding(.top, 8)
+                .contentShape(RoundedRectangle(cornerRadius: 8))
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            .buttonStyle(HoverButtonStyle())
+            .focusable(false)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+    }
+    
+    // MARK: - Now Tab Content
+    var nowTabContent: some View {
+        VStack(spacing: 0) {
+            // Timer Section
+            VStack(spacing: 16) {
+                // Hourglass Icon
+                Image(systemName: "hourglass")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.top, 4)
+
+                // Status Text
+                Text(timerStatusText)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+
+                // Large Timer Display
+                Text(timerManager.formattedTime)
+                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 18)
             
-            // Divider before footer
-            Rectangle()
-                .fill(Color.white.opacity(0.08))
-                .frame(height: 1)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
+            // Action Buttons Row
+            HStack(spacing: 8) {
+                // Start break now / Skip break
+                Button(action: { primaryAction() }) {
+                    Text(primaryButtonText)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .focusable(false)
+
+                // Quick time buttons
+                ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
+                    Button(action: { addTime(time) }) {
+                        Text(time)
+                            .font(Theme.Fonts.satoshi(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 10)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(HoverPillButtonStyle())
+                    .focusable(false)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 18)
             
-            // Footer
+            // Info Cards
+            VStack(spacing: 6) {
+                // Current focus time
+                infoRow(
+                    icon: "bolt.fill",
+                    iconColor: Theme.Colors.iconYellow,
+                    iconBgColor: Theme.Colors.iconYellow.opacity(0.2),
+                    title: "Current focus time",
+                    value: formatDuration(timerManager.currentSessionDuration)
+                )
+
+                // Upcoming break
+                infoRow(
+                    icon: "cup.and.saucer.fill",
+                    iconColor: Theme.Colors.iconPink,
+                    iconBgColor: Theme.Colors.iconPink.opacity(0.2),
+                    title: "Upcoming break",
+                    value: "Short",
+                    secondaryValue: formatDuration(timerManager.breakDuration)
+                )
+
+                // Snoozes available
+                infoRow(
+                    icon: "zzz",
+                    iconColor: Theme.Colors.textSecondary,
+                    iconBgColor: Theme.Colors.iconGray.opacity(0.2),
+                    title: "Snoozes available",
+                    value: "\(timerManager.snoozesRemaining)"
+                )
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
+        }
+    }
+    
+    // MARK: - Stats Tab Content
+    var statsTabContent: some View {
+        VStack(spacing: 12) {
+            // Today's Stats
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Today's Stats")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.horizontal, 4)
+
+                HStack(spacing: 10) {
+                    statsCard(
+                        icon: "clock.fill",
+                        iconColor: Theme.Colors.primary,
+                        title: "Focus time",
+                        value: formatDuration(timerManager.totalFocusTimeToday)
+                    )
+
+                    statsCard(
+                        icon: "cup.and.saucer.fill",
+                        iconColor: Theme.Colors.iconPink,
+                        title: "Breaks taken",
+                        value: "\(timerManager.breaksTakenToday)"
+                    )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            
+            Spacer()
+            
+            // Quit button
             HStack {
                 Spacer()
-                
                 Button(action: { NSApplication.shared.terminate(nil) }) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image(systemName: "power")
-                            .font(.system(size: 12))
+                            .font(.system(size: 11))
                         Text("Quit")
-                            .font(.system(size: 12))
+                            .font(.system(size: 11, weight: .medium))
                     }
                     .foregroundStyle(Color.red.opacity(0.7))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.white.opacity(0.0001)) // Invisible but captures clicks
-                    )
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .contentShape(RoundedRectangle(cornerRadius: 6))
                 }
-                .buttonStyle(ScaleButtonStyle())
+                .buttonStyle(HoverButtonStyle())
                 .focusable(false)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
         }
-        .frame(width: 400)
-        .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Theme.Colors.background)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .stroke(Theme.Colors.cardBorder, lineWidth: 1)
+        .frame(minHeight: 200)
+    }
+    
+    // MARK: - Info Row Component
+    func infoRow(
+        icon: String,
+        iconColor: Color,
+        iconBgColor: Color,
+        title: String,
+        value: String,
+        secondaryValue: String? = nil
+    ) -> some View {
+        HStack {
+            // Icon
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(iconColor)
+                .frame(width: 26, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(iconBgColor)
                 )
-        )
-        .scaleEffect(isVisible ? 1 : 0.95)
-        .opacity(isVisible ? 1 : 0)
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isVisible)
-        .onAppear {
-            withAnimation {
-                isVisible = true
+
+            // Title
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.Colors.textPrimary)
+
+            Spacer()
+
+            // Values
+            HStack(spacing: 6) {
+                Text(value)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+
+                if let secondary = secondaryValue {
+                    Circle()
+                        .fill(Theme.Colors.textTertiary)
+                        .frame(width: 3, height: 3)
+
+                    Text(secondary)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
             }
         }
-        .preferredColorScheme(.dark)
-    }
-    
-    var statusText: String {
-        switch timerManager.state {
-        case .working: return "Focusing"
-        case .onBreak: return "On Break"
-        case .paused: return "Paused"
-        case .idle: return "Ready"
-        }
-    }
-    
-    func toggleTimer() {
-        if timerManager.state == .paused {
-            timerManager.resumeTimer()
-        } else {
-            timerManager.pauseTimer()
-        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.primary.opacity(0.04))
+        )
     }
 
+    // MARK: - Stats Card Component
+    func statsCard(
+        icon: String,
+        iconColor: Color,
+        title: String,
+        value: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 14))
+                .foregroundStyle(iconColor)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+
+                Text(title)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.primary.opacity(0.04))
+        )
+    }
+
+    // MARK: - Computed Properties
+    var timerStatusText: String {
+        switch timerManager.state {
+        case .working: return "Break starts in"
+        case .onBreak: return "Break ends in"
+        case .paused: return "Timer paused"
+        case .idle: return "Ready to focus"
+        }
+    }
+    
+    var primaryButtonText: String {
+        switch timerManager.state {
+        case .working, .paused: return "Start break now"
+        case .onBreak: return "Skip break"
+        case .idle: return "Start focusing"
+        }
+    }
+    
+    // MARK: - Actions
+    func primaryAction() {
+        switch timerManager.state {
+        case .working, .paused:
+            timerManager.startBreak()
+        case .onBreak:
+            timerManager.skipBreak()
+        case .idle:
+            timerManager.startTimer()
+        }
+    }
+    
+    func addTime(_ time: String) {
+        let minutes: TimeInterval
+        switch time {
+        case "+1m": minutes = 60
+        case "+5m": minutes = 300
+        case "+15m": minutes = 900
+        default: minutes = 0
+        }
+        timerManager.addTime(minutes)
+    }
+    
     func formatDuration(_ duration: TimeInterval) -> String {
-        let minutes = Int(duration) / 60
-        if minutes < 60 {
-            return "\(minutes)m"
-        } else {
+        let totalSeconds = Int(duration)
+        let minutes = totalSeconds / 60
+        let seconds = totalSeconds % 60
+        
+        if minutes >= 60 {
             let hours = minutes / 60
-            let remaining = minutes % 60
-            return "\(hours)h \(remaining)m"
+            let remainingMins = minutes % 60
+            return "\(hours)h \(remainingMins)m"
+        } else if minutes > 0 {
+            return "\(minutes) mins"
+        } else {
+            return "\(seconds) secs"
         }
     }
     
     func bringSettingsToFront() {
+        // Dismiss the menu bar popup first
+        dismiss()
+
         openSettings()
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            for window in NSApplication.shared.windows {
-                if window.title.contains("Settings") || window.title.contains("Preferences") || 
-                   window.identifier?.rawValue.contains("settings") == true {
-                    window.collectionBehavior = [.moveToActiveSpace, .managed, .fullScreenAuxiliary]
-                    window.makeKeyAndOrderFront(nil)
-                    NSApp.activate(ignoringOtherApps: true)
-                    break
+
+        // Activate the app immediately so it becomes the frontmost application
+        NSApp.activate(ignoringOtherApps: true)
+
+        // Retry a few times to catch the window once SwiftUI creates it
+        for delay in [0.05, 0.15, 0.3] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                for window in NSApplication.shared.windows {
+                    if window.title.contains("Settings") || window.title.contains("Preferences") ||
+                       window.identifier?.rawValue.contains("settings") == true {
+                        window.collectionBehavior = [.moveToActiveSpace, .managed, .fullScreenAuxiliary]
+                        window.level = .floating
+                        window.makeKeyAndOrderFront(nil)
+                        NSApp.activate(ignoringOtherApps: true)
+                        // Reset level after a beat so it behaves normally once focused
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            window.level = .normal
+                        }
+                        return
+                    }
                 }
             }
         }
@@ -307,7 +428,7 @@ struct VisualEffectBlur: NSViewRepresentable {
     }
 }
 
-// Stat Card View
+// Legacy StatCard for compatibility
 struct StatCard: View {
     let title: String
     let value: String
@@ -352,12 +473,8 @@ struct StatCard: View {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Theme.Colors.cardColor)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                )
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.primary.opacity(0.04))
         )
     }
 }

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Combine
+import CoreText
 
 @main
 struct LibrelookApp: App {
@@ -64,6 +65,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @AppStorage(StorageKeys.hasCompletedOnboarding) var hasCompletedOnboarding: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Register custom fonts
+        registerCustomFonts()
+
         // Setup keyboard shortcuts
         shortcutManager = KeyboardShortcutManager(timerManager: timerManager)
 
@@ -198,6 +202,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("Break window should now be visible: \(window.isVisible)")
     }
     
+    private func registerCustomFonts() {
+        let fontNames = ["Satoshi-Regular", "Satoshi-Medium", "Satoshi-Bold", "Satoshi-Black"]
+        for name in fontNames {
+            if let url = Bundle.main.url(forResource: name, withExtension: "otf") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
+        }
+    }
+
     func closeBreakWindow() {
         print("closeBreakWindow called")
         

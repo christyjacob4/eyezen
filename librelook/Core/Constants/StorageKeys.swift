@@ -38,7 +38,27 @@ enum StorageKeys {
     static let breakBackgroundColor = "breakBackgroundColor"
     static let breakBackgroundOpacity = "breakBackgroundOpacity"
     static let breakBackgroundImagePath = "breakBackgroundImagePath"
+    static let userPhotoPaths = "userPhotoPaths"
     
+    // MARK: - Advanced Settings
+    static let autoStartTimer = "autoStartTimer"
+    static let weekendModeEnabled = "weekendModeEnabled"
+    static let dailyBreakGoal = "dailyBreakGoal"
+    static let strictModeEnabled = "strictModeEnabled"
+    static let longBreakEnabled = "longBreakEnabled"
+    static let longBreakInterval = "longBreakInterval"
+    static let longBreakDurationSeconds = "longBreakDurationSeconds"
+    static let breakStartSoundEnabled = "breakStartSoundEnabled"
+    static let breakEndSoundEnabled = "breakEndSoundEnabled"
+    static let breakStartSound = "breakStartSound"
+    static let breakEndSound = "breakEndSound"
+    static let soundVolume = "soundVolume"
+    static let reduceMotion = "reduceMotion"
+    static let customBreakMessage = "customBreakMessage"
+    static let snoozeLimitPerCycle = "snoozeLimitPerCycle"
+    static let snoozeDurationSeconds = "snoozeDurationSeconds"
+
     // MARK: - Statistics
     static let dailyStats = "dailyStats"
+    static let sessionHistory = "sessionHistory"
 }
