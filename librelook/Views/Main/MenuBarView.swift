@@ -7,11 +7,13 @@ struct MenuBarView: View {
     @Environment(\.dismiss) var dismiss
     @State private var selectedTab = 0 // 0 = Now, 1 = Stats
     
+    @AppStorage(StorageKeys.dailyBreakGoal) private var dailyBreakGoal: Int = 8
+
     var body: some View {
         VStack(spacing: 0) {
             // Header with segmented control and settings
             headerSection
-            
+
             if selectedTab == 0 {
                 // Now Tab Content
                 nowTabContent
@@ -120,6 +122,27 @@ struct MenuBarView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 18)
             
+            // State indicators
+            if timerManager.state == .paused {
+                HStack(spacing: 6) {
+                    Image(systemName: "pause.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                    Text("Timer Paused")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.orange)
+                }
+                .padding(.bottom, 8)
+            }
+
+            // Estimated next break
+            if timerManager.state == .working {
+                Text("Next break at \(estimatedBreakTime)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.Colors.textTertiary)
+                    .padding(.bottom, 12)
+            }
+
             // Action Buttons Row
             HStack(spacing: 8) {
                 // Start break now / Skip break
@@ -148,12 +171,21 @@ struct MenuBarView: View {
             
             // Info Cards
             VStack(spacing: 6) {
-                // Current focus time
+                // Total focus time today
+                infoRow(
+                    icon: "flame.fill",
+                    iconColor: Theme.Colors.primary,
+                    iconBgColor: Theme.Colors.primary.opacity(0.2),
+                    title: "Focus today",
+                    value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration)
+                )
+
+                // Current session
                 infoRow(
                     icon: "bolt.fill",
                     iconColor: Theme.Colors.iconYellow,
                     iconBgColor: Theme.Colors.iconYellow.opacity(0.2),
-                    title: "Current focus time",
+                    title: "Current session",
                     value: formatDuration(timerManager.currentSessionDuration)
                 )
 
@@ -184,13 +216,64 @@ struct MenuBarView: View {
     // MARK: - Stats Tab Content
     var statsTabContent: some View {
         VStack(spacing: 12) {
-            // Today's Stats
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Today's Stats")
-                    .font(.system(size: 12, weight: .semibold))
+            // Date header
+            HStack {
+                Text("Today")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                Text(todayDateString)
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.Colors.textSecondary)
-                    .padding(.horizontal, 4)
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
 
+            if timerManager.breaksTakenToday == 0 && timerManager.totalFocusTimeToday < 60 {
+                // Empty state
+                VStack(spacing: 10) {
+                    Image(systemName: "cup.and.saucer")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                    Text("No breaks taken yet")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                    Text("Start working and your stats will appear here")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+            } else {
+                // Daily goal progress
+                VStack(spacing: 6) {
+                    HStack {
+                        Text("Daily Goal")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                        Spacer()
+                        Text("\(timerManager.breaksTakenToday)/\(dailyBreakGoal)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Theme.Colors.primary)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(Color.primary.opacity(0.08))
+                                .frame(height: 6)
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(Theme.Colors.primary)
+                                .frame(width: min(geo.size.width * CGFloat(timerManager.breaksTakenToday) / CGFloat(max(dailyBreakGoal, 1)), geo.size.width), height: 6)
+                        }
+                    }
+                    .frame(height: 6)
+                }
+                .padding(.horizontal, 20)
+            }
+
+            // Stats cards
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     statsCard(
                         icon: "clock.fill",
@@ -208,7 +291,7 @@ struct MenuBarView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.top, 4)
             
             Spacer()
             
@@ -319,6 +402,19 @@ struct MenuBarView: View {
     }
 
     // MARK: - Computed Properties
+    var estimatedBreakTime: String {
+        let breakDate = Date().addingTimeInterval(timerManager.timeRemaining)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        return formatter.string(from: breakDate)
+    }
+
+    var todayDateString: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
+        return formatter.string(from: Date())
+    }
+
     var timerStatusText: String {
         switch timerManager.state {
         case .working: return "Break starts in"

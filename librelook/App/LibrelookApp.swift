@@ -50,6 +50,7 @@ class AppState: ObservableObject {
 
     @Published var menuBarTitle: String = "Librelook"
     @Published var menuBarIcon: String = "eyes"
+    @Published var menuBarIconColor: Color = .primary
 
     private init() {}
 }
@@ -102,12 +103,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             switch self.timerManager.state {
             case .working:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = Theme.Colors.primary
             case .paused:
-                AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIcon = "pause.circle.fill"
+                AppState.shared.menuBarIconColor = .orange
             case .onBreak:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = Color(hex: 0x30D158)
             case .idle:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = .gray
             }
         }
     }
