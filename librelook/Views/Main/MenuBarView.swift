@@ -71,31 +71,27 @@ struct MenuBarView: View {
             
             Spacer()
             
-            // Settings menu with dropdown
-            Menu {
-                Button { bringSettingsToFront() } label: {
-                    Label("Settings...", systemImage: "gearshape")
-                }
-                Divider()
-                Button(role: .destructive) { NSApplication.shared.terminate(nil) } label: {
-                    Label("Quit Librelook", systemImage: "power")
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .contentShape(RoundedRectangle(cornerRadius: 8))
+            // Settings (direct click)
+            Button(action: { bringSettingsToFront() }) {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            .buttonStyle(HoverButtonStyle())
+            .focusable(false)
+
+            // Quit
+            Button(action: { NSApplication.shared.terminate(nil) }) {
+                Image(systemName: "power")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.red.opacity(0.5))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(HoverButtonStyle())
+            .focusable(false)
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
@@ -363,7 +359,6 @@ struct MenuBarView: View {
 
                                 // Stacked bar
                                 ZStack(alignment: .bottom) {
-                                    // Empty placeholder
                                     RoundedRectangle(cornerRadius: 4)
                                         .fill(Color.primary.opacity(0.03))
                                         .frame(height: 4)
@@ -371,7 +366,7 @@ struct MenuBarView: View {
                                     VStack(spacing: 0) {
                                         if day.skipped > 0 {
                                             Rectangle()
-                                                .fill(Color.primary.opacity(isHovered ? 0.35 : 0.2))
+                                                .fill(Color.primary.opacity(0.2))
                                                 .frame(height: max(3, CGFloat(day.skipped) / CGFloat(maxVal) * chartHeight))
                                         }
                                         if day.completed > 0 {
@@ -382,9 +377,8 @@ struct MenuBarView: View {
                                     }
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
                                 }
-                                .frame(width: isHovered ? 26 : 20)
+                                .frame(width: 20)
                                 .frame(height: chartHeight, alignment: .bottom)
-                                .animation(.spring(response: 0.2, dampingFraction: 0.8), value: isHovered)
 
                                 // Day label
                                 Text(day.day)
@@ -393,40 +387,49 @@ struct MenuBarView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
-                            .onHover { over in hoveredDayIndex = over ? day.id : nil }
-                            .popover(isPresented: Binding(
-                                get: { hoveredDayIndex == day.id && total > 0 },
-                                set: { if !$0 { hoveredDayIndex = nil } }
-                            ), arrowEdge: .bottom) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack(spacing: 4) {
-                                        RoundedRectangle(cornerRadius: 2).fill(Theme.Colors.primary).frame(width: 8, height: 8)
-                                        Text("\(day.completed) completed")
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(Theme.Colors.textPrimary)
-                                    }
-                                    if day.skipped > 0 {
-                                        HStack(spacing: 4) {
-                                            RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.2)).frame(width: 8, height: 8)
-                                            Text("\(day.skipped) skipped")
-                                                .font(.system(size: 11))
-                                                .foregroundStyle(Theme.Colors.textSecondary)
-                                        }
-                                    }
-                                    if day.focusMinutes > 0 {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "clock").font(.system(size: 8)).foregroundStyle(Theme.Colors.iconYellow)
-                                            Text("\(day.focusMinutes)m focus")
-                                                .font(.system(size: 11))
-                                                .foregroundStyle(Theme.Colors.textSecondary)
-                                        }
-                                    }
+                            .onHover { over in
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    hoveredDayIndex = over ? day.id : nil
                                 }
-                                .padding(10)
                             }
                         }
                     }
                     .padding(.horizontal, 12)
+
+                    // Floating tooltip over hovered bar
+                    if let idx = hoveredDayIndex, idx < chartData.count {
+                        let day = chartData[idx]
+                        let total = day.completed + day.skipped
+                        if total > 0 {
+                            // Position tooltip above the hovered bar column
+                            let barSpacing: CGFloat = 280 / 7 // approximate column width
+                            let xPos = 12 + barSpacing * CGFloat(idx) + barSpacing / 2
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 2).fill(Theme.Colors.primary).frame(width: 6, height: 6)
+                                    Text("\(day.completed)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.Colors.textPrimary)
+                                }
+                                if day.skipped > 0 {
+                                    HStack(spacing: 4) {
+                                        RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.2)).frame(width: 6, height: 6)
+                                        Text("\(day.skipped)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.Colors.textSecondary)
+                                    }
+                                }
+                                if day.focusMinutes > 0 {
+                                    Text("\(day.focusMinutes)m")
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(Theme.Colors.textTertiary)
+                                }
+                            }
+                            .padding(6)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                            .position(x: xPos, y: 6)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                        }
+                    }
                 }
                 .frame(height: chartHeight + 26)
 
