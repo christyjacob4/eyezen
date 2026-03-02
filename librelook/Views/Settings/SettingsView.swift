@@ -667,8 +667,20 @@ struct AppearanceSettingsView: View {
                 gradientsCarousel
 
                 // Photos
-                Text("Photos")
-                    .font(.headline)
+                HStack {
+                    Text("Photos")
+                        .font(.headline)
+                    Spacer()
+                    if !userPhotoPaths.isEmpty {
+                        Button("Remove All") {
+                            userPhotoPaths.removeAll()
+                            saveUserPhotos()
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .buttonStyle(.plain)
+                    }
+                }
                 photosCarousel
 
                 // Opacity
@@ -963,11 +975,39 @@ struct AppearanceSettingsView: View {
     }
 
     private func photoThumbnail(thumbnailPath: String, breakPath: String, isSelected: Bool, isUserPhoto: Bool) -> some View {
-        Button {
-            UserDefaults.standard.set(breakPath, forKey: StorageKeys.breakBackgroundImagePath)
-            backgroundType = BreakBackgroundType.image.rawValue
-            imageRefreshToken = UUID()
-        } label: {
+        PhotoThumbnailButton(
+            thumbnailPath: thumbnailPath,
+            breakPath: breakPath,
+            isSelected: isSelected,
+            isUserPhoto: isUserPhoto,
+            thumbWidth: thumbWidth,
+            thumbHeight: thumbHeight,
+            onSelect: {
+                UserDefaults.standard.set(breakPath, forKey: StorageKeys.breakBackgroundImagePath)
+                backgroundType = BreakBackgroundType.image.rawValue
+                imageRefreshToken = UUID()
+            },
+            onRemove: isUserPhoto ? {
+                userPhotoPaths.removeAll { $0 == thumbnailPath }
+                saveUserPhotos()
+            } : nil
+        )
+    }
+
+    private struct PhotoThumbnailButton: View {
+        let thumbnailPath: String
+        let breakPath: String
+        let isSelected: Bool
+        let isUserPhoto: Bool
+        let thumbWidth: CGFloat
+        let thumbHeight: CGFloat
+        let onSelect: () -> Void
+        var onRemove: (() -> Void)?
+
+        @State private var isHovered = false
+
+    var body: some View {
+        Button(action: onSelect) {
             VStack(spacing: 6) {
                 Group {
                     if let nsImage = NSImage(contentsOfFile: thumbnailPath) {
@@ -988,6 +1028,9 @@ struct AppearanceSettingsView: View {
                     RoundedRectangle(cornerRadius: 8)
                         .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 3)
                 )
+                .scaleEffect(isHovered ? 1.05 : 1.0)
+                .shadow(color: isHovered ? .black.opacity(0.2) : .clear, radius: 4, y: 2)
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
 
                 Text(URL(fileURLWithPath: thumbnailPath).deletingPathExtension().lastPathComponent)
                     .font(.caption2)
@@ -997,15 +1040,16 @@ struct AppearanceSettingsView: View {
             }
         }
         .buttonStyle(.plain)
+        .onHover { hovering in isHovered = hovering }
         .contextMenu {
-            if isUserPhoto {
+            if isUserPhoto, let onRemove {
                 Button("Remove", role: .destructive) {
-                    userPhotoPaths.removeAll { $0 == thumbnailPath }
-                    saveUserPhotos()
+                    onRemove()
                 }
             }
         }
     }
+    } // end PhotoThumbnailButton
 
     // MARK: - Helpers
 
