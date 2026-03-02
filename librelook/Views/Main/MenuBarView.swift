@@ -96,42 +96,26 @@ struct MenuBarView: View {
     // MARK: - Now Tab Content
     var nowTabContent: some View {
         VStack(spacing: 0) {
-            // Status text
-            Text(timerStatusText)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .padding(.top, 8)
-
-            // Large Timer
-            Text(timerManager.formattedTime)
-                .font(.system(size: 56, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
-                .contentTransition(.numericText(countsDown: true))
-                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
-                .padding(.vertical, 2)
-
-            // Subtitle: paused or next break
-            if timerManager.state == .paused {
-                HStack(spacing: 4) {
-                    Circle().fill(.orange).frame(width: 6, height: 6)
-                    Text("Paused")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.orange)
-                }
-            } else if timerManager.state == .working {
-                Text("Next break at \(estimatedBreakTime)")
+            // Timer hero area
+            VStack(spacing: 4) {
+                Text(timerStatusText)
                     .font(.system(size: 11))
-                    .foregroundStyle(Theme.Colors.textTertiary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.top, 6)
+
+                Text(timerManager.formattedTime)
+                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
             }
+            .padding(.bottom, 10)
 
-            Spacer().frame(height: 12)
-
-            // Primary actions row: Break action (left) + Play/Pause toggle (right)
+            // Action row: primary + pause
             HStack(spacing: 8) {
                 if timerManager.state == .working || timerManager.state == .paused {
-                    // Left: Start break
                     Button(action: { timerManager.startBreak() }) {
                         Label("Start break", systemImage: "cup.and.saucer.fill")
                             .font(.system(size: 11, weight: .semibold))
@@ -139,18 +123,14 @@ struct MenuBarView: View {
                     .buttonStyle(PrimaryButtonStyle())
                     .focusable(false)
 
-                    // Right: Pause / Resume toggle (stays in same position)
                     Button(action: {
-                        if timerManager.state == .paused {
-                            timerManager.resumeTimer()
-                        } else {
-                            timerManager.pauseTimer()
-                        }
+                        if timerManager.state == .paused { timerManager.resumeTimer() }
+                        else { timerManager.pauseTimer() }
                     }) {
                         Image(systemName: timerManager.state == .paused ? "play.fill" : "pause.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(timerManager.state == .paused ? .orange : Theme.Colors.textPrimary)
-                            .frame(width: 32, height: 32)
+                            .frame(width: 30, height: 30)
                             .background(
                                 (timerManager.state == .paused ? Color.orange.opacity(0.12) : Color.primary.opacity(0.08)),
                                 in: Circle()
@@ -158,7 +138,6 @@ struct MenuBarView: View {
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help(timerManager.state == .paused ? "Resume timer" : "Pause timer")
                 } else if timerManager.state == .onBreak {
                     Button(action: { timerManager.skipBreak() }) {
                         Label("Skip break", systemImage: "forward.fill")
@@ -176,51 +155,73 @@ struct MenuBarView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 8)
+            .padding(.bottom, 10)
 
-            // Secondary row: micro-break + time extensions
-            HStack(spacing: 6) {
-                Button(action: { timerManager.startMicroBreak() }) {
-                    Text("5s break")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Theme.Colors.iconPink)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(HoverPillButtonStyle())
-                .focusable(false)
+            // Unified info card
+            VStack(spacing: 0) {
+                // Stats lines
+                compactInfoLine(icon: "flame.fill", color: Theme.Colors.primary, label: "Focus today",
+                                value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration))
+                compactInfoLine(icon: "bolt.fill", color: Theme.Colors.iconYellow, label: "This session",
+                                value: formatDuration(timerManager.currentSessionDuration))
+                compactInfoLine(icon: "cup.and.saucer.fill", color: Theme.Colors.iconPink, label: "Next break",
+                                value: timerManager.state == .working ? "at \(estimatedBreakTime)" : formatDuration(timerManager.breakDuration))
+                compactInfoLine(icon: "zzz", color: Theme.Colors.iconGray, label: "Snoozes left",
+                                value: "\(timerManager.snoozesRemaining)")
 
-                ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
-                    Button(action: { addTime(time) }) {
-                        Text(time)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .contentShape(Capsule())
+                // Divider
+                Rectangle().fill(Color.primary.opacity(0.06)).frame(height: 1).padding(.horizontal, 12)
+
+                // Time extensions inside the card
+                HStack(spacing: 0) {
+                    Button(action: { timerManager.startMicroBreak() }) {
+                        Text("5s")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.Colors.iconPink)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(HoverPillButtonStyle())
-                    .focusable(false)
+                    .buttonStyle(.plain)
+
+                    ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
+                        Button(action: { addTime(time) }) {
+                            Text(time)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(Theme.Colors.textTertiary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 12)
-
-            // Info Cards
-            VStack(spacing: 5) {
-                infoRow(icon: "flame.fill", iconColor: Theme.Colors.primary, iconBgColor: Theme.Colors.primary.opacity(0.2),
-                        title: "Focus today", value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration))
-                infoRow(icon: "bolt.fill", iconColor: Theme.Colors.iconYellow, iconBgColor: Theme.Colors.iconYellow.opacity(0.2),
-                        title: "Current session", value: formatDuration(timerManager.currentSessionDuration))
-                infoRow(icon: "cup.and.saucer.fill", iconColor: Theme.Colors.iconPink, iconBgColor: Theme.Colors.iconPink.opacity(0.2),
-                        title: "Upcoming break", value: "Short", secondaryValue: formatDuration(timerManager.breakDuration))
-                infoRow(icon: "zzz", iconColor: Theme.Colors.textSecondary, iconBgColor: Theme.Colors.iconGray.opacity(0.2),
-                        title: "Snoozes", value: "\(timerManager.snoozesRemaining)")
-            }
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.primary.opacity(0.04))
+            )
             .padding(.horizontal, 12)
             .padding(.bottom, 10)
         }
+    }
+
+    private func compactInfoLine(icon: String, color: Color, label: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 10))
+                .foregroundStyle(color)
+                .frame(width: 14)
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.Colors.textPrimary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
     }
 
     // MARK: - Stats Tab Content
