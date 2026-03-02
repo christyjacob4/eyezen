@@ -96,7 +96,7 @@ struct MenuBarView: View {
     // MARK: - Now Tab Content
     var nowTabContent: some View {
         VStack(spacing: 0) {
-            // Timer hero area
+            // Timer
             VStack(spacing: 4) {
                 Text(timerStatusText)
                     .font(.system(size: 11))
@@ -111,9 +111,9 @@ struct MenuBarView: View {
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
             }
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
 
-            // Action row: primary + pause
+            // Actions: primary + pause + snooze
             HStack(spacing: 8) {
                 if timerManager.state == .working || timerManager.state == .paused {
                     Button(action: { timerManager.startBreak() }) {
@@ -130,7 +130,7 @@ struct MenuBarView: View {
                         Image(systemName: timerManager.state == .paused ? "play.fill" : "pause.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(timerManager.state == .paused ? .orange : Theme.Colors.textPrimary)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
                             .background(
                                 (timerManager.state == .paused ? Color.orange.opacity(0.12) : Color.primary.opacity(0.08)),
                                 in: Circle()
@@ -138,6 +138,17 @@ struct MenuBarView: View {
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
+
+                    Button(action: { addTime("+5m") }) {
+                        Text("+5m")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .frame(width: 32, height: 32)
+                            .background(Color.primary.opacity(0.08), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .help("Add 5 minutes")
                 } else if timerManager.state == .onBreak {
                     Button(action: { timerManager.skipBreak() }) {
                         Label("Skip break", systemImage: "forward.fill")
@@ -155,73 +166,42 @@ struct MenuBarView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
 
-            // Unified info card
+            // Info card
             VStack(spacing: 0) {
-                // Stats lines
-                compactInfoLine(icon: "flame.fill", color: Theme.Colors.primary, label: "Focus today",
-                                value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration))
-                compactInfoLine(icon: "bolt.fill", color: Theme.Colors.iconYellow, label: "This session",
-                                value: formatDuration(timerManager.currentSessionDuration))
-                compactInfoLine(icon: "cup.and.saucer.fill", color: Theme.Colors.iconPink, label: "Next break",
-                                value: timerManager.state == .working ? "at \(estimatedBreakTime)" : formatDuration(timerManager.breakDuration))
-                compactInfoLine(icon: "zzz", color: Theme.Colors.iconGray, label: "Snoozes left",
-                                value: "\(timerManager.snoozesRemaining)")
-
-                // Divider
-                Rectangle().fill(Color.primary.opacity(0.06)).frame(height: 1).padding(.horizontal, 12)
-
-                // Time extensions inside the card
-                HStack(spacing: 0) {
-                    Button(action: { timerManager.startMicroBreak() }) {
-                        Text("5s")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Theme.Colors.iconPink)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
-                        Button(action: { addTime(time) }) {
-                            Text(time)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(Theme.Colors.textTertiary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                nowInfoRow(icon: "flame.fill", color: Theme.Colors.primary, label: "Focus today",
+                           value: formatDuration(timerManager.totalFocusTimeToday + timerManager.currentSessionDuration))
+                nowInfoRow(icon: "bolt.fill", color: Theme.Colors.iconYellow, label: "This session",
+                           value: formatDuration(timerManager.currentSessionDuration))
+                nowInfoRow(icon: "cup.and.saucer.fill", color: Theme.Colors.iconPink, label: "Next break",
+                           value: timerManager.state == .working ? "at \(estimatedBreakTime)" : formatDuration(timerManager.breakDuration))
+                nowInfoRow(icon: "zzz", color: Theme.Colors.iconGray, label: "Snoozes left",
+                           value: "\(timerManager.snoozesRemaining)")
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.primary.opacity(0.04))
-            )
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.04)))
             .padding(.horizontal, 12)
             .padding(.bottom, 10)
         }
     }
 
-    private func compactInfoLine(icon: String, color: Color, label: String, value: String) -> some View {
-        HStack(spacing: 8) {
+    private func nowInfoRow(icon: String, color: Color, label: String, value: String) -> some View {
+        HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 10))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(color)
-                .frame(width: 14)
+                .frame(width: 24, height: 24)
+                .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
             Text(label)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.Colors.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Stats Tab Content
