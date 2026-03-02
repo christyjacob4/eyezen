@@ -130,23 +130,12 @@ function WorldMap() {
                                 <motion.circle
                                     cx={projected[activeIndex].x}
                                     cy={projected[activeIndex].y}
-                                    r="0.4"
+                                    r="0.25"
                                     fill="#3DFF88"
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
                                     exit={{ scale: 0, opacity: 0 }}
                                     transition={{ duration: 0.3 }}
-                                />
-                                {/* Soft glow behind dot */}
-                                <motion.circle
-                                    cx={projected[activeIndex].x}
-                                    cy={projected[activeIndex].y}
-                                    r="1.2"
-                                    fill="#3DFF88"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 0.15 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.4 }}
                                 />
                             </g>
                         )}
