@@ -71,8 +71,16 @@ struct MenuBarView: View {
             
             Spacer()
             
-            // Settings Button with dropdown indicator
-            Button(action: { bringSettingsToFront() }) {
+            // Settings menu with dropdown
+            Menu {
+                Button { bringSettingsToFront() } label: {
+                    Label("Settings...", systemImage: "gearshape")
+                }
+                Divider()
+                Button(role: .destructive) { NSApplication.shared.terminate(nil) } label: {
+                    Label("Quit Librelook", systemImage: "power")
+                }
+            } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 16))
@@ -85,8 +93,9 @@ struct MenuBarView: View {
                 .padding(.vertical, 8)
                 .contentShape(RoundedRectangle(cornerRadius: 8))
             }
-            .buttonStyle(HoverButtonStyle())
-            .focusable(false)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
@@ -362,12 +371,12 @@ struct MenuBarView: View {
                                     VStack(spacing: 0) {
                                         if day.skipped > 0 {
                                             Rectangle()
-                                                .fill(Color.primary.opacity(isHovered ? 0.3 : 0.15))
+                                                .fill(Color.primary.opacity(isHovered ? 0.35 : 0.2))
                                                 .frame(height: max(3, CGFloat(day.skipped) / CGFloat(maxVal) * chartHeight))
                                         }
                                         if day.completed > 0 {
                                             Rectangle()
-                                                .fill(day.isToday ? Theme.Colors.primary : Theme.Colors.primary.opacity(isHovered ? 0.8 : 0.5))
+                                                .fill(Theme.Colors.primary)
                                                 .frame(height: max(4, CGFloat(day.completed) / CGFloat(maxVal) * chartHeight))
                                         }
                                     }
@@ -437,24 +446,7 @@ struct MenuBarView: View {
             }
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.03)))
             .padding(.horizontal, 10)
-
-            Spacer(minLength: 2)
-
-            // Quit
-            HStack {
-                Spacer()
-                Button(action: { NSApplication.shared.terminate(nil) }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "power").font(.system(size: 10))
-                        Text("Quit").font(.system(size: 10, weight: .medium))
-                    }
-                    .foregroundStyle(Color.red.opacity(0.6))
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .contentShape(RoundedRectangle(cornerRadius: 6))
-                }.buttonStyle(HoverButtonStyle()).focusable(false)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 4)
+            .padding(.bottom, 6)
         }
     }
     
