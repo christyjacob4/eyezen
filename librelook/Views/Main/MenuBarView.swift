@@ -96,52 +96,102 @@ struct MenuBarView: View {
     // MARK: - Now Tab Content
     var nowTabContent: some View {
         VStack(spacing: 0) {
-            // Status + Timer — compact
-            VStack(spacing: 6) {
-                Text(timerStatusText)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .padding(.top, 8)
+            // Status text
+            Text(timerStatusText)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .padding(.top, 8)
 
-                Text(timerManager.formattedTime)
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
+            // Large Timer
+            Text(timerManager.formattedTime)
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .shadow(color: timerManager.state == .working ? Theme.Colors.primaryGlowSubtle : .clear, radius: 12)
+                .contentTransition(.numericText(countsDown: true))
+                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
+                .padding(.vertical, 2)
 
-                // Paused badge or next break time
-                if timerManager.state == .paused {
-                    HStack(spacing: 4) {
-                        Circle().fill(.orange).frame(width: 6, height: 6)
-                        Text("Paused")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.orange)
+            // Subtitle: paused or next break
+            if timerManager.state == .paused {
+                HStack(spacing: 4) {
+                    Circle().fill(.orange).frame(width: 6, height: 6)
+                    Text("Paused")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.orange)
+                }
+            } else if timerManager.state == .working {
+                Text("Next break at \(estimatedBreakTime)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.Colors.textTertiary)
+            }
+
+            Spacer().frame(height: 12)
+
+            // Primary actions row: Start Break + Pause/Resume
+            HStack(spacing: 8) {
+                if timerManager.state == .working {
+                    Button(action: { timerManager.startBreak() }) {
+                        Label("Start break", systemImage: "cup.and.saucer.fill")
+                            .font(.system(size: 11, weight: .semibold))
                     }
-                } else if timerManager.state == .working {
-                    Text("Next break at \(estimatedBreakTime)")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.Colors.textTertiary)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .focusable(false)
+
+                    Button(action: { timerManager.pauseTimer() }) {
+                        Image(systemName: "pause.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .frame(width: 32, height: 32)
+                            .background(Color.primary.opacity(0.08), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .help("Pause timer")
+                } else if timerManager.state == .paused {
+                    Button(action: { timerManager.resumeTimer() }) {
+                        Label("Resume", systemImage: "play.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .focusable(false)
+
+                    Button(action: { timerManager.startBreak() }) {
+                        Label("Break now", systemImage: "cup.and.saucer.fill")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(HoverPillButtonStyle())
+                    .focusable(false)
+                } else if timerManager.state == .onBreak {
+                    Button(action: { timerManager.skipBreak() }) {
+                        Label("Skip break", systemImage: "forward.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .focusable(false)
+                } else {
+                    Button(action: { timerManager.startTimer() }) {
+                        Label("Start focusing", systemImage: "play.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .focusable(false)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 8)
 
-            // Action Buttons Row
+            // Secondary row: micro-break + time extensions
             HStack(spacing: 6) {
-                Button(action: { primaryAction() }) {
-                    Text(primaryButtonText)
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .focusable(false)
-
                 Button(action: { timerManager.startMicroBreak() }) {
-                    Text("5s")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text("5s break")
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.Colors.iconPink)
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 6)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(HoverPillButtonStyle())
@@ -150,10 +200,10 @@ struct MenuBarView: View {
                 ForEach(["+1m", "+5m", "+15m"], id: \.self) { time in
                     Button(action: { addTime(time) }) {
                         Text(time)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Theme.Colors.textSecondary)
                             .padding(.horizontal, 8)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 6)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(HoverPillButtonStyle())
@@ -161,7 +211,7 @@ struct MenuBarView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 14)
+            .padding(.bottom, 12)
 
             // Info Cards
             VStack(spacing: 5) {
