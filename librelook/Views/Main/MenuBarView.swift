@@ -14,12 +14,11 @@ struct MenuBarView: View {
             // Header with segmented control and settings
             headerSection
 
-            if selectedTab == 0 {
-                // Now Tab Content
+            ZStack {
                 nowTabContent
-            } else {
-                // Stats Tab Content
+                    .opacity(selectedTab == 0 ? 1 : 0)
                 statsTabContent
+                    .opacity(selectedTab == 1 ? 1 : 0)
             }
         }
         .frame(width: 310)
