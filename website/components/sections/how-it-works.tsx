@@ -1,129 +1,90 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 
 const steps = [
-    { text: "Librelook runs quietly in your menu bar.", icon: "📍" },
-    { text: "You choose a schedule (custom or 20–20–20).", icon: "⏱" },
-    { text: "You get a gentle 'heads-up' before each break.", icon: "🔔" },
-    { text: "Screen softly blurs during break; returns when done.", icon: "✨" },
+    "Librelook runs quietly in your menu bar.",
+    "You choose a schedule (custom or 20–20–20).",
+    "A gentle reminder appears before each break.",
+    "Your screen dims. You breathe. You return refreshed.",
 ]
 
-// Animated breathing ring visualization
-function BreakVisualization() {
-    const [seconds, setSeconds] = useState(20)
-    const [progress, setProgress] = useState(0)
-    const canvasRef = useRef<HTMLCanvasElement>(null)
+function BreathingOrb() {
+    const [count, setCount] = useState(20)
 
-    // Countdown timer
     useEffect(() => {
         const interval = setInterval(() => {
-            setSeconds(prev => {
-                const next = prev <= 0 ? 20 : prev - 1
-                setProgress(1 - next / 20)
-                return next
-            })
+            setCount(prev => (prev <= 0 ? 20 : prev - 1))
         }, 1000)
         return () => clearInterval(interval)
     }, [])
 
-    // Floating particles
-    useEffect(() => {
-        const canvas = canvasRef.current
-        if (!canvas) return
-        const ctx = canvas.getContext("2d")
-        if (!ctx) return
-
-        const dpr = window.devicePixelRatio || 1
-        const w = 500
-        const h = 500
-        canvas.width = w * dpr
-        canvas.height = h * dpr
-        ctx.scale(dpr, dpr)
-
-        const particles: { x: number; y: number; vx: number; vy: number; r: number; a: number }[] = []
-        for (let i = 0; i < 40; i++) {
-            particles.push({
-                x: Math.random() * w,
-                y: Math.random() * h,
-                vx: (Math.random() - 0.5) * 0.3,
-                vy: (Math.random() - 0.5) * 0.3,
-                r: Math.random() * 2 + 0.5,
-                a: Math.random() * 0.4 + 0.1,
-            })
-        }
-
-        let raf: number
-        const draw = () => {
-            ctx.clearRect(0, 0, w, h)
-            particles.forEach(p => {
-                p.x += p.vx
-                p.y += p.vy
-                if (p.x < 0 || p.x > w) p.vx *= -1
-                if (p.y < 0 || p.y > h) p.vy *= -1
-                ctx.beginPath()
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-                ctx.fillStyle = `rgba(61, 255, 136, ${p.a})`
-                ctx.fill()
-            })
-            raf = requestAnimationFrame(draw)
-        }
-        draw()
-        return () => cancelAnimationFrame(raf)
-    }, [])
-
-    const circumference = 2 * Math.PI * 90
-
     return (
-        <div className="relative w-full aspect-square max-w-[420px] flex items-center justify-center">
-            {/* Particles canvas */}
-            <canvas
-                ref={canvasRef}
-                className="absolute inset-0 w-full h-full opacity-60"
-                style={{ width: "100%", height: "100%" }}
+        <div className="relative w-full aspect-square max-w-[460px] flex items-center justify-center select-none">
+            {/* Expanding ripple rings */}
+            {[0, 1, 2, 3].map(i => (
+                <div
+                    key={i}
+                    className="absolute rounded-full border border-[#3DFF88]"
+                    style={{
+                        width: 180,
+                        height: 180,
+                        animation: `ripple-expand 4s ease-out ${i}s infinite`,
+                    }}
+                />
+            ))}
+
+            {/* Static outer halo glow */}
+            <div
+                className="absolute w-[360px] h-[360px] rounded-full opacity-20"
+                style={{
+                    background: "radial-gradient(circle, #3DFF88 0%, transparent 70%)",
+                }}
             />
 
-            {/* Outer ambient glow */}
+            {/* Breathing ambient glow - layer 1 */}
             <motion.div
-                animate={{ scale: [1, 1.08, 1], opacity: [0.15, 0.25, 0.15] }}
+                animate={{ scale: [1, 1.15, 1], opacity: [0.12, 0.22, 0.12] }}
                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute w-[280px] h-[280px] rounded-full"
-                style={{ background: "radial-gradient(circle, rgba(61,255,136,0.2) 0%, transparent 70%)" }}
+                className="absolute w-[260px] h-[260px] rounded-full"
+                style={{
+                    background: "radial-gradient(circle, #3DFF88 0%, #10B981 40%, transparent 70%)",
+                }}
             />
 
-            {/* Secondary glow */}
+            {/* Breathing ambient glow - layer 2 (offset phase) */}
             <motion.div
-                animate={{ scale: [1.05, 1, 1.05], opacity: [0.1, 0.18, 0.1] }}
-                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                className="absolute w-[340px] h-[340px] rounded-full"
-                style={{ background: "radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)" }}
+                animate={{ scale: [1.1, 1, 1.1], opacity: [0.08, 0.16, 0.08] }}
+                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute w-[300px] h-[300px] rounded-full blur-xl"
+                style={{
+                    background: "radial-gradient(circle, #3DFF88 0%, transparent 60%)",
+                }}
             />
 
-            {/* SVG Ring */}
+            {/* Core ring (static, thin) */}
             <svg className="absolute" width="200" height="200" viewBox="0 0 200 200">
-                {/* Track */}
                 <circle
-                    cx="100" cy="100" r="90"
+                    cx="100" cy="100" r="88"
                     fill="none"
-                    stroke="rgba(255,255,255,0.06)"
-                    strokeWidth="3"
+                    stroke="rgba(61, 255, 136, 0.15)"
+                    strokeWidth="1.5"
                 />
                 {/* Progress arc */}
-                <motion.circle
-                    cx="100" cy="100" r="90"
+                <circle
+                    cx="100" cy="100" r="88"
                     fill="none"
-                    stroke="url(#ringGradient)"
-                    strokeWidth="3"
+                    stroke="url(#arcGrad)"
+                    strokeWidth="2"
                     strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={circumference * (1 - progress)}
+                    strokeDasharray={2 * Math.PI * 88}
+                    strokeDashoffset={2 * Math.PI * 88 * (count / 20)}
                     transform="rotate(-90 100 100)"
                     style={{ transition: "stroke-dashoffset 1s linear" }}
                 />
-                {/* Glow filter for the progress end */}
                 <defs>
-                    <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#3DFF88" />
                         <stop offset="100%" stopColor="#10B981" />
                     </linearGradient>
@@ -131,24 +92,37 @@ function BreakVisualization() {
             </svg>
 
             {/* Center content */}
-            <div className="relative z-10 flex flex-col items-center">
-                {/* Timer */}
-                <motion.div
-                    key={seconds}
-                    initial={{ y: 6, opacity: 0 }}
+            <div className="relative z-10 flex flex-col items-center gap-4">
+                <motion.span
+                    key={count}
+                    initial={{ y: 8, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    className="text-6xl font-extralight text-white font-mono tabular-nums tracking-tight"
+                    className="text-5xl md:text-6xl font-extralight text-white font-mono tabular-nums"
                 >
-                    0:{seconds.toString().padStart(2, "0")}
-                </motion.div>
+                    0:{count.toString().padStart(2, "0")}
+                </motion.span>
             </div>
 
-            {/* "Look Away" text below ring */}
-            <div className="absolute bottom-16 flex flex-col items-center gap-2">
-                <span className="text-xl font-semibold text-white tracking-wide">Look Away</span>
-                <span className="text-sm text-white/40">Rest your eyes for a moment.</span>
+            {/* Bottom label */}
+            <div className="absolute bottom-8 md:bottom-12 flex flex-col items-center gap-1.5">
+                <span className="text-lg font-semibold text-white/90 tracking-wide">Look Away</span>
+                <span className="text-xs text-white/30">rest your eyes</span>
             </div>
+
+            {/* Ripple keyframes injected via style tag */}
+            <style jsx>{`
+                @keyframes ripple-expand {
+                    0% {
+                        transform: scale(1);
+                        opacity: 0.3;
+                    }
+                    100% {
+                        transform: scale(2.8);
+                        opacity: 0;
+                    }
+                }
+            `}</style>
         </div>
     )
 }
@@ -157,9 +131,9 @@ export function HowItWorks() {
     return (
         <section id="how-it-works" className="py-24">
             <div className="bg-white/[0.03] border border-white/[0.05] rounded-[2.5rem] mx-4 md:mx-8 px-8 md:px-16 py-16 md:py-20 overflow-hidden">
-                <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
+                <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 md:gap-16 items-center">
 
-                    {/* Left: Text content */}
+                    {/* Left side */}
                     <div className="space-y-10">
                         <motion.h2
                             initial={{ opacity: 0, y: 20 }}
@@ -171,36 +145,38 @@ export function HowItWorks() {
                             Mindful screen breaks without breaking your flow.
                         </motion.h2>
 
-                        <div className="space-y-6">
+                        <div className="space-y-1">
                             {steps.map((step, i) => (
                                 <motion.div
                                     key={i}
-                                    initial={{ opacity: 0, x: -20 }}
+                                    initial={{ opacity: 0, x: -16 }}
                                     whileInView={{ opacity: 1, x: 0 }}
                                     viewport={{ once: true }}
-                                    transition={{ duration: 0.4, delay: 0.1 * i }}
-                                    className="flex items-start gap-4"
+                                    transition={{ duration: 0.4, delay: 0.08 * i }}
                                 >
-                                    <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-lg flex-shrink-0">
-                                        {step.icon}
+                                    <div className="flex items-center gap-4 py-3">
+                                        <div className="size-8 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary font-semibold text-sm flex-shrink-0">
+                                            {i + 1}
+                                        </div>
+                                        <p className="text-[15px] text-muted-foreground leading-relaxed">{step}</p>
                                     </div>
-                                    <div className="pt-2">
-                                        <p className="text-base text-muted-foreground leading-relaxed">{step.text}</p>
-                                    </div>
+                                    {i < steps.length - 1 && (
+                                        <div className="ml-4 w-px h-3 bg-gradient-to-b from-primary/20 to-transparent" />
+                                    )}
                                 </motion.div>
                             ))}
                         </div>
                     </div>
 
-                    {/* Right: Animated break visualization */}
+                    {/* Right side — the breathing orb */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
+                        initial={{ opacity: 0, scale: 0.85 }}
                         whileInView={{ opacity: 1, scale: 1 }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
-                        className="relative flex items-center justify-center"
+                        transition={{ duration: 1, type: "spring", stiffness: 60 }}
+                        className="flex items-center justify-center"
                     >
-                        <BreakVisualization />
+                        <BreathingOrb />
                     </motion.div>
                 </div>
             </div>
