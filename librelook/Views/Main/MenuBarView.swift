@@ -206,10 +206,10 @@ struct MenuBarView: View {
 
     // MARK: - Stats Tab Content
     @State private var weekOffset: Int = 0
-    @State private var selectedDayIndex: Int? = nil
+    @State private var hoveredDayIndex: Int? = nil
 
     var statsTabContent: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             // Header: goal ring + summary
             HStack(spacing: 14) {
                 ZStack {
@@ -258,6 +258,7 @@ struct MenuBarView: View {
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
+            .padding(.bottom, 10)
 
             // Chart card
             VStack(spacing: 0) {
@@ -268,21 +269,21 @@ struct MenuBarView: View {
                         .foregroundStyle(Theme.Colors.textSecondary)
                     Spacer()
                     HStack(spacing: 3) {
-                        Button { weekOffset += 1; selectedDayIndex = nil } label: {
+                        Button { weekOffset += 1 } label: {
                             Image(systemName: "chevron.left").font(.system(size: 9, weight: .semibold))
                                 .frame(width: 20, height: 20)
                                 .background(Color.primary.opacity(0.06), in: Circle())
                         }.buttonStyle(.plain)
 
                         if weekOffset > 0 {
-                            Button { weekOffset = 0; selectedDayIndex = nil } label: {
+                            Button { weekOffset = 0 } label: {
                                 Text("Now").font(.system(size: 9, weight: .semibold))
                                     .padding(.horizontal, 7).padding(.vertical, 3)
                                     .background(Color.primary.opacity(0.06), in: Capsule())
                             }.buttonStyle(.plain)
                         }
 
-                        Button { if weekOffset > 0 { weekOffset -= 1; selectedDayIndex = nil } } label: {
+                        Button { if weekOffset > 0 { weekOffset -= 1 } } label: {
                             Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                                 .frame(width: 20, height: 20)
                                 .background(Color.primary.opacity(0.06), in: Circle())
@@ -292,16 +293,16 @@ struct MenuBarView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
-                .padding(.bottom, 6)
+                .padding(.bottom, 8)
 
                 // Stacked bar chart
                 let chartData = timerManager.statisticsManager.getWeekChartData(weeksAgo: weekOffset)
                 let maxVal = max(chartData.map { $0.completed + $0.skipped }.max() ?? 1, 1)
                 let avgCompleted = Double(chartData.map(\.completed).reduce(0, +)) / 7.0
-                let chartHeight: CGFloat = 120
+                let chartHeight: CGFloat = 140
 
                 ZStack(alignment: .topLeading) {
-                    // Y-axis grid lines
+                    // Grid lines
                     VStack(spacing: 0) {
                         ForEach(0..<4) { i in
                             Rectangle().fill(Color.primary.opacity(0.04)).frame(height: 1)
@@ -311,22 +312,22 @@ struct MenuBarView: View {
                     .frame(height: chartHeight)
                     .padding(.horizontal, 12)
 
-                    // Average dashed line
+                    // Average line
                     if avgCompleted > 0 {
                         let avgY = chartHeight * (1 - CGFloat(avgCompleted) / CGFloat(maxVal))
-                        Path { path in
-                            path.move(to: CGPoint(x: 12, y: avgY))
-                            path.addLine(to: CGPoint(x: 268, y: avgY))
+                        Path { p in
+                            p.move(to: CGPoint(x: 12, y: avgY))
+                            p.addLine(to: CGPoint(x: 260, y: avgY))
                         }
-                        .stroke(Theme.Colors.primary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .stroke(Theme.Colors.primary.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
 
                         Text("avg \(String(format: "%.1f", avgCompleted))")
                             .font(.system(size: 7, weight: .bold))
                             .foregroundStyle(Theme.Colors.primary.opacity(0.7))
-                            .position(x: 250, y: avgY - 7)
+                            .position(x: 248, y: avgY - 7)
                     }
 
-                    // Y-axis labels
+                    // Y labels
                     VStack {
                         Text("\(maxVal)").font(.system(size: 7)).foregroundStyle(Theme.Colors.textMuted)
                         Spacer()
@@ -336,82 +337,89 @@ struct MenuBarView: View {
                     }
                     .frame(height: chartHeight)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 4)
+                    .padding(.trailing, 3)
 
                     // Bars
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(chartData) { day in
                             let total = day.completed + day.skipped
-                            let isSelected = selectedDayIndex == day.id
+                            let isHovered = hoveredDayIndex == day.id
 
-                            Button {
-                                withAnimation(.spring(response: 0.25)) {
-                                    selectedDayIndex = selectedDayIndex == day.id ? nil : day.id
-                                }
-                            } label: {
-                                VStack(spacing: 2) {
-                                    // Count label above bar
-                                    Text(total > 0 ? "\(total)" : "")
-                                        .font(.system(size: 8, weight: .bold))
-                                        .foregroundStyle(isSelected ? Theme.Colors.primary : Theme.Colors.textTertiary)
-                                        .frame(height: 10)
+                            VStack(spacing: 2) {
+                                // Count above bar
+                                Text(total > 0 ? "\(total)" : "")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(isHovered ? Theme.Colors.primary : Theme.Colors.textTertiary)
+                                    .frame(height: 10)
 
-                                    // Stacked bar
+                                // Stacked bar
+                                ZStack(alignment: .bottom) {
+                                    // Empty placeholder
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(Color.primary.opacity(0.03))
+                                        .frame(height: 4)
+
                                     VStack(spacing: 0) {
-                                        // Skipped (top, gray)
                                         if day.skipped > 0 {
-                                            RoundedRectangle(cornerRadius: 0)
-                                                .fill(Color.primary.opacity(isSelected ? 0.3 : 0.15))
+                                            Rectangle()
+                                                .fill(Color.primary.opacity(isHovered ? 0.3 : 0.15))
                                                 .frame(height: max(3, CGFloat(day.skipped) / CGFloat(maxVal) * chartHeight))
                                         }
-                                        // Completed (bottom, green)
                                         if day.completed > 0 {
-                                            UnevenRoundedRectangle(topLeadingRadius: day.skipped > 0 ? 0 : 4, bottomLeadingRadius: 4, bottomTrailingRadius: 4, topTrailingRadius: day.skipped > 0 ? 0 : 4)
-                                                .fill(day.isToday ? Theme.Colors.primary : Theme.Colors.primary.opacity(isSelected ? 0.8 : 0.5))
+                                            Rectangle()
+                                                .fill(day.isToday ? Theme.Colors.primary : Theme.Colors.primary.opacity(isHovered ? 0.8 : 0.5))
                                                 .frame(height: max(4, CGFloat(day.completed) / CGFloat(maxVal) * chartHeight))
                                         }
                                     }
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
-                                    .frame(width: isSelected ? 28 : 22)
-                                    .frame(height: chartHeight, alignment: .bottom)
-
-                                    // Day label
-                                    Text(day.day)
-                                        .font(.system(size: 9, weight: day.isToday ? .bold : .regular))
-                                        .foregroundStyle(day.isToday ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
                                 }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
+                                .frame(width: isHovered ? 26 : 20)
+                                .frame(height: chartHeight, alignment: .bottom)
+                                .animation(.spring(response: 0.2, dampingFraction: 0.8), value: isHovered)
+
+                                // Day label
+                                Text(day.day)
+                                    .font(.system(size: 9, weight: day.isToday ? .bold : .regular))
+                                    .foregroundStyle(day.isToday ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
                             }
-                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                            .onHover { over in hoveredDayIndex = over ? day.id : nil }
+                            .popover(isPresented: Binding(
+                                get: { hoveredDayIndex == day.id && total > 0 },
+                                set: { if !$0 { hoveredDayIndex = nil } }
+                            ), arrowEdge: .bottom) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 4) {
+                                        RoundedRectangle(cornerRadius: 2).fill(Theme.Colors.primary).frame(width: 8, height: 8)
+                                        Text("\(day.completed) completed")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(Theme.Colors.textPrimary)
+                                    }
+                                    if day.skipped > 0 {
+                                        HStack(spacing: 4) {
+                                            RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.2)).frame(width: 8, height: 8)
+                                            Text("\(day.skipped) skipped")
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(Theme.Colors.textSecondary)
+                                        }
+                                    }
+                                    if day.focusMinutes > 0 {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "clock").font(.system(size: 8)).foregroundStyle(Theme.Colors.iconYellow)
+                                            Text("\(day.focusMinutes)m focus")
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(Theme.Colors.textSecondary)
+                                        }
+                                    }
+                                }
+                                .padding(10)
+                            }
                         }
                     }
                     .padding(.horizontal, 12)
                 }
                 .frame(height: chartHeight + 26)
-
-                // Selected day detail
-                if let idx = selectedDayIndex, idx < chartData.count {
-                    let day = chartData[idx]
-                    HStack(spacing: 12) {
-                        Label("\(day.completed) taken", systemImage: "cup.and.saucer.fill")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.Colors.primary)
-                        Label("\(day.skipped) skipped", systemImage: "xmark")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textTertiary)
-                        if day.focusMinutes > 0 {
-                            Label("\(day.focusMinutes)m focus", systemImage: "clock")
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(Theme.Colors.iconYellow)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
-                    .padding(.horizontal, 12)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
 
                 // Legend
                 HStack(spacing: 14) {
@@ -424,10 +432,13 @@ struct MenuBarView: View {
                         Text("Skipped").font(.system(size: 9)).foregroundStyle(Theme.Colors.textTertiary)
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
             }
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.03)))
             .padding(.horizontal, 10)
+
+            Spacer(minLength: 2)
 
             // Quit
             HStack {
