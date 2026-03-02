@@ -8,6 +8,7 @@
 import SwiftUI
 import Combine
 import CoreText
+import ServiceManagement
 
 @main
 struct LibrelookApp: App {
@@ -68,6 +69,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Register custom fonts
         registerCustomFonts()
+
+        // Wire up Launch at Login
+        syncLaunchAtLogin()
 
         // Setup keyboard shortcuts
         shortcutManager = KeyboardShortcutManager(timerManager: timerManager)
@@ -207,6 +211,41 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("Break window should now be visible: \(window.isVisible)")
     }
     
+    private func syncLaunchAtLogin() {
+        let shouldLaunch = UserDefaults.standard.bool(forKey: StorageKeys.launchAtLogin)
+        if #available(macOS 13.0, *) {
+            do {
+                if shouldLaunch {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                print("Launch at login error: \(error)")
+            }
+        }
+
+        // Observe changes
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.updateLaunchAtLogin()
+        }
+    }
+
+    private func updateLaunchAtLogin() {
+        let shouldLaunch = UserDefaults.standard.bool(forKey: StorageKeys.launchAtLogin)
+        if #available(macOS 13.0, *) {
+            do {
+                if shouldLaunch {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                print("Launch at login update error: \(error)")
+            }
+        }
+    }
+
     private func registerCustomFonts() {
         let fontNames = ["Satoshi-Regular", "Satoshi-Medium", "Satoshi-Bold", "Satoshi-Black"]
         for name in fontNames {
