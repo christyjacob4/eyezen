@@ -245,11 +245,36 @@ class TimerManager: ObservableObject {
     
     private func handleTimerComplete() {
         if state == .working {
+            playBreakStartSound()
             startBreak()
         } else if state == .onBreak {
+            playBreakEndSound()
             statisticsManager.recordBreakCompleted(duration: breakDuration)
-            snoozesRemaining = 3 // Reset snoozes after break
+            let limit = UserDefaults.standard.integer(forKey: StorageKeys.snoozeLimitPerCycle)
+            snoozesRemaining = limit > 0 ? limit : 3
             startWorkSession()
+        }
+    }
+
+    private func playBreakStartSound() {
+        guard UserDefaults.standard.bool(forKey: StorageKeys.breakStartSoundEnabled) else { return }
+        let soundName = UserDefaults.standard.string(forKey: StorageKeys.breakStartSound) ?? "Glass"
+        let volume = UserDefaults.standard.double(forKey: StorageKeys.soundVolume)
+        playSoundFile(soundName, volume: volume > 0 ? Float(volume) : 0.7)
+    }
+
+    private func playBreakEndSound() {
+        guard UserDefaults.standard.bool(forKey: StorageKeys.breakEndSoundEnabled) else { return }
+        let soundName = UserDefaults.standard.string(forKey: StorageKeys.breakEndSound) ?? "Hero"
+        let volume = UserDefaults.standard.double(forKey: StorageKeys.soundVolume)
+        playSoundFile(soundName, volume: volume > 0 ? Float(volume) : 0.7)
+    }
+
+    private func playSoundFile(_ name: String, volume: Float) {
+        let path = "/System/Library/Sounds/\(name).aiff"
+        if let sound = NSSound(contentsOfFile: path, byReference: true) {
+            sound.volume = volume
+            sound.play()
         }
     }
     
