@@ -166,6 +166,54 @@ class StatisticsManager: ObservableObject {
         return result
     }
 
+    struct DayChartData: Identifiable {
+        let id: Int // day index 0-6
+        let day: String
+        let completed: Int
+        let skipped: Int
+        let focusMinutes: Int
+        let isToday: Bool
+    }
+
+    func getWeekChartData(weeksAgo: Int) -> [DayChartData] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let todayWeekday = calendar.component(.weekday, from: today)
+        let startOfThisWeek = calendar.date(byAdding: .day, value: -(todayWeekday - calendar.firstWeekday), to: today)!
+        let startDate = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: startOfThisWeek)!
+
+        let dayFormatter = DateFormatter()
+        dayFormatter.dateFormat = "E"
+
+        var result: [DayChartData] = []
+        for i in 0..<7 {
+            let date = calendar.date(byAdding: .day, value: i, to: startDate)!
+            let stats = allTimeStats.first(where: { calendar.isDate($0.date, inSameDayAs: date) })
+            result.append(DayChartData(
+                id: i,
+                day: String(dayFormatter.string(from: date).prefix(1)),
+                completed: stats?.breaksCompleted ?? 0,
+                skipped: stats?.breaksSkipped ?? 0,
+                focusMinutes: Int((stats?.workTime ?? 0) / 60),
+                isToday: calendar.isDate(date, inSameDayAs: today)
+            ))
+        }
+        return result
+    }
+
+    func weekLabel(weeksAgo: Int) -> String {
+        if weeksAgo == 0 { return "This Week" }
+        if weeksAgo == 1 { return "Last Week" }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let todayWeekday = calendar.component(.weekday, from: today)
+        let startOfThisWeek = calendar.date(byAdding: .day, value: -(todayWeekday - calendar.firstWeekday), to: today)!
+        let startDate = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: startOfThisWeek)!
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
+        return "Week of \(formatter.string(from: startDate))"
+    }
+
     func exportToCSV() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"

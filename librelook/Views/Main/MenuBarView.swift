@@ -113,58 +113,58 @@ struct MenuBarView: View {
             }
             .padding(.bottom, 12)
 
-            // Actions: primary + pause + snooze
+            // Actions — morphing circle buttons
             HStack(spacing: 8) {
                 if timerManager.state == .working || timerManager.state == .paused {
-                    Button(action: { timerManager.startBreak() }) {
-                        Label("Start break", systemImage: "cup.and.saucer.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .focusable(false)
+                    let isPaused = timerManager.state == .paused
 
-                    Button(action: {
-                        if timerManager.state == .paused { timerManager.resumeTimer() }
-                        else { timerManager.pauseTimer() }
-                    }) {
-                        Image(systemName: timerManager.state == .paused ? "play.fill" : "pause.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(timerManager.state == .paused ? .orange : Theme.Colors.textPrimary)
-                            .frame(width: 32, height: 32)
-                            .background(
-                                (timerManager.state == .paused ? Color.orange.opacity(0.12) : Color.primary.opacity(0.08)),
-                                in: Circle()
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false)
+                    MorphButton(
+                        icon: "cup.and.saucer.fill",
+                        label: "Break",
+                        expanded: false,
+                        fgColor: Color(hex: 0x0B0D0F),
+                        bgColor: Theme.Colors.primary,
+                        action: { timerManager.startBreak() }
+                    )
 
-                    Button(action: { addTime("+5m") }) {
-                        Text("+5m")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .frame(width: 32, height: 32)
-                            .background(Color.primary.opacity(0.08), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .focusable(false)
-                    .help("Add 5 minutes")
+                    MorphButton(
+                        icon: isPaused ? "play.fill" : "pause.fill",
+                        label: "Resume",
+                        expanded: isPaused,
+                        fgColor: isPaused ? .orange : Theme.Colors.textPrimary,
+                        bgColor: isPaused ? .orange.opacity(0.15) : Color.primary.opacity(0.08),
+                        action: { isPaused ? timerManager.resumeTimer() : timerManager.pauseTimer() }
+                    )
+
+                    MorphButton(
+                        icon: "goforward.5",
+                        label: "+5m",
+                        expanded: false,
+                        fgColor: Theme.Colors.textSecondary,
+                        bgColor: Color.primary.opacity(0.08),
+                        action: { addTime("+5m") }
+                    )
                 } else if timerManager.state == .onBreak {
-                    Button(action: { timerManager.skipBreak() }) {
-                        Label("Skip break", systemImage: "forward.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .focusable(false)
+                    MorphButton(
+                        icon: "forward.fill",
+                        label: "Skip",
+                        expanded: true,
+                        fgColor: Color(hex: 0x0B0D0F),
+                        bgColor: Theme.Colors.primary,
+                        action: { timerManager.skipBreak() }
+                    )
                 } else {
-                    Button(action: { timerManager.startTimer() }) {
-                        Label("Start focusing", systemImage: "play.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .focusable(false)
+                    MorphButton(
+                        icon: "play.fill",
+                        label: "Start",
+                        expanded: true,
+                        fgColor: Color(hex: 0x0B0D0F),
+                        bgColor: Theme.Colors.primary,
+                        action: { timerManager.startTimer() }
+                    )
                 }
             }
+            .animation(.spring(response: 0.35, dampingFraction: 0.75), value: timerManager.state)
             .padding(.horizontal, 14)
             .padding(.bottom, 12)
 
@@ -205,139 +205,187 @@ struct MenuBarView: View {
     }
 
     // MARK: - Stats Tab Content
-    var statsTabContent: some View {
-        VStack(spacing: 10) {
-            // Date header
-            HStack(alignment: .firstTextBaseline) {
-                Text("Today")
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                Text(todayDateString)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.Colors.textTertiary)
-                Spacer()
-                // Streak badge
-                let streak = timerManager.statisticsManager.getCurrentStreak()
-                if streak > 0 {
-                    HStack(spacing: 3) {
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 10))
-                        Text("\(streak)d streak")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(.orange.opacity(0.12), in: Capsule())
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
+    @State private var weekOffset: Int = 0
 
-            // Daily goal ring + big number
-            HStack(spacing: 16) {
-                // Circular progress
+    var statsTabContent: some View {
+        VStack(spacing: 8) {
+            // Header: goal ring + summary
+            HStack(spacing: 14) {
                 ZStack {
-                    Circle()
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 5)
+                    Circle().stroke(Color.primary.opacity(0.08), lineWidth: 5)
                     Circle()
                         .trim(from: 0, to: min(Double(timerManager.breaksTakenToday) / Double(max(dailyBreakGoal, 1)), 1.0))
                         .stroke(Theme.Colors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    VStack(spacing: 1) {
+                    VStack(spacing: 0) {
                         Text("\(timerManager.breaksTakenToday)")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.Colors.textPrimary)
                         Text("of \(dailyBreakGoal)")
-                            .font(.system(size: 9))
+                            .font(.system(size: 8))
                             .foregroundStyle(Theme.Colors.textTertiary)
                     }
                 }
-                .frame(width: 64, height: 64)
+                .frame(width: 52, height: 52)
 
-                // Summary stats column
-                VStack(alignment: .leading, spacing: 6) {
-                    statLine(icon: "clock.fill", color: Theme.Colors.primary, label: "Focus time", value: formatDuration(timerManager.totalFocusTimeToday))
-                    statLine(icon: "cup.and.saucer.fill", color: Theme.Colors.iconPink, label: "Breaks taken", value: "\(timerManager.breaksTakenToday)")
-                    statLine(icon: "arrow.uturn.backward", color: .orange, label: "Skipped", value: "\(timerManager.statisticsManager.todayStats.breaksSkipped)")
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text("Today")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                        let streak = timerManager.statisticsManager.getCurrentStreak()
+                        if streak > 0 {
+                            HStack(spacing: 2) {
+                                Image(systemName: "flame.fill").font(.system(size: 8))
+                                Text("\(streak)d").font(.system(size: 9, weight: .semibold))
+                            }
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.orange.opacity(0.12), in: Capsule())
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        Label(formatDuration(timerManager.totalFocusTimeToday), systemImage: "clock.fill")
+                            .font(.system(size: 10)).foregroundStyle(Theme.Colors.primary)
+                        Label("\(timerManager.breaksTakenToday) breaks", systemImage: "cup.and.saucer.fill")
+                            .font(.system(size: 10)).foregroundStyle(Theme.Colors.iconPink)
+                    }
+                    Label("\(timerManager.statisticsManager.todayStats.breaksSkipped) skipped", systemImage: "arrow.uturn.backward")
+                        .font(.system(size: 10)).foregroundStyle(Theme.Colors.textTertiary)
                 }
+                Spacer()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 4)
+            .padding(.top, 10)
 
             // Divider
             Rectangle().fill(Color.primary.opacity(0.06)).frame(height: 1).padding(.horizontal, 16)
 
-            // Weekly chart
-            VStack(alignment: .leading, spacing: 6) {
-                Text("This Week")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-
-                let weekData = timerManager.statisticsManager.getLast7DaysBreakCounts()
-                let maxCount = max(weekData.map(\.count).max() ?? 1, 1)
-                HStack(alignment: .bottom, spacing: 0) {
-                    ForEach(Array(weekData.enumerated()), id: \.offset) { idx, item in
-                        let isToday = idx == weekData.count - 1
-                        VStack(spacing: 3) {
-                            Text("\(item.count)")
-                                .font(.system(size: 8, weight: .medium))
-                                .foregroundStyle(item.count > 0 ? Theme.Colors.textSecondary : .clear)
-
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(isToday ? Theme.Colors.primary : (item.count > 0 ? Theme.Colors.primary.opacity(0.5) : Color.primary.opacity(0.06)))
-                                .frame(height: item.count > 0 ? max(8, CGFloat(item.count) / CGFloat(maxCount) * 36) : 4)
-
-                            Text(item.day)
-                                .font(.system(size: 9, weight: isToday ? .bold : .regular))
-                                .foregroundStyle(isToday ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+            // Chart section
+            VStack(spacing: 6) {
+                // Week nav
+                HStack {
+                    Text(timerManager.statisticsManager.weekLabel(weeksAgo: weekOffset))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Button { weekOffset += 1 } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 9, weight: .semibold))
+                                .frame(width: 22, height: 22)
+                                .background(Color.primary.opacity(0.06), in: Circle())
                         }
-                        .frame(maxWidth: .infinity)
+                        .buttonStyle(.plain)
+
+                        if weekOffset > 0 {
+                            Button { weekOffset = 0 } label: {
+                                Text("Now")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.primary.opacity(0.06), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Button { if weekOffset > 0 { weekOffset -= 1 } } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .frame(width: 22, height: 22)
+                                .background(Color.primary.opacity(0.06), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .opacity(weekOffset > 0 ? 1 : 0.3)
+                    }
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                }
+
+                // Chart
+                let chartData = timerManager.statisticsManager.getWeekChartData(weeksAgo: weekOffset)
+                let maxVal = max(chartData.map { $0.completed + $0.skipped }.max() ?? 1, 1)
+                let avgCompleted = Double(chartData.map(\.completed).reduce(0, +)) / 7.0
+                let chartHeight: CGFloat = 72
+
+                ZStack(alignment: .leading) {
+                    // Average dashed line
+                    if avgCompleted > 0 {
+                        let avgY = chartHeight - (CGFloat(avgCompleted) / CGFloat(maxVal) * chartHeight)
+                        HStack(spacing: 0) {
+                            Path { path in
+                                path.move(to: CGPoint(x: 0, y: avgY))
+                                path.addLine(to: CGPoint(x: 280, y: avgY))
+                            }
+                            .stroke(Theme.Colors.primary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        }
+
+                        Text("avg")
+                            .font(.system(size: 7, weight: .medium))
+                            .foregroundStyle(Theme.Colors.primary.opacity(0.6))
+                            .position(x: 270, y: avgY - 8)
+                    }
+
+                    // Bars
+                    HStack(alignment: .bottom, spacing: 4) {
+                        ForEach(chartData) { day in
+                            VStack(spacing: 3) {
+                                // Grouped bars
+                                HStack(alignment: .bottom, spacing: 2) {
+                                    // Completed (green)
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(day.isToday ? Theme.Colors.primary : Theme.Colors.primary.opacity(0.55))
+                                        .frame(width: 12, height: day.completed > 0 ? max(4, CGFloat(day.completed) / CGFloat(maxVal) * chartHeight) : 2)
+                                    // Skipped (gray)
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(day.skipped > 0 ? Color.primary.opacity(0.2) : Color.primary.opacity(0.05))
+                                        .frame(width: 12, height: day.skipped > 0 ? max(4, CGFloat(day.skipped) / CGFloat(maxVal) * chartHeight) : 2)
+                                }
+                                .frame(height: chartHeight, alignment: .bottom)
+
+                                Text(day.day)
+                                    .font(.system(size: 9, weight: day.isToday ? .bold : .regular))
+                                    .foregroundStyle(day.isToday ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
                     }
                 }
-                .frame(height: 64)
+                .frame(height: chartHeight + 16)
+
+                // Legend
+                HStack(spacing: 14) {
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 2).fill(Theme.Colors.primary).frame(width: 8, height: 8)
+                        Text("Completed").font(.system(size: 9)).foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                    HStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.2)).frame(width: 8, height: 8)
+                        Text("Skipped").font(.system(size: 9)).foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                }
             }
             .padding(.horizontal, 16)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
-            // Quit button
+            // Quit
             HStack {
                 Spacer()
                 Button(action: { NSApplication.shared.terminate(nil) }) {
                     HStack(spacing: 4) {
-                        Image(systemName: "power")
-                            .font(.system(size: 10))
-                        Text("Quit")
-                            .font(.system(size: 10, weight: .medium))
+                        Image(systemName: "power").font(.system(size: 10))
+                        Text("Quit").font(.system(size: 10, weight: .medium))
                     }
                     .foregroundStyle(Color.red.opacity(0.6))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
                     .contentShape(RoundedRectangle(cornerRadius: 6))
                 }
                 .buttonStyle(HoverButtonStyle())
                 .focusable(false)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-        }
-    }
-
-    // MARK: - Stat Line (for Stats tab)
-    private func statLine(icon: String, color: Color, label: String, value: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 10))
-                .foregroundStyle(color)
-                .frame(width: 14)
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.Colors.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.Colors.textPrimary)
+            .padding(.bottom, 6)
         }
     }
     
@@ -543,6 +591,49 @@ struct VisualEffectBlur: NSViewRepresentable {
         visualEffectView.material = material
         visualEffectView.blendingMode = blendingMode
         visualEffectView.isEmphasized = isEmphasized
+    }
+}
+
+// MARK: - Morphing Circle/Pill Button
+
+private struct MorphButton: View {
+    let icon: String
+    let label: String
+    let expanded: Bool
+    let fgColor: Color
+    let bgColor: Color
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    private let size: CGFloat = 34
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: expanded ? 5 : 0) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                if expanded {
+                    Text(label)
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(fgColor)
+            .frame(height: size)
+            .frame(minWidth: size)
+            .padding(.horizontal, expanded ? 14 : 0)
+            .background(bgColor, in: Capsule())
+            .scaleEffect(isHovered ? 1.1 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { hovering in
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
+                isHovered = hovering
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: expanded)
     }
 }
 
