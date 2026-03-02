@@ -272,17 +272,8 @@ struct MenuBarView: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.Colors.primary)
                     }
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(Color.primary.opacity(0.08))
-                                .frame(height: 6)
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(Theme.Colors.primary)
-                                .frame(width: min(geo.size.width * CGFloat(timerManager.breaksTakenToday) / CGFloat(max(dailyBreakGoal, 1)), geo.size.width), height: 6)
-                        }
-                    }
-                    .frame(height: 6)
+                    ProgressView(value: Double(timerManager.breaksTakenToday), total: Double(max(dailyBreakGoal, 1)))
+                        .tint(Theme.Colors.primary)
                 }
                 .padding(.horizontal, 20)
             }
@@ -314,19 +305,21 @@ struct MenuBarView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.Colors.textSecondary)
 
+                let weekData = timerManager.statisticsManager.getLast7DaysBreakCounts()
+                let maxCount = max(weekData.map(\.count).max() ?? 1, 1)
                 HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(timerManager.statisticsManager.getLast7DaysBreakCounts(), id: \.day) { item in
+                    ForEach(Array(weekData.enumerated()), id: \.offset) { _, item in
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(item.count > 0 ? Theme.Colors.primary : Color.primary.opacity(0.08))
-                                .frame(width: 28, height: max(4, CGFloat(item.count) * 8))
-                                .frame(maxHeight: 48, alignment: .bottom)
+                                .frame(width: 28, height: item.count > 0 ? max(6, CGFloat(item.count) / CGFloat(maxCount) * 40) : 4)
                             Text(item.day)
                                 .font(.system(size: 9))
                                 .foregroundStyle(Theme.Colors.textTertiary)
                         }
                     }
                 }
+                .frame(height: 56)
                 .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 16)
