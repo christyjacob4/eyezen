@@ -70,28 +70,28 @@ struct MenuBarView: View {
             )
             
             Spacer()
-            
-            // Settings (direct click)
-            Button(action: { bringSettingsToFront() }) {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .frame(width: 28, height: 28)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(HoverButtonStyle())
-            .focusable(false)
 
-            // Quit
-            Button(action: { NSApplication.shared.terminate(nil) }) {
-                Image(systemName: "power")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.red.opacity(0.5))
-                    .frame(width: 28, height: 28)
-                    .contentShape(Circle())
+            HStack(spacing: 2) {
+                Button(action: { bringSettingsToFront() }) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(HoverButtonStyle())
+                .focusable(false)
+
+                Button(action: { NSApplication.shared.terminate(nil) }) {
+                    Image(systemName: "power")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color.red.opacity(0.75))
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(HoverButtonStyle())
+                .focusable(false)
             }
-            .buttonStyle(HoverButtonStyle())
-            .focusable(false)
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
@@ -212,6 +212,7 @@ struct MenuBarView: View {
     // MARK: - Stats Tab Content
     @State private var weekOffset: Int = 0
     @State private var hoveredDayIndex: Int? = nil
+    @State private var hoverPosition: CGPoint = .zero
 
     var statsTabContent: some View {
         VStack(spacing: 0) {
@@ -387,51 +388,61 @@ struct MenuBarView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
-                            .onHover { over in
-                                withAnimation(.easeInOut(duration: 0.15)) {
-                                    hoveredDayIndex = over ? day.id : nil
+                            .onContinuousHover { phase in
+                                switch phase {
+                                case .active(let loc):
+                                    hoveredDayIndex = day.id
+                                    hoverPosition = loc
+                                case .ended:
+                                    if hoveredDayIndex == day.id { hoveredDayIndex = nil }
                                 }
                             }
                         }
                     }
                     .padding(.horizontal, 12)
-
-                    // Floating tooltip over hovered bar
+                }
+                .frame(height: chartHeight + 26)
+                .overlay(alignment: .topLeading) {
+                    // Floating tooltip near mouse
                     if let idx = hoveredDayIndex, idx < chartData.count {
                         let day = chartData[idx]
                         let total = day.completed + day.skipped
                         if total > 0 {
-                            // Position tooltip above the hovered bar column
-                            let barSpacing: CGFloat = 280 / 7 // approximate column width
-                            let xPos = 12 + barSpacing * CGFloat(idx) + barSpacing / 2
+                            let colWidth: CGFloat = 260 / 7
+                            let barCenterX = 12 + colWidth * CGFloat(idx) + colWidth / 2
+                            // Show to the right of the bar; flip to left if near right edge
+                            let tooltipOnRight = barCenterX < 180
+                            let xPos = tooltipOnRight ? barCenterX + 22 : barCenterX - 22
 
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 4) {
                                     RoundedRectangle(cornerRadius: 2).fill(Theme.Colors.primary).frame(width: 6, height: 6)
-                                    Text("\(day.completed)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.Colors.textPrimary)
+                                    Text("\(day.completed) taken").font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.Colors.textPrimary)
                                 }
                                 if day.skipped > 0 {
                                     HStack(spacing: 4) {
-                                        RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.2)).frame(width: 6, height: 6)
-                                        Text("\(day.skipped)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.Colors.textSecondary)
+                                        RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.25)).frame(width: 6, height: 6)
+                                        Text("\(day.skipped) skipped").font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.Colors.textSecondary)
                                     }
                                 }
                                 if day.focusMinutes > 0 {
-                                    Text("\(day.focusMinutes)m")
-                                        .font(.system(size: 9))
-                                        .foregroundStyle(Theme.Colors.textTertiary)
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "clock").font(.system(size: 7)).foregroundStyle(Theme.Colors.iconYellow)
+                                        Text("\(day.focusMinutes)m focus").font(.system(size: 10)).foregroundStyle(Theme.Colors.textTertiary)
+                                    }
                                 }
                             }
-                            .padding(6)
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6))
-                            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-                            .position(x: xPos, y: 6)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
+                            .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
+                            .fixedSize()
+                            .position(x: xPos, y: max(hoverPosition.y, 20))
                             .allowsHitTesting(false)
-                            .transition(.opacity)
+                            .animation(.easeOut(duration: 0.1), value: hoverPosition.y)
                         }
                     }
                 }
-                .frame(height: chartHeight + 26)
 
                 // Legend
                 HStack(spacing: 14) {
