@@ -100,6 +100,13 @@ struct GeneralSettingsView: View {
     @AppStorage(StorageKeys.autoPauseMediaDuringBreak) private var autoPauseMediaDuringBreak = true
     @AppStorage(StorageKeys.autoStartTimer) private var autoStartTimer = true
     @AppStorage(StorageKeys.weekendModeEnabled) private var weekendModeEnabled = false
+    @AppStorage(StorageKeys.strictModeEnabled) private var strictMode = false
+    @AppStorage(StorageKeys.dailyBreakGoal) private var dailyBreakGoal: Int = 8
+    @AppStorage(StorageKeys.longBreakEnabled) private var longBreakEnabled = false
+    @AppStorage(StorageKeys.longBreakInterval) private var longBreakInterval: Int = 4
+    @AppStorage(StorageKeys.longBreakDurationSeconds) private var longBreakDuration: Double = 300
+    @AppStorage(StorageKeys.snoozeLimitPerCycle) private var snoozeLimit: Int = 3
+    @AppStorage(StorageKeys.snoozeDurationSeconds) private var snoozeDuration: Int = 60
     @State private var showingResetAlert = false
 
     var body: some View {
@@ -156,8 +163,83 @@ struct GeneralSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Toggle(isOn: $strictMode) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Strict mode")
+                        Text("Hide the skip button during breaks so you can't skip them")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             } header: {
                 Text("Break Behavior")
+            }
+
+            Section {
+                HStack {
+                    Text("Daily break goal")
+                    Spacer()
+                    Text("\(dailyBreakGoal) breaks")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(
+                    get: { Double(dailyBreakGoal) },
+                    set: { dailyBreakGoal = Int($0) }
+                ), in: 2...20, step: 1)
+            } header: {
+                Text("Goals")
+            } footer: {
+                Text("Set a target number of breaks per day to stay healthy.")
+            }
+
+            Section {
+                Toggle(isOn: $longBreakEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Long break")
+                        Text("Take a longer break after every \(longBreakInterval) short breaks")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if longBreakEnabled {
+                    Picker("Every", selection: $longBreakInterval) {
+                        Text("3 breaks").tag(3)
+                        Text("4 breaks").tag(4)
+                        Text("5 breaks").tag(5)
+                        Text("6 breaks").tag(6)
+                    }
+                    HStack {
+                        Text("Long break duration")
+                        Spacer()
+                        Text("\(Int(longBreakDuration / 60)) minutes")
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $longBreakDuration, in: 60...600, step: 60)
+                }
+            } header: {
+                Text("Long Breaks")
+            }
+
+            Section {
+                HStack {
+                    Text("Snoozes per break cycle")
+                    Spacer()
+                    Text("\(snoozeLimit)")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(
+                    get: { Double(snoozeLimit) },
+                    set: { snoozeLimit = Int($0) }
+                ), in: 1...5, step: 1)
+
+                Picker("Snooze duration", selection: $snoozeDuration) {
+                    Text("30 seconds").tag(30)
+                    Text("1 minute").tag(60)
+                    Text("2 minutes").tag(120)
+                    Text("5 minutes").tag(300)
+                }
+            } header: {
+                Text("Snooze")
             }
 
             Section {
