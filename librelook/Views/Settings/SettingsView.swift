@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var timerManager: TimerManager
-    @State private var selectedTab: SettingsTab? = .smartPause
+    @State private var selectedTab: SettingsTab? = .general
+    @State private var searchText = ""
 
     enum SettingsTab: String, CaseIterable, Identifiable {
         case general = "General"
@@ -30,35 +31,40 @@ struct SettingsView: View {
             case .smartPause: return Color(hex: 0xBF5AF2)
             case .appearance: return Color(hex: 0x0A84FF)
             case .notifications: return Color(hex: 0xFF9F0A)
-            case .about: return Color(hex: 0x5E5CE6)
+            case .about: return Theme.Colors.primary
             }
+        }
+    }
+
+    private var filteredTabs: [SettingsTab] {
+        if searchText.isEmpty {
+            return SettingsTab.allCases
+        }
+        return SettingsTab.allCases.filter {
+            $0.rawValue.localizedCaseInsensitiveContains(searchText)
         }
     }
 
     var body: some View {
         NavigationSplitView {
             List(selection: $selectedTab) {
-                NavigationLink(value: SettingsTab.general) {
-                    SettingsLabel(tab: .general)
-                }
-                NavigationLink(value: SettingsTab.smartPause) {
-                    SettingsLabel(tab: .smartPause)
-                }
-                NavigationLink(value: SettingsTab.appearance) {
-                    SettingsLabel(tab: .appearance)
-                }
-                NavigationLink(value: SettingsTab.notifications) {
-                    SettingsLabel(tab: .notifications)
-                }
-                NavigationLink(value: SettingsTab.about) {
-                    SettingsLabel(tab: .about)
+                ForEach(filteredTabs) { tab in
+                    NavigationLink(value: tab) {
+                        Label {
+                            Text(tab.rawValue)
+                        } icon: {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white)
+                                .frame(width: 22, height: 22)
+                                .background(tab.color.gradient, in: RoundedRectangle(cornerRadius: 5))
+                        }
+                    }
                 }
             }
-            .navigationTitle("Settings")
-            .frame(minWidth: 220)
             .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-            .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
+            .searchable(text: $searchText, placement: .sidebar, prompt: "Search")
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
         } detail: {
             switch selectedTab {
             case .general:
@@ -73,32 +79,16 @@ struct SettingsView: View {
                 AboutSettingsView()
             case .none:
                 Text("Select a setting")
+                    .foregroundStyle(.secondary)
             }
         }
+        .navigationSplitViewStyle(.balanced)
+        .toolbar(removing: .sidebarToggle)
         .frame(width: 900, height: 600)
-        .preferredColorScheme(.dark)
     }
 }
 
-struct SettingsLabel: View {
-    let tab: SettingsView.SettingsTab
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: tab.icon)
-                .font(.system(size: 13))
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(tab.color)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-
-            Text(tab.rawValue)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.Colors.textPrimary)
-        }
-        .padding(.vertical, 4)
-    }
-}
+// MARK: - General Settings
 
 struct GeneralSettingsView: View {
     @ObservedObject var timerManager: TimerManager
@@ -109,141 +99,48 @@ struct GeneralSettingsView: View {
     @AppStorage(StorageKeys.autoPauseMediaDuringBreak) private var autoPauseMediaDuringBreak = true
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // General Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("General")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(spacing: 0) {
-                        // Launch at Login Row
-                        HStack {
-                            Text("Launch at Login")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Toggle("", isOn: $launchAtLogin)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                                                                .tint(Theme.Colors.primary)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-
-                        Divider()
-                            .background(Color.white.opacity(0.1))
-
-                        // Show Time Row
-                        HStack {
-                            Text("Show time remaining in menu bar")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Toggle("", isOn: $showTimeInMenuBar)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                                                                .tint(Theme.Colors.primary)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // Timer Settings Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Timer Settings")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(spacing: 0) {
-                        // Work Interval Row
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("Work Interval")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Theme.Colors.textPrimary)
-                                Spacer()
-                                Text("\(Int(workDurationMinutes)) minutes")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.Colors.textSecondary)
-                            }
-                            Slider(value: $workDurationMinutes, in: 1...60, step: 1)
-                                .tint(Color(hex: 0x5E5CE6))
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-
-                        Divider()
-                            .background(Color.white.opacity(0.1))
-
-                        // Break Duration Row
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("Break Duration")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Theme.Colors.textPrimary)
-                                Spacer()
-                                Text("\(Int(breakDurationSeconds)) seconds")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.Colors.textSecondary)
-                            }
-                            Slider(value: $breakDurationSeconds, in: 10...300, step: 10)
-                                                                .tint(Theme.Colors.primary)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // Break Behavior Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Break Behavior")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(spacing: 0) {
-                        // Auto-pause Media Row
-                        HStack(alignment: .top, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Auto-pause media during breaks")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Theme.Colors.textPrimary)
-                                Text("Automatically pause music and videos when a break starts, so you can fully rest your eyes")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(Theme.Colors.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer()
-                            Toggle("", isOn: $autoPauseMediaDuringBreak)
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                                                                .tint(Theme.Colors.primary)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
+        Form {
+            Section {
+                Toggle("Launch at Login", isOn: $launchAtLogin)
+                Toggle("Show time remaining in menu bar", isOn: $showTimeInMenuBar)
             }
-            .padding(24)
+
+            Section {
+                HStack {
+                    Text("Work Interval")
+                    Spacer()
+                    Text("\(Int(workDurationMinutes)) minutes")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $workDurationMinutes, in: 1...60, step: 1)
+
+                HStack {
+                    Text("Break Duration")
+                    Spacer()
+                    Text("\(Int(breakDurationSeconds)) seconds")
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $breakDurationSeconds, in: 10...300, step: 10)
+            } header: {
+                Text("Timer Settings")
+            } footer: {
+                Text("The 20-20-20 rule recommends a 20-second break every 20 minutes, looking at something 20 feet away.")
+            }
+
+            Section {
+                Toggle(isOn: $autoPauseMediaDuringBreak) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Auto-pause media during breaks")
+                        Text("Automatically pause music and videos when a break starts")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Break Behavior")
+            }
         }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
+        .formStyle(.grouped)
         .navigationTitle("General")
         .onChange(of: workDurationMinutes) { oldValue, newValue in
             timerManager.updateSettings(workMinutes: newValue, breakSeconds: breakDurationSeconds)
@@ -254,6 +151,8 @@ struct GeneralSettingsView: View {
     }
 }
 
+// MARK: - Notifications Settings
+
 struct NotificationsSettingsView: View {
     @AppStorage(StorageKeys.preBreakWarningSeconds) private var preBreakWarningSeconds: Int = 60
     @AppStorage(StorageKeys.notificationStyle) private var notificationStyle: String = "banner"
@@ -262,130 +161,51 @@ struct NotificationsSettingsView: View {
     @State private var systemSounds: [String] = []
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // Notification Style Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Notification Style")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
+        Form {
+            Section {
+                Picker("Notification Type", selection: $notificationStyle) {
+                    Text("Banner").tag("banner")
+                    Text("Alert").tag("alert")
+                    Text("None").tag("none")
+                }
+            } header: {
+                Text("Notification Style")
+            } footer: {
+                Text("Banners appear briefly and then disappear. Alerts stay on screen until dismissed.")
+            }
 
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text("macOS Notification Type")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $notificationStyle) {
-                                Text("Banner").tag("banner")
-                                Text("Alert").tag("alert")
-                                Text("None").tag("none")
-                            }
-                            .labelsHidden()
-                            .frame(width: 130)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
+            Section("Sound") {
+                Picker("Sound", selection: $notificationSound) {
+                    ForEach(systemSounds, id: \.self) { sound in
+                        Text(sound).tag(sound)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-
-                    Text("Banners appear briefly and then disappear. Alerts stay on screen until dismissed.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
+                .onChange(of: notificationSound) { _, newValue in
+                    playSound(newValue)
                 }
 
-                // Notification Sound Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Notification Sound")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text("Sound")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $notificationSound) {
-                                ForEach(systemSounds, id: \.self) { sound in
-                                    Text(sound).tag(sound)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 130)
-                            .onChange(of: notificationSound) { _, newValue in
-                                playSound(newValue)
-                            }
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-
-                        Divider()
-                            .background(Color.white.opacity(0.1))
-
-                        HStack {
-                            Spacer()
-                            Button("Preview Sound") {
-                                playSound(notificationSound)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // Pre-Break Warning Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Pre-Break Warning")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text("Notify me before break")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $preBreakWarningSeconds) {
-                                Text("Off").tag(0)
-                                Text("30 seconds").tag(30)
-                                Text("1 minute").tag(60)
-                                Text("2 minutes").tag(120)
-                                Text("5 minutes").tag(300)
-                            }
-                            .labelsHidden()
-                            .frame(width: 130)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-
-                    if preBreakWarningSeconds > 0 {
-                        Text("You'll receive a notification \(formatSeconds(preBreakWarningSeconds)) before each break starts.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                    }
+                Button("Preview Sound") {
+                    playSound(notificationSound)
                 }
             }
-            .padding(24)
+
+            Section {
+                Picker("Notify me before break", selection: $preBreakWarningSeconds) {
+                    Text("Off").tag(0)
+                    Text("30 seconds").tag(30)
+                    Text("1 minute").tag(60)
+                    Text("2 minutes").tag(120)
+                    Text("5 minutes").tag(300)
+                }
+            } header: {
+                Text("Pre-Break Warning")
+            } footer: {
+                if preBreakWarningSeconds > 0 {
+                    Text("You'll receive a notification \(formatSeconds(preBreakWarningSeconds)) before each break starts.")
+                }
+            }
         }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
+        .formStyle(.grouped)
         .navigationTitle("Notifications")
         .onAppear {
             loadSystemSounds()
@@ -426,76 +246,7 @@ struct NotificationsSettingsView: View {
     }
 }
 
-struct AboutSettingsView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // App Icon and Title
-                VStack(spacing: 12) {
-                    Image(systemName: "eyes")
-                        .font(.system(size: 64))
-                        .foregroundStyle(Theme.Colors.primary)
-                        .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 12)
-
-                    Text("Librelook")
-                        .font(Theme.Fonts.header(size: 28))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    Text("Version 1.0.0")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
-
-                // About Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("About")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    Text("Librelook helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .background(Theme.Colors.cardColor)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                )
-
-                // Credits Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Credits")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Developed by Christy Jacob")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Theme.Colors.textPrimary)
-
-                        Link("GitHub Repository", destination: URL(string: "https://github.com/christyjacob4/lookaway")!)
-                            .font(.system(size: 13))
-                    }
-                }
-                .padding(16)
-                .background(Theme.Colors.cardColor)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                )
-            }
-            .padding(24)
-        }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
-        .navigationTitle("About")
-    }
-}
+// MARK: - Smart Pause Settings
 
 struct SmartPauseSettingsView: View {
     @AppStorage(StorageKeys.smartPauseMeetings) private var smartPauseMeetings = true
@@ -509,148 +260,80 @@ struct SmartPauseSettingsView: View {
     @AppStorage(StorageKeys.smartPauseAway) private var smartPauseAway = "Automatic"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // Auto Pause During Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Automatically pause Librelook during")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.Colors.textSecondary)
+        Form {
+            Section {
+                SmartPauseToggle(
+                    icon: "headphones",
+                    color: .purple,
+                    title: "Meetings or Calls",
+                    description: "Pauses breaks during calls and online meetings",
+                    isOn: $smartPauseMeetings
+                )
+                SmartPauseToggle(
+                    icon: "video.fill",
+                    color: .red,
+                    title: "Video playback",
+                    description: "Pauses breaks while any video is playing",
+                    isOn: $smartPauseVideo
+                )
+                SmartPauseToggle(
+                    icon: "calendar",
+                    color: .orange,
+                    title: "Calendar Events",
+                    description: "Pauses breaks when a calendar event is ongoing",
+                    isOn: $smartPauseCalendar
+                )
+                SmartPauseToggle(
+                    icon: "moon.fill",
+                    color: .indigo,
+                    title: "Deep focus apps",
+                    description: "Pauses breaks when your chosen apps are active",
+                    isOn: $smartPauseFocus
+                )
+                SmartPauseToggle(
+                    icon: "gamecontroller.fill",
+                    color: .green,
+                    title: "Gaming",
+                    description: "Pauses breaks while you play fullscreen games",
+                    isOn: $smartPauseGaming
+                )
+                SmartPauseToggle(
+                    icon: "rectangle.on.rectangle.fill",
+                    color: .blue,
+                    title: "Screen recording or sharing",
+                    description: "Pauses breaks when you're sharing or recording your screen",
+                    isOn: $smartPauseScreenShare
+                )
+            } header: {
+                Text("Automatically pause Librelook during")
+            }
 
-                    VStack(spacing: 0) {
-                        SmartPauseRow(
-                            icon: "headphones",
-                            color: .purple,
-                            title: "Meetings or Calls",
-                            description: "Pauses breaks during calls and online meetings",
-                            isOn: $smartPauseMeetings
-                        )
-                        Divider().padding(.leading, 56).background(Color.white.opacity(0.1))
-
-                        SmartPauseRow(
-                            icon: "video.fill",
-                            color: .red,
-                            title: "Video playback",
-                            description: "Pauses breaks while any video is playing",
-                            isOn: $smartPauseVideo
-                        )
-                        Divider().padding(.leading, 56).background(Color.white.opacity(0.1))
-
-                        SmartPauseRow(
-                            icon: "calendar",
-                            color: .orange,
-                            title: "Calendar Events",
-                            description: "Pauses breaks when a calendar event is ongoing",
-                            isOn: $smartPauseCalendar
-                        )
-                        Divider().padding(.leading, 56).background(Color.white.opacity(0.1))
-
-                        SmartPauseRow(
-                            icon: "moon.fill",
-                            color: .indigo,
-                            title: "Deep focus apps",
-                            description: "Pauses breaks when your chosen apps are active",
-                            isOn: $smartPauseFocus
-                        )
-                        Divider().padding(.leading, 56).background(Color.white.opacity(0.1))
-
-                        SmartPauseRow(
-                            icon: "gamecontroller.fill",
-                            color: .green,
-                            title: "Gaming",
-                            description: "Pauses breaks while you play fullscreen games",
-                            isOn: $smartPauseGaming
-                        )
-                        Divider().padding(.leading, 56).background(Color.white.opacity(0.1))
-
-                        SmartPauseRow(
-                            icon: "rectangle.on.rectangle.fill",
-                            color: .blue,
-                            title: "Screen recording or sharing",
-                            description: "Pauses breaks when you're sharing or recording your screen",
-                            isOn: $smartPauseScreenShare
-                        )
-                    }
-                    .background(Theme.Colors.cardColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // Cooldown Section
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        HStack(spacing: 6) {
-                            Text("Cooldown after smart pause ends")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Image(systemName: "questionmark.circle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Theme.Colors.textSecondary)
-                        }
-                        Spacer()
-                        Picker("", selection: $smartPauseCooldown) {
-                            Text("1 minute").tag(1)
-                            Text("2 minutes").tag(2)
-                            Text("5 minutes").tag(5)
-                        }
-                        .labelsHidden()
-                        .frame(width: 130)
-                    }
-                    .padding(16)
-                    .background(Theme.Colors.cardColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // When Away Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("When you're away")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Pause or resume Librelook when I step away")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $smartPauseAway) {
-                                Text("Automatic").tag("Automatic")
-                                Text("Always Pause").tag("Always Pause")
-                                Text("Never").tag("Never")
-                            }
-                            .labelsHidden()
-                            .frame(width: 130)
-                        }
-
-                        Text("When set to automatic, Librelook intelligently pauses or resumes timers when you step away based on your activity and settings.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(16)
-                    .background(Theme.Colors.cardColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
+            Section("Cooldown") {
+                Picker("Cooldown after smart pause ends", selection: $smartPauseCooldown) {
+                    Text("1 minute").tag(1)
+                    Text("2 minutes").tag(2)
+                    Text("5 minutes").tag(5)
                 }
             }
-            .padding(24)
+
+            Section {
+                Picker("When I step away", selection: $smartPauseAway) {
+                    Text("Automatic").tag("Automatic")
+                    Text("Always Pause").tag("Always Pause")
+                    Text("Never").tag("Never")
+                }
+            } header: {
+                Text("When you're away")
+            } footer: {
+                Text("When set to automatic, Librelook intelligently pauses or resumes timers when you step away based on your activity and settings.")
+            }
         }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
+        .formStyle(.grouped)
         .navigationTitle("Smart Pause")
     }
 }
 
-struct SmartPauseRow: View {
+struct SmartPauseToggle: View {
     let icon: String
     let color: Color
     let title: String
@@ -658,151 +341,462 @@ struct SmartPauseRow: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            Image(systemName: icon)
-                .font(.system(size: 18))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(color)
-                .clipShape(Circle())
+        Toggle(isOn: $isOn) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(color.gradient, in: RoundedRectangle(cornerRadius: 7))
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                Text(description)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-
-            Spacer()
-
-            Button("Options...") {
-                // Placeholder action
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .font(.system(size: 13))
-
-            Toggle("", isOn: $isOn)
-                .toggleStyle(.switch)
-                .labelsHidden()
-                                                .tint(Theme.Colors.primary)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 }
+
+// MARK: - Appearance Settings
+
+private struct GradientPreset: Identifiable {
+    let id: String
+    let colors: [Color]
+    let name: String
+}
+
+private let gradientPresets: [GradientPreset] = [
+    .init(id: "aurora", colors: [Color(hex: 0x3DFF88), Color(hex: 0x10B981)], name: "Aurora"),
+    .init(id: "ocean", colors: [.blue, .cyan], name: "Ocean"),
+    .init(id: "sunset", colors: [.orange, .pink], name: "Sunset"),
+    .init(id: "twilight", colors: [.purple, .indigo], name: "Twilight"),
+    .init(id: "rose", colors: [.pink, .red], name: "Rose"),
+    .init(id: "midnight", colors: [Color(hex: 0x191970), Color(hex: 0x000033)], name: "Midnight"),
+    .init(id: "ember", colors: [.red, .orange], name: "Ember"),
+    .init(id: "forest", colors: [Color(hex: 0x228B22), Color(hex: 0x10B981)], name: "Forest"),
+]
+
+private struct SolidColorPreset: Identifiable {
+    let id: String
+    let color: Color
+    let name: String
+}
+
+private let solidColorPresets: [SolidColorPreset] = [
+    .init(id: "blue", color: .blue, name: "Blue"),
+    .init(id: "cyan", color: .cyan, name: "Cyan"),
+    .init(id: "teal", color: .teal, name: "Teal"),
+    .init(id: "green", color: .green, name: "Green"),
+    .init(id: "mint", color: .mint, name: "Mint"),
+    .init(id: "yellow", color: .yellow, name: "Yellow"),
+    .init(id: "orange", color: .orange, name: "Orange"),
+    .init(id: "red", color: .red, name: "Red"),
+    .init(id: "pink", color: .pink, name: "Pink"),
+    .init(id: "purple", color: .purple, name: "Purple"),
+    .init(id: "indigo", color: .indigo, name: "Indigo"),
+    .init(id: "gray", color: .gray, name: "Gray"),
+    .init(id: "black", color: Color(white: 0.15), name: "Black"),
+]
 
 struct AppearanceSettingsView: View {
     @AppStorage(StorageKeys.breakBackgroundType) private var backgroundType: String = "Gradient"
     @AppStorage(StorageKeys.breakBackgroundColor) private var backgroundColor: String = "blue"
     @AppStorage(StorageKeys.breakBackgroundOpacity) private var backgroundOpacity: Double = 0.8
+    @State private var imageRefreshToken = UUID()
+    @State private var customPickerColor: Color = .blue
+    @State private var pickerInitialized = false
+    @State private var desktopPictureThumbnails: [URL] = []
+    @State private var userPhotoPaths: [String] = []
+
+    private let thumbWidth: CGFloat = 140
+    private let thumbHeight: CGFloat = 88
+
+    private var parsedType: BreakBackgroundType {
+        BreakBackgroundType(rawValue: backgroundType) ?? .gradient
+    }
+
+    private var currentImagePath: String? {
+        UserDefaults.standard.string(forKey: StorageKeys.breakBackgroundImagePath)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Break Screen Background Section
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Break Screen Background")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.Colors.textPrimary)
+                // Live Preview
+                previewCard
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
 
-                    VStack(spacing: 0) {
+                // Solid Colors
+                Text("Solid Colors")
+                    .font(.headline)
+                solidColorsCarousel
+
+                // Gradients
+                Text("Gradients")
+                    .font(.headline)
+                gradientsCarousel
+
+                // Photos
+                Text("Photos")
+                    .font(.headline)
+                photosCarousel
+
+                // Opacity
+                if parsedType == .solidColor || parsedType == .image {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Opacity")
+                            .font(.headline)
                         HStack {
-                            Text("Background Type")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $backgroundType) {
-                                Text("Gradient").tag("Gradient")
-                                Text("Solid Color").tag("Solid Color")
-                                Text("Custom Image").tag("Custom Image")
-                            }
-                            .labelsHidden()
-                            .frame(width: 150)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-
-                        Divider()
-                            .background(Color.white.opacity(0.1))
-
-                        HStack {
-                            Text("Color Theme")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.Colors.textPrimary)
-                            Spacer()
-                            Picker("", selection: $backgroundColor) {
-                                Text("Blue").tag("blue")
-                                Text("Green").tag("green")
-                                Text("Orange").tag("orange")
-                                Text("Purple").tag("purple")
-                                Text("Red").tag("red")
-                                Text("Black").tag("black")
-                            }
-                            .labelsHidden()
-                            .frame(width: 150)
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-
-                        Divider()
-                            .background(Color.white.opacity(0.1))
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("Opacity")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Theme.Colors.textPrimary)
-                                Spacer()
-                                Text("\(Int(backgroundOpacity * 100))%")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.Colors.textSecondary)
-                            }
                             Slider(value: $backgroundOpacity, in: 0.1...1.0, step: 0.1)
-                                .tint(Color(hex: 0x5E5CE6))
-                        }
-                        .padding(16)
-                        .background(Theme.Colors.cardColor)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
-                }
-
-                // Custom Image Section
-                if backgroundType == "Custom Image" {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Button("Choose Image...") {
-                            selectImage()
-                        }
-                        .buttonStyle(.bordered)
-
-                        if let imagePath = UserDefaults.standard.string(forKey: StorageKeys.breakBackgroundImagePath) {
-                            Text("Current: \(URL(fileURLWithPath: imagePath).lastPathComponent)")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Theme.Colors.textSecondary)
+                            Text("\(Int(backgroundOpacity * 100))%")
+                                .foregroundStyle(.secondary)
+                                .frame(width: 40, alignment: .trailing)
+                                .monospacedDigit()
                         }
                     }
-                    .padding(16)
-                    .background(Theme.Colors.cardColor)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                    )
                 }
             }
-            .padding(24)
+            .padding(20)
         }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
         .navigationTitle("Appearance")
+        .onAppear {
+            loadDesktopPictures()
+            loadUserPhotos()
+            if backgroundColor.hasPrefix("hex:") {
+                let hex = String(backgroundColor.dropFirst(4))
+                if let value = UInt(hex, radix: 16) {
+                    customPickerColor = Color(hex: value)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                pickerInitialized = true
+            }
+        }
+        .onChange(of: customPickerColor) { _, newColor in
+            guard pickerInitialized else { return }
+            backgroundColor = colorToHexString(newColor)
+            backgroundType = BreakBackgroundType.solidColor.rawValue
+        }
     }
 
-    private func selectImage() {
+    // MARK: - Preview
+
+    private var previewCard: some View {
+        ZStack {
+            previewBackground
+
+            VStack(spacing: 8) {
+                Image(systemName: "eyes")
+                    .font(.system(size: 28))
+                    .foregroundStyle(Theme.Colors.primary)
+                    .shadow(color: Theme.Colors.primary.opacity(0.5), radius: 10)
+
+                Text("Look Away")
+                    .font(Theme.Fonts.header(size: 18))
+                    .foregroundStyle(.white)
+
+                Text("0:20")
+                    .font(.system(size: 32, weight: .thin, design: .monospaced))
+                    .foregroundStyle(Theme.Colors.primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var previewBackground: some View {
+        switch parsedType {
+        case .gradient:
+            ZStack {
+                Color.black
+                LinearGradient(
+                    colors: resolveGradientColors(backgroundColor),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .opacity(0.5)
+            }
+        case .solidColor:
+            ZStack {
+                Color.black
+                resolveColor(backgroundColor)
+                    .opacity(backgroundOpacity)
+            }
+        case .image:
+            if let path = currentImagePath,
+               let nsImage = NSImage(contentsOfFile: path) {
+                ZStack {
+                    Color.black
+                    Image(nsImage: nsImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .opacity(backgroundOpacity)
+                        .id(imageRefreshToken)
+                }
+            } else {
+                ZStack {
+                    Color.black
+                    LinearGradient(
+                        colors: [Theme.Colors.primary, Theme.Colors.emerald],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .opacity(0.5)
+                }
+            }
+        }
+    }
+
+    // MARK: - Solid Colors Carousel
+
+    private var solidColorsCarousel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(solidColorPresets) { preset in
+                    let isSelected = parsedType == .solidColor && backgroundColor == preset.id
+                    Button {
+                        backgroundColor = preset.id
+                        backgroundType = BreakBackgroundType.solidColor.rawValue
+                    } label: {
+                        VStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(preset.color)
+                                .frame(width: thumbWidth, height: thumbHeight)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 3)
+                                )
+
+                            Text(preset.name)
+                                .font(.caption2)
+                                .foregroundStyle(isSelected ? .primary : .secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                // Custom Color Picker
+                let isCustom = parsedType == .solidColor && backgroundColor.hasPrefix("hex:")
+                VStack(spacing: 6) {
+                    ZStack {
+                        AngularGradient(
+                            colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
+                            center: .center
+                        )
+                        .frame(width: thumbWidth, height: thumbHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(isCustom ? Color.accentColor : .clear, lineWidth: 3)
+                        )
+
+                        ColorPicker("", selection: $customPickerColor, supportsOpacity: false)
+                            .labelsHidden()
+                            .opacity(0.015)
+                            .frame(width: thumbWidth, height: thumbHeight)
+                    }
+
+                    Text("Custom")
+                        .font(.caption2)
+                        .foregroundStyle(isCustom ? .primary : .secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Gradients Carousel
+
+    private var gradientsCarousel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(gradientPresets) { preset in
+                    let isSelected = parsedType == .gradient
+                        && (backgroundColor == preset.id
+                            || (preset.id == "aurora" && (backgroundColor == "blue" || backgroundColor == "green")))
+                    Button {
+                        backgroundColor = preset.id
+                        backgroundType = BreakBackgroundType.gradient.rawValue
+                    } label: {
+                        VStack(spacing: 6) {
+                            LinearGradient(
+                                colors: preset.colors,
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            .frame(width: thumbWidth, height: thumbHeight)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 3)
+                            )
+
+                            Text(preset.name)
+                                .font(.caption2)
+                                .foregroundStyle(isSelected ? .primary : .secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: - Photos Carousel
+
+    private var photosCarousel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 12) {
+                // Add Photo button
+                Button {
+                    selectAndAddPhoto()
+                } label: {
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.primary.opacity(0.06))
+                            .frame(width: thumbWidth, height: thumbHeight)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .strokeBorder(Color.primary.opacity(0.15), style: StrokeStyle(lineWidth: 1, dash: [6]))
+                            )
+                            .overlay(
+                                VStack(spacing: 4) {
+                                    Image(systemName: "photo.badge.plus")
+                                        .font(.title2)
+                                        .foregroundStyle(.secondary)
+                                    Text("Add Photo...")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            )
+
+                        Text(" ")
+                            .font(.caption2)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                // User photos
+                ForEach(userPhotoPaths, id: \.self) { path in
+                    let isSelected = parsedType == .image && currentImagePath == path
+                    photoThumbnail(thumbnailPath: path, breakPath: path, isSelected: isSelected, isUserPhoto: true)
+                }
+
+                // System desktop pictures
+                ForEach(desktopPictureThumbnails, id: \.path) { url in
+                    let fullPath = fullSizeDesktopPicturePath(for: url)
+                    let isSelected = parsedType == .image && currentImagePath == fullPath
+                    photoThumbnail(thumbnailPath: url.path, breakPath: fullPath, isSelected: isSelected, isUserPhoto: false)
+                }
+            }
+        }
+    }
+
+    private func photoThumbnail(thumbnailPath: String, breakPath: String, isSelected: Bool, isUserPhoto: Bool) -> some View {
+        Button {
+            UserDefaults.standard.set(breakPath, forKey: StorageKeys.breakBackgroundImagePath)
+            backgroundType = BreakBackgroundType.image.rawValue
+            imageRefreshToken = UUID()
+        } label: {
+            VStack(spacing: 6) {
+                Group {
+                    if let nsImage = NSImage(contentsOfFile: thumbnailPath) {
+                        Image(nsImage: nsImage)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } else {
+                        Color.gray.opacity(0.2)
+                            .overlay(
+                                Image(systemName: "photo")
+                                    .foregroundStyle(.secondary)
+                            )
+                    }
+                }
+                .frame(width: thumbWidth, height: thumbHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 3)
+                )
+
+                Text(URL(fileURLWithPath: thumbnailPath).deletingPathExtension().lastPathComponent)
+                    .font(.caption2)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .frame(width: thumbWidth)
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            if isUserPhoto {
+                Button("Remove", role: .destructive) {
+                    userPhotoPaths.removeAll { $0 == thumbnailPath }
+                    saveUserPhotos()
+                }
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func resolveGradientColors(_ id: String) -> [Color] {
+        if let preset = gradientPresets.first(where: { $0.id == id }) {
+            return preset.colors
+        }
+        switch id {
+        case "blue", "green": return [Theme.Colors.primary, Theme.Colors.emerald]
+        case "orange": return [.orange, .pink]
+        case "purple": return [.purple, .indigo]
+        default: return [Theme.Colors.primary, Theme.Colors.emerald]
+        }
+    }
+
+    private func resolveColor(_ id: String) -> Color {
+        if id.hasPrefix("hex:") {
+            let hex = String(id.dropFirst(4))
+            if let value = UInt(hex, radix: 16) {
+                return Color(hex: value)
+            }
+            return .blue
+        }
+        if let preset = solidColorPresets.first(where: { $0.id == id }) {
+            return preset.color
+        }
+        switch id {
+        case "blue": return .blue
+        case "green": return .green
+        case "orange": return .orange
+        case "purple": return .purple
+        case "red": return .red
+        case "black": return .black
+        default: return .blue
+        }
+    }
+
+    private func colorToHexString(_ color: Color) -> String {
+        guard let c = NSColor(color).usingColorSpace(.deviceRGB) else { return "hex:0000FF" }
+        let r = Int(c.redComponent * 255)
+        let g = Int(c.greenComponent * 255)
+        let b = Int(c.blueComponent * 255)
+        return String(format: "hex:%02X%02X%02X", r, g, b)
+    }
+
+    private func fullSizeDesktopPicturePath(for thumbnailURL: URL) -> String {
+        let name = thumbnailURL.deletingPathExtension().lastPathComponent
+        let ext = thumbnailURL.pathExtension
+        let parentDir = "/System/Library/Desktop Pictures"
+
+        let fullPath = "\(parentDir)/\(name).\(ext)"
+        if FileManager.default.fileExists(atPath: fullPath) {
+            return fullPath
+        }
+        return thumbnailURL.path
+    }
+
+    private func selectAndAddPhoto() {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -810,70 +804,78 @@ struct AppearanceSettingsView: View {
         panel.allowedContentTypes = [.image]
 
         if panel.runModal() == .OK, let url = panel.url {
-            UserDefaults.standard.set(url.path, forKey: StorageKeys.breakBackgroundImagePath)
-        }
-    }
-}
-
-struct KeyboardShortcutsSettingsView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Global Keyboard Shortcuts")
-                        .font(.system(size: 16, weight: .semibold))
-
-                    Text("These shortcuts work even when the app is in the background.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-
-                    VStack(spacing: 0) {
-                        ShortcutRow(
-                            action: "Pause/Resume Timer",
-                            shortcut: "⌘⇧P"
-                        )
-                        Divider().padding(.leading, 16)
-
-                        ShortcutRow(
-                            action: "Skip Break",
-                            shortcut: "⌘⇧S"
-                        )
-                        Divider().padding(.leading, 16)
-
-                        ShortcutRow(
-                            action: "Delay Break (+1 min)",
-                            shortcut: "⌘⇧D"
-                        )
-                    }
-                    .background(Theme.Colors.cardColor)
-                    .cornerRadius(8)
-                }
+            let path = url.path
+            if !userPhotoPaths.contains(path) {
+                userPhotoPaths.insert(path, at: 0)
+                saveUserPhotos()
             }
-            .padding(24)
+            UserDefaults.standard.set(path, forKey: StorageKeys.breakBackgroundImagePath)
+            backgroundType = BreakBackgroundType.image.rawValue
+            imageRefreshToken = UUID()
         }
-        .background(Theme.Colors.bgGradient.edgesIgnoringSafeArea(.all))
-        .navigationTitle("Keyboard Shortcuts")
+    }
+
+    private func loadDesktopPictures() {
+        let thumbnailsDir = "/System/Library/Desktop Pictures/.thumbnails"
+        let fm = FileManager.default
+
+        guard let files = try? fm.contentsOfDirectory(atPath: thumbnailsDir) else { return }
+
+        desktopPictureThumbnails = files
+            .filter { $0.hasSuffix(".heic") && !$0.contains(" Dark") && !$0.contains(" Light") }
+            .sorted()
+            .map { URL(fileURLWithPath: thumbnailsDir).appendingPathComponent($0) }
+    }
+
+    private func loadUserPhotos() {
+        if let data = UserDefaults.standard.data(forKey: StorageKeys.userPhotoPaths),
+           let paths = try? JSONDecoder().decode([String].self, from: data) {
+            userPhotoPaths = paths.filter { FileManager.default.fileExists(atPath: $0) }
+        }
+    }
+
+    private func saveUserPhotos() {
+        if let data = try? JSONEncoder().encode(userPhotoPaths) {
+            UserDefaults.standard.set(data, forKey: StorageKeys.userPhotoPaths)
+        }
     }
 }
 
-struct ShortcutRow: View {
-    let action: String
-    let shortcut: String
+// MARK: - About Settings
 
+struct AboutSettingsView: View {
     var body: some View {
-        HStack {
-            Text(action)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.Colors.textPrimary)
-            Spacer()
-            Text(shortcut)
-                .font(.system(size: 13, design: .monospaced))
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Theme.Colors.cardColor.opacity(0.5))
-                .cornerRadius(4)
+        Form {
+            Section {
+                VStack(spacing: 12) {
+                    Image(systemName: "eyes")
+                        .font(.system(size: 64))
+                        .foregroundStyle(Theme.Colors.primary)
+                        .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 20)
+
+                    Text("Librelook")
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+
+                    Text("Version 1.0.0")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            }
+
+            Section("About") {
+                Text("Librelook helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Credits") {
+                LabeledContent("Developer") {
+                    Text("Christy Jacob")
+                }
+                Link("GitHub Repository", destination: URL(string: "https://github.com/christyjacob4/lookaway")!)
+            }
         }
-        .padding(16)
+        .formStyle(.grouped)
+        .navigationTitle("About")
     }
 }
