@@ -1,9 +1,9 @@
 "use client"
 
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import DottedMap from "dotted-map/without-countries"
 import mapJson from "./map-data.json"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 const steps = [
     "Librelook runs quietly in your menu bar.",
@@ -12,97 +12,78 @@ const steps = [
     "Your screen dims. You breathe. You return refreshed.",
 ]
 
-// Cities where people are "taking breaks"
-const pins = [
-    { lat: 40.7128, lng: -74.006, label: "New York" },
-    { lat: 51.5074, lng: -0.1278, label: "London" },
-    { lat: 48.8566, lng: 2.3522, label: "Paris" },
-    { lat: 35.6762, lng: 139.6503, label: "Tokyo" },
-    { lat: -33.8688, lng: 151.2093, label: "Sydney" },
-    { lat: 37.7749, lng: -122.4194, label: "San Francisco" },
-    { lat: 12.9716, lng: 77.5946, label: "Bangalore" },
-    { lat: 55.7558, lng: 37.6173, label: "Moscow" },
-    { lat: -23.5505, lng: -46.6333, label: "São Paulo" },
-    { lat: 1.3521, lng: 103.8198, label: "Singapore" },
-    { lat: 52.52, lng: 13.405, label: "Berlin" },
-    { lat: 19.076, lng: 72.8777, label: "Mumbai" },
-    { lat: 25.2048, lng: 55.2708, label: "Dubai" },
-    { lat: 37.5665, lng: 126.978, label: "Seoul" },
-    { lat: -34.6037, lng: -58.3816, label: "Buenos Aires" },
-]
-
-// Arcs connecting some cities
-const arcs = [
-    { from: { lat: 40.7128, lng: -74.006 }, to: { lat: 51.5074, lng: -0.1278 } },
-    { from: { lat: 51.5074, lng: -0.1278 }, to: { lat: 12.9716, lng: 77.5946 } },
-    { from: { lat: 37.7749, lng: -122.4194 }, to: { lat: 35.6762, lng: 139.6503 } },
-    { from: { lat: 48.8566, lng: 2.3522 }, to: { lat: 55.7558, lng: 37.6173 } },
-    { from: { lat: 1.3521, lng: 103.8198 }, to: { lat: -33.8688, lng: 151.2093 } },
-    { from: { lat: 19.076, lng: 72.8777 }, to: { lat: 25.2048, lng: 55.2708 } },
-    { from: { lat: 52.52, lng: 13.405 }, to: { lat: 37.5665, lng: 126.978 } },
+// Scattered locations across the globe
+const locations = [
+    { lat: 40.7128, lng: -74.006 },
+    { lat: 51.5074, lng: -0.1278 },
+    { lat: 48.8566, lng: 2.3522 },
+    { lat: 35.6762, lng: 139.6503 },
+    { lat: -33.8688, lng: 151.2093 },
+    { lat: 37.7749, lng: -122.4194 },
+    { lat: 12.9716, lng: 77.5946 },
+    { lat: 55.7558, lng: 37.6173 },
+    { lat: -23.5505, lng: -46.6333 },
+    { lat: 1.3521, lng: 103.8198 },
+    { lat: 52.52, lng: 13.405 },
+    { lat: 19.076, lng: 72.8777 },
+    { lat: 25.2048, lng: 55.2708 },
+    { lat: 37.5665, lng: 126.978 },
+    { lat: -34.6037, lng: -58.3816 },
+    { lat: 59.3293, lng: 18.0686 },
+    { lat: 41.9028, lng: 12.4964 },
+    { lat: -1.2921, lng: 36.8219 },
+    { lat: 33.8688, lng: -118.2426 },
+    { lat: 43.6532, lng: -79.3832 },
+    { lat: 22.3193, lng: 114.1694 },
+    { lat: 13.7563, lng: 100.5018 },
+    { lat: 30.0444, lng: 31.2357 },
+    { lat: 45.4215, lng: -75.6972 },
+    { lat: -6.2088, lng: 106.8456 },
 ]
 
 function WorldMap() {
+    const [activeIndex, setActiveIndex] = useState(-1)
+
     const svgContent = useMemo(() => {
         const map = new DottedMap({ map: mapJson })
-
-        pins.forEach(pin => {
-            map.addPin({
-                lat: pin.lat,
-                lng: pin.lng,
-                svgOptions: { color: "#3DFF88", radius: 0.6 },
-            })
-        })
-
         return map.getSVG({
             radius: 0.22,
-            color: "rgba(255,255,255,0.18)",
+            color: "rgba(255,255,255,0.15)",
             shape: "circle",
             backgroundColor: "transparent",
         })
     }, [])
 
-    const projectedPins = useMemo(() => {
-        const map = new DottedMap({ map: mapJson })
-        const allPoints = map.getPoints()
-        const svgW = 120 // default SVG width ratio at height 60
-        const svgH = 60
-
-        return pins.map(pin => {
-            // Mercator projection (same as dotted-map default)
-            const x = ((pin.lng + 180) / 360) * svgW
-            const latRad = (pin.lat * Math.PI) / 180
-            const mercN = Math.log(Math.tan(Math.PI / 4 + latRad / 2))
-            const y = svgH / 2 - (svgW * mercN) / (2 * Math.PI)
-            return { x, y, label: pin.label }
-        })
-    }, [])
-
-    const projectedArcs = useMemo(() => {
+    const projected = useMemo(() => {
         const svgW = 120
         const svgH = 60
-        const project = (lat: number, lng: number) => {
-            const x = ((lng + 180) / 360) * svgW
-            const latRad = (lat * Math.PI) / 180
+        return locations.map(loc => {
+            const x = ((loc.lng + 180) / 360) * svgW
+            const latRad = (loc.lat * Math.PI) / 180
             const mercN = Math.log(Math.tan(Math.PI / 4 + latRad / 2))
             const y = svgH / 2 - (svgW * mercN) / (2 * Math.PI)
             return { x, y }
+        })
+    }, [])
+
+    // Cycle through random locations one at a time
+    useEffect(() => {
+        const pick = () => {
+            setActiveIndex(Math.floor(Math.random() * locations.length))
         }
-        return arcs.map(arc => ({
-            from: project(arc.from.lat, arc.from.lng),
-            to: project(arc.to.lat, arc.to.lng),
-        }))
+        pick()
+        const interval = setInterval(pick, 2000)
+        return () => clearInterval(interval)
     }, [])
 
     return (
         <div className="relative w-full">
-            {/* Background glow under the map */}
+            {/* Subtle ambient glow */}
             <div
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[60%] rounded-full opacity-30 blur-[80px]"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70%] h-[50%] rounded-full opacity-20 blur-[100px] pointer-events-none"
                 style={{ background: "radial-gradient(ellipse, #3DFF88 0%, transparent 70%)" }}
             />
 
-            {/* Map SVG */}
             <div className="relative">
                 <img
                     src={`data:image/svg+xml;utf8,${encodeURIComponent(svgContent)}`}
@@ -110,53 +91,66 @@ function WorldMap() {
                     className="w-full h-auto"
                 />
 
-                {/* Overlay SVG for pins + arcs */}
+                {/* Overlay for pulse markers */}
                 <svg
                     viewBox="0 0 120 60"
                     className="absolute inset-0 w-full h-full"
                     preserveAspectRatio="xMidYMid meet"
                 >
-                    {/* Connection arcs */}
-                    {projectedArcs.map((arc, i) => {
-                        const midX = (arc.from.x + arc.to.x) / 2
-                        const midY = Math.min(arc.from.y, arc.to.y) - Math.abs(arc.to.x - arc.from.x) * 0.15
-                        return (
-                            <motion.path
-                                key={`arc-${i}`}
-                                d={`M ${arc.from.x} ${arc.from.y} Q ${midX} ${midY} ${arc.to.x} ${arc.to.y}`}
-                                fill="none"
-                                stroke="url(#arcGradient)"
-                                strokeWidth="0.15"
-                                initial={{ pathLength: 0, opacity: 0 }}
-                                whileInView={{ pathLength: 1, opacity: 0.6 }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 1.5, delay: 0.3 + i * 0.15, ease: "easeInOut" }}
-                            />
-                        )
-                    })}
-
-                    {/* Glowing pins */}
-                    {projectedPins.map((pin, i) => (
-                        <g key={`pin-${i}`}>
-                            {/* Pulse ring */}
-                            <circle cx={pin.x} cy={pin.y} r="0.4" fill="none" stroke="#3DFF88" strokeWidth="0.08" opacity="0.4">
-                                <animate attributeName="r" values="0.4;1.2;0.4" dur={`${3 + (i % 3)}s`} repeatCount="indefinite" />
-                                <animate attributeName="opacity" values="0.4;0;0.4" dur={`${3 + (i % 3)}s`} repeatCount="indefinite" />
-                            </circle>
-                            {/* Pin dot */}
-                            <circle cx={pin.x} cy={pin.y} r="0.35" fill="#3DFF88" opacity="0.9">
-                                <animate attributeName="opacity" values="0.9;0.5;0.9" dur="2s" begin={`${i * 0.2}s`} repeatCount="indefinite" />
-                            </circle>
-                        </g>
-                    ))}
-
-                    <defs>
-                        <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#3DFF88" stopOpacity="0.8" />
-                            <stop offset="50%" stopColor="#10B981" stopOpacity="0.3" />
-                            <stop offset="100%" stopColor="#3DFF88" stopOpacity="0.8" />
-                        </linearGradient>
-                    </defs>
+                    <AnimatePresence>
+                        {activeIndex >= 0 && projected[activeIndex] && (
+                            <g key={activeIndex}>
+                                {/* Expanding pulse ring */}
+                                <motion.circle
+                                    cx={projected[activeIndex].x}
+                                    cy={projected[activeIndex].y}
+                                    r="0.5"
+                                    fill="none"
+                                    stroke="#3DFF88"
+                                    strokeWidth="0.12"
+                                    initial={{ r: 0.4, opacity: 0.6 }}
+                                    animate={{ r: 2.5, opacity: 0 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 1.8, ease: "easeOut" }}
+                                />
+                                {/* Second ring (delayed) */}
+                                <motion.circle
+                                    cx={projected[activeIndex].x}
+                                    cy={projected[activeIndex].y}
+                                    r="0.5"
+                                    fill="none"
+                                    stroke="#3DFF88"
+                                    strokeWidth="0.08"
+                                    initial={{ r: 0.4, opacity: 0.4 }}
+                                    animate={{ r: 3.5, opacity: 0 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 1.8, ease: "easeOut", delay: 0.3 }}
+                                />
+                                {/* Center dot */}
+                                <motion.circle
+                                    cx={projected[activeIndex].x}
+                                    cy={projected[activeIndex].y}
+                                    r="0.4"
+                                    fill="#3DFF88"
+                                    initial={{ scale: 0, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0, opacity: 0 }}
+                                    transition={{ duration: 0.3 }}
+                                />
+                                {/* Soft glow behind dot */}
+                                <motion.circle
+                                    cx={projected[activeIndex].x}
+                                    cy={projected[activeIndex].y}
+                                    r="1.2"
+                                    fill="#3DFF88"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 0.15 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.4 }}
+                                />
+                            </g>
+                        )}
+                    </AnimatePresence>
                 </svg>
             </div>
         </div>
@@ -169,7 +163,7 @@ export function HowItWorks() {
             <div className="bg-white/[0.03] border border-white/[0.05] rounded-[2.5rem] mx-4 md:mx-8 px-8 md:px-16 py-16 md:py-20 overflow-hidden">
                 <div className="max-w-7xl mx-auto space-y-16">
 
-                    {/* Top: heading + steps */}
+                    {/* Heading + steps */}
                     <div className="max-w-3xl mx-auto text-center space-y-10">
                         <motion.h2
                             initial={{ opacity: 0, y: 20 }}
@@ -200,7 +194,7 @@ export function HowItWorks() {
                         </div>
                     </div>
 
-                    {/* Bottom: world map */}
+                    {/* World map */}
                     <motion.div
                         initial={{ opacity: 0, y: 30 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -208,8 +202,8 @@ export function HowItWorks() {
                         transition={{ duration: 0.8 }}
                     >
                         <WorldMap />
-                        <p className="text-center text-xs text-white/25 mt-4">
-                            People taking mindful breaks around the world, right now.
+                        <p className="text-center text-xs text-white/20 mt-4 tracking-wide">
+                            Someone just took a mindful break.
                         </p>
                     </motion.div>
                 </div>
