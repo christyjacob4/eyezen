@@ -128,9 +128,10 @@ struct MenuBarView: View {
 
             Spacer().frame(height: 12)
 
-            // Primary actions row: Start Break + Pause/Resume
+            // Primary actions row: Break action (left) + Play/Pause toggle (right)
             HStack(spacing: 8) {
-                if timerManager.state == .working {
+                if timerManager.state == .working || timerManager.state == .paused {
+                    // Left: Start break
                     Button(action: { timerManager.startBreak() }) {
                         Label("Start break", systemImage: "cup.and.saucer.fill")
                             .font(.system(size: 11, weight: .semibold))
@@ -138,33 +139,26 @@ struct MenuBarView: View {
                     .buttonStyle(PrimaryButtonStyle())
                     .focusable(false)
 
-                    Button(action: { timerManager.pauseTimer() }) {
-                        Image(systemName: "pause.fill")
+                    // Right: Pause / Resume toggle (stays in same position)
+                    Button(action: {
+                        if timerManager.state == .paused {
+                            timerManager.resumeTimer()
+                        } else {
+                            timerManager.pauseTimer()
+                        }
+                    }) {
+                        Image(systemName: timerManager.state == .paused ? "play.fill" : "pause.fill")
                             .font(.system(size: 11))
-                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .foregroundStyle(timerManager.state == .paused ? .orange : Theme.Colors.textPrimary)
                             .frame(width: 32, height: 32)
-                            .background(Color.primary.opacity(0.08), in: Circle())
+                            .background(
+                                (timerManager.state == .paused ? Color.orange.opacity(0.12) : Color.primary.opacity(0.08)),
+                                in: Circle()
+                            )
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help("Pause timer")
-                } else if timerManager.state == .paused {
-                    Button(action: { timerManager.resumeTimer() }) {
-                        Label("Resume", systemImage: "play.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .focusable(false)
-
-                    Button(action: { timerManager.startBreak() }) {
-                        Label("Break now", systemImage: "cup.and.saucer.fill")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.Colors.textPrimary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(HoverPillButtonStyle())
-                    .focusable(false)
+                    .help(timerManager.state == .paused ? "Resume timer" : "Pause timer")
                 } else if timerManager.state == .onBreak {
                     Button(action: { timerManager.skipBreak() }) {
                         Label("Skip break", systemImage: "forward.fill")
