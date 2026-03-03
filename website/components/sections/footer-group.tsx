@@ -40,7 +40,7 @@ export function Testimonials() {
         {
             name: "Elena Petrov",
             role: "Software Engineer at Microsoft",
-            quote: "Using Librelook has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
+            quote: "Using Eyezen has revolutionized the way I manage my focus. It's gentle, not annoying, and actually respects my workflow.",
             rating: 5,
             avatar: "E"
         },
@@ -145,12 +145,12 @@ export function Testimonials() {
 
 export function FAQ() {
     const faqs = [
-        { q: "What is Librelook?", a: "Librelook is an open-source menubar app for macOS that helps you reduce eye strain by reminding you to take breaks using the 20-20-20 rule." },
-        { q: "Does it force breaks?", a: "Unlike other strict blockers, Librelook is designed to be gentle. You can always postpone or skip a break if you're in the middle of something urgent." },
-        { q: "How does Smart Pause work?", a: "Librelook detects when you are in a meeting (using microphone/camera status), sharing your screen, or watching a video, and automatically pauses the timer." },
-        { q: "Does Librelook collect any data?", a: "No. Librelook works entirely offline. No analytics, no tracking, no user data ever leaves your device." },
+        { q: "What is Eyezen?", a: "Eyezen is an open-source menubar app for macOS that helps you reduce eye strain by reminding you to take breaks using the 20-20-20 rule." },
+        { q: "Does it force breaks?", a: "Unlike other strict blockers, Eyezen is designed to be gentle. You can always postpone or skip a break if you're in the middle of something urgent." },
+        { q: "How does Smart Pause work?", a: "Eyezen detects when you are in a meeting (using microphone/camera status), sharing your screen, or watching a video, and automatically pauses the timer." },
+        { q: "Does Eyezen collect any data?", a: "No. Eyezen works entirely offline. No analytics, no tracking, no user data ever leaves your device." },
         { q: "Can I automate actions?", a: "Yes! You can run AppleScripts or Shortcuts when a break starts or ends, allowing you to dim lights, pause music, or change your status." },
-        { q: "Is there a mobile companion?", a: "A mobile companion app to sync break status is planned for the future, but currently Librelook is macOS only." },
+        { q: "Is there a mobile companion?", a: "A mobile companion app to sync break status is planned for the future, but currently Eyezen is macOS only." },
     ]
 
     return (
@@ -215,7 +215,7 @@ export function FinalCTA() {
                         {/* Right side - CTA content */}
                         <div className="md:col-span-5 space-y-8">
                             <p className="text-xl md:text-2xl text-white/60 italic font-light leading-relaxed">
-                                Start taking care of your eyes today. Download Librelook and feel the difference.
+                                Start taking care of your eyes today. Download Eyezen and feel the difference.
                             </p>
 
                             <div className="space-y-4">
@@ -233,10 +233,10 @@ export function FinalCTA() {
                                     <span className="text-white/40 text-sm min-w-[80px]">Source</span>
                                     <span className="text-white/20">—</span>
                                     <Link
-                                        href="https://github.com/christyjacob4/lookaway"
+                                        href="https://github.com/christyjacob4/eyezen"
                                         className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
                                     >
-                                        github.com/christyjacob4/lookaway
+                                        github.com/christyjacob4/eyezen
                                     </Link>
                                 </div>
 
@@ -244,10 +244,10 @@ export function FinalCTA() {
                                     <span className="text-white/40 text-sm min-w-[80px]">Contact</span>
                                     <span className="text-white/20">—</span>
                                     <Link
-                                        href="mailto:hello@librelook.app"
+                                        href="mailto:hello@eyezen.app"
                                         className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
                                     >
-                                        hello@librelook.app
+                                        hello@eyezen.app
                                     </Link>
                                 </div>
                             </div>
@@ -274,7 +274,7 @@ export function Footer() {
                     {/* Social Links */}
                     <div className="flex flex-wrap items-center gap-8 md:gap-12">
                         <Link
-                            href="https://github.com/christyjacob4/lookaway"
+                            href="https://github.com/christyjacob4/eyezen"
                             className="group flex flex-col gap-0.5"
                         >
                             <span className="text-white/60 group-hover:text-primary transition-colors text-sm font-medium flex items-center gap-1">

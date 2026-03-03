@@ -6,7 +6,7 @@ export function Logo({ className, iconSize = "size-8", textSize = "text-xl" }: {
             <div className={cn("rounded-xl bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center shadow-lg shadow-primary/20", iconSize)}>
                 <div className="size-3 rounded-full bg-white" />
             </div>
-            <span className={cn("font-bold tracking-tight", textSize)}>Librelook</span>
+            <span className={cn("font-bold tracking-tight", textSize)}>Eyezen</span>
         </div>
     )
 }

@@ -11,7 +11,7 @@ export function Hero() {
     const [copied, setCopied] = useState(false)
 
     const copyToClipboard = () => {
-        navigator.clipboard.writeText("brew install --cask librelook")
+        navigator.clipboard.writeText("brew install --cask eyezen")
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
     }
@@ -114,7 +114,7 @@ export function Hero() {
                             className="flex flex-col sm:flex-row items-center justify-center gap-4"
                         >
                             <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-base shadow-2xl shadow-primary/20" asChild>
-                                <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
+                                <Link href="https://github.com/eyezen/eyezen/releases/latest/download/Eyezen.dmg" target="_blank">
                                     <Download className="mr-2 size-5" /> Download for macOS
                                 </Link>
                             </Button>
@@ -123,7 +123,7 @@ export function Hero() {
                                 className="w-full sm:w-auto h-14 px-4 sm:px-6 text-base border border-white/20 rounded-full bg-white/5 hover:bg-white/10 transition-colors flex items-center justify-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm cursor-pointer overflow-hidden"
                             >
                                 <span className="text-white/50">$</span>
-                                <code className="text-white/80 truncate">brew install --cask librelook</code>
+                                <code className="text-white/80 truncate">brew install --cask eyezen</code>
                                 {copied ? (
                                     <Check className="size-4 text-primary ml-2" />
                                 ) : (

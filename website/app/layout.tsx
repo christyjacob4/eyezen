@@ -10,7 +10,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Librelook — Open-source smart breaks for healthy eyes",
+  title: "Eyezen — Open-source smart breaks for healthy eyes",
   description: "Smart, gentle reminders to look away from your screen. Protect your eyes, reduce headaches, and actually feel good after a long coding session.",
   icons: {
     icon: '/icon.svg',

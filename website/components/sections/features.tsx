@@ -413,7 +413,7 @@ export function Features() {
                         transition={{ delay: 0.2 }}
                         className="text-muted-foreground text-lg max-w-2xl mx-auto"
                     >
-                        Librelook fits into your workflow with gentle, customizable nudges.
+                        Eyezen fits into your workflow with gentle, customizable nudges.
                     </motion.p>
                 </div>
 

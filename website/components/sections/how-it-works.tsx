@@ -7,7 +7,7 @@ import mapJson from "./map-data.json"
 import { useEffect, useMemo, useState } from "react"
 
 const steps = [
-    "Librelook runs quietly in your menu bar.",
+    "Eyezen runs quietly in your menu bar.",
     "You choose a schedule (custom or 20–20–20).",
     "A gentle reminder appears before each break.",
     "Your screen dims. You breathe. You return refreshed.",

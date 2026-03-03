@@ -21,10 +21,10 @@ jobs:
       - name: Build App
         run: |
           xcodebuild archive \
-            -project librelook.xcodeproj \
-            -scheme librelook \
+            -project eyezen.xcodeproj \
+            -scheme eyezen \
             -configuration Release \
-            -archivePath ./build/librelook.xcarchive \
+            -archivePath ./build/eyezen.xcarchive \
             -destination 'generic/platform=macOS' \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -33,31 +33,31 @@ jobs:
       - name: Export App
         run: |
           xcodebuild -exportArchive \
-            -archivePath ./build/librelook.xcarchive \
+            -archivePath ./build/eyezen.xcarchive \
             -exportOptionsPlist exportOptions.plist \
             -exportPath ./build/exports
 
       - name: Create DMG
         run: |
           npm install -g create-dmg
-          create-dmg ./build/exports/librelook.app ./build/Librelook.dmg || true
+          create-dmg ./build/exports/eyezen.app ./build/Eyezen.dmg || true
           # Fallback if create-dmg fails or simple move if using different tool
           # For simplicity in this template, we assume a basic DMG creation or just zip if preferred.
           # But user asked for DMG.
           # Let's use a robust brew tool
           brew install create-dmg
-          test -f build/Librelook.dmg && rm build/Librelook.dmg
+          test -f build/Eyezen.dmg && rm build/Eyezen.dmg
           create-dmg \
-            --volname "Librelook Installer" \
-            --volicon "librelook/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
+            --volname "Eyezen Installer" \
+            --volicon "eyezen/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
             --window-pos 200 120 \
             --window-size 800 400 \
             --icon-size 100 \
-            --icon "librelook.app" 200 190 \
-            --hide-extension "librelook.app" \
+            --icon "eyezen.app" 200 190 \
+            --hide-extension "eyezen.app" \
             --app-drop-link 600 185 \
-            "build/Librelook.dmg" \
-            "build/exports/librelook.app"
+            "build/Eyezen.dmg" \
+            "build/exports/eyezen.app"
 
       - name: Upload Release Asset
         uses: actions/upload-release-asset@v1
@@ -65,8 +65,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./build/Librelook.dmg
-          asset_name: Librelook.dmg
+          asset_path: ./build/Eyezen.dmg
+          asset_name: Eyezen.dmg
           asset_content_type: application/x-apple-diskimage
 
       - name: Update Homebrew Cask
@@ -74,32 +74,32 @@ jobs:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          SHA256=$(shasum -a 256 ./build/Librelook.dmg | awk '{print $1}')
-          DOWNLOAD_URL="https://github.com/christyjacob4/librelook/releases/download/${GITHUB_REF_NAME}/Librelook.dmg"
+          SHA256=$(shasum -a 256 ./build/Eyezen.dmg | awk '{print $1}')
+          DOWNLOAD_URL="https://github.com/christyjacob4/eyezen/releases/download/${GITHUB_REF_NAME}/Eyezen.dmg"
 
           echo "Version: ${VERSION}"
           echo "SHA256: ${SHA256}"
 
-          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/christyjacob4/homebrew-librelook.git" homebrew-tap
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/christyjacob4/homebrew-eyezen.git" homebrew-tap
           mkdir -p homebrew-tap/Casks
 
-          cat > homebrew-tap/Casks/librelook.rb <<EOF
-          cask "librelook" do
+          cat > homebrew-tap/Casks/eyezen.rb <<EOF
+          cask "eyezen" do
             version "${VERSION}"
             sha256 "${SHA256}"
 
             url "${DOWNLOAD_URL}"
-            name "Librelook"
+            name "Eyezen"
             desc "Break reminder and wellness app that reduces eye strain and promotes healthy work habits"
-            homepage "https://github.com/christyjacob4/librelook"
+            homepage "https://github.com/christyjacob4/eyezen"
 
-            app "librelook.app", target: "Librelook.app"
+            app "eyezen.app", target: "Eyezen.app"
 
-            uninstall quit: "orionlabs.work.librelook"
+            uninstall quit: "orionlabs.work.eyezen"
 
             zap trash: [
-              "~/Library/Preferences/orionlabs.work.librelook.plist",
-              "~/Library/Application Support/Librelook",
+              "~/Library/Preferences/orionlabs.work.eyezen.plist",
+              "~/Library/Application Support/Eyezen",
             ]
           end
           EOF
@@ -107,6 +107,6 @@ jobs:
           cd homebrew-tap
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Casks/librelook.rb
-          git commit -m "Update librelook to ${VERSION}"
+          git add Casks/eyezen.rb
+          git commit -m "Update eyezen to ${VERSION}"
           git push
