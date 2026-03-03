@@ -2,6 +2,20 @@
 
 > A beautiful, intelligent macOS application that reduces eye strain, prevents digital fatigue, and promotes healthy work habits through smart break reminders.
 
+## Installation
+
+### Homebrew (Recommended)
+
+```bash
+brew install --cask christyjacob4/librelook/librelook
+```
+
+### Direct Download
+
+Download the latest `Librelook.dmg` from [GitHub Releases](https://github.com/christyjacob4/librelook/releases/latest), open the DMG, and drag Librelook to your Applications folder.
+
+> **Note:** Librelook is currently unsigned. On first launch, right-click the app and select "Open" to bypass Gatekeeper, or go to System Settings > Privacy & Security and click "Open Anyway".
+
 ## Vision
 
 Build a native macOS break reminder application that seamlessly integrates into users' workflows without being intrusive. The app should feel like a thoughtful companion that genuinely cares about the user's wellbeing, not a nagging timer. Every interaction should be delightful, calming, and motivating.
