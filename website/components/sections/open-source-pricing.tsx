@@ -13,7 +13,7 @@ export function OpenSource() {
             <div className="max-w-5xl mx-auto text-center space-y-12 relative z-10">
                 <div className="space-y-4">
                     <h2 className="text-3xl md:text-5xl font-bold">Open source. Auditable. Yours.</h2>
-                    <p className="text-muted-foreground text-xl max-w-2xl mx-auto">Librelook is built with transparency at its core. No hidden trackers, no dark patterns.</p>
+                    <p className="text-muted-foreground text-xl max-w-2xl mx-auto">Eyezen is built with transparency at its core. No hidden trackers, no dark patterns.</p>
                 </div>
 
                 <div className="grid md:grid-cols-3 gap-8 text-left">
@@ -42,7 +42,7 @@ export function OpenSource() {
 
                 <div className="flex justify-center gap-4 pt-4">
                     <Button size="lg" variant="outline" asChild>
-                        <Link href="https://github.com/librelook/librelook" target="_blank">
+                        <Link href="https://github.com/eyezen/eyezen" target="_blank">
                             <Github className="mr-2 size-5" /> Star on GitHub
                         </Link>
                     </Button>
@@ -107,7 +107,7 @@ export function Pricing() {
 
                         <CardFooter className="relative pt-6">
                             <Button size="lg" className="w-full shadow-lg shadow-primary/20" asChild>
-                                <Link href="https://github.com/librelook/librelook/releases/latest/download/Librelook.dmg" target="_blank">
+                                <Link href="https://github.com/eyezen/eyezen/releases/latest/download/Eyezen.dmg" target="_blank">
                                     <Github className="mr-2 size-4" /> Download for macOS
                                 </Link>
                             </Button>

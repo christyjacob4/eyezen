@@ -1,4 +1,4 @@
-# Librelook - Break Reminder & Wellness App
+# Eyezen - Break Reminder & Wellness App
 
 > A beautiful, intelligent macOS application that reduces eye strain, prevents digital fatigue, and promotes healthy work habits through smart break reminders.
 
@@ -7,14 +7,14 @@
 ### Homebrew (Recommended)
 
 ```bash
-brew install --cask christyjacob4/librelook/librelook
+brew install --cask christyjacob4/eyezen/eyezen
 ```
 
 ### Direct Download
 
-Download the latest `Librelook.dmg` from [GitHub Releases](https://github.com/christyjacob4/librelook/releases/latest), open the DMG, and drag Librelook to your Applications folder.
+Download the latest `Eyezen.dmg` from [GitHub Releases](https://github.com/christyjacob4/eyezen/releases/latest), open the DMG, and drag Eyezen to your Applications folder.
 
-> **Note:** Librelook is currently unsigned. On first launch, right-click the app and select "Open" to bypass Gatekeeper, or go to System Settings > Privacy & Security and click "Open Anyway".
+> **Note:** Eyezen is currently unsigned. On first launch, right-click the app and select "Open" to bypass Gatekeeper, or go to System Settings > Privacy & Security and click "Open Anyway".
 
 ## Vision
 
@@ -414,7 +414,7 @@ The app should be smart enough to pause automatically during:
 
 ### Launch Channels
 1. **Direct Download**: From project website
-2. **Homebrew**: `brew install --cask librelook`
+2. **Homebrew**: `brew install --cask eyezen`
 3. **Mac App Store**: Reach broader audience
 4. **Setapp**: Subscription service inclusion
 
@@ -591,10 +591,10 @@ The app should be smart enough to pause automatically during:
 
 ```bash
 # Clone the repository
-git clone https://github.com/christyjacob4/librelook.git
+git clone https://github.com/christyjacob4/eyezen.git
 
 # Open in Xcode
-open librelook.xcodeproj
+open eyezen.xcodeproj
 
 # Install dependencies (if using SPM)
 # Dependencies are managed in Xcode

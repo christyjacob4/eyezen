@@ -1,6 +1,6 @@
 //
-//  LibrelookApp.swift
-//  Librelook
+//  EyezenApp.swift
+//  Eyezen
 //
 //  Created by Christy Jacob on 11/12/25.
 //
@@ -11,7 +11,7 @@ import CoreText
 import ServiceManagement
 
 @main
-struct LibrelookApp: App {
+struct EyezenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var appState = AppState.shared
 
@@ -36,7 +36,7 @@ private struct MenuBar: Scene {
             HStack(spacing: 4) {
                 Image(systemName: appState.menuBarIcon)
                     .symbolRenderingMode(.hierarchical)
-                if appState.menuBarTitle != "Librelook" {
+                if appState.menuBarTitle != "Eyezen" {
                     Text(appState.menuBarTitle)
                         .monospacedDigit()
                 }
@@ -49,7 +49,7 @@ private struct MenuBar: Scene {
 class AppState: ObservableObject {
     static let shared = AppState()
 
-    @Published var menuBarTitle: String = "Librelook"
+    @Published var menuBarTitle: String = "Eyezen"
     @Published var menuBarIcon: String = "eyes"
     @Published var menuBarIconColor: Color = .primary
 
@@ -102,7 +102,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateMenuBar() {
         let showTime = UserDefaults.standard.bool(forKey: StorageKeys.showTimeInMenuBar)
         DispatchQueue.main.async {
-            AppState.shared.menuBarTitle = showTime ? self.timerManager.formattedTime : "Librelook"
+            AppState.shared.menuBarTitle = showTime ? self.timerManager.formattedTime : "Eyezen"
             
             switch self.timerManager.state {
             case .working:
@@ -136,7 +136,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         let window = NSWindow(contentViewController: hostingController)
         window.styleMask = [.titled, .closable, .fullSizeContentView]
-        window.title = "Welcome to Librelook"
+        window.title = "Welcome to Eyezen"
         window.titlebarAppearsTransparent = true
         window.center()
         window.isReleasedWhenClosed = false

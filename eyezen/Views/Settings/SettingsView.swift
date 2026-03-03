@@ -528,7 +528,7 @@ struct SmartPauseSettingsView: View {
                     isOn: $smartPauseScreenShare
                 )
             } header: {
-                Text("Automatically pause Librelook during")
+                Text("Automatically pause Eyezen during")
             }
 
             Section("Cooldown") {
@@ -548,7 +548,7 @@ struct SmartPauseSettingsView: View {
             } header: {
                 Text("When you're away")
             } footer: {
-                Text("When set to automatic, Librelook intelligently pauses or resumes timers when you step away based on your activity and settings.")
+                Text("When set to automatic, Eyezen intelligently pauses or resumes timers when you step away based on your activity and settings.")
             }
         }
         .formStyle(.grouped)
@@ -1171,7 +1171,7 @@ struct AboutSettingsView: View {
                         .foregroundStyle(Theme.Colors.primary)
                         .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 20)
 
-                    Text("Librelook")
+                    Text("Eyezen")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
 
                     Text("Version \(appVersion) (\(buildNumber))")
@@ -1182,7 +1182,7 @@ struct AboutSettingsView: View {
             }
 
             Section("About") {
-                Text("Librelook helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
+                Text("Eyezen helps reduce eye strain and promote healthy work habits through smart break reminders. Built with care for your wellbeing.")
                     .foregroundStyle(.secondary)
             }
 
@@ -1190,8 +1190,8 @@ struct AboutSettingsView: View {
                 LabeledContent("Developer") {
                     Text("Christy Jacob")
                 }
-                Link("GitHub Repository", destination: URL(string: "https://github.com/christyjacob4/lookaway")!)
-                Link("Website", destination: URL(string: "https://librelook.com")!)
+                Link("GitHub Repository", destination: URL(string: "https://github.com/christyjacob4/eyezen")!)
+                Link("Website", destination: URL(string: "https://eyezen.app")!)
             }
 
             Section {
@@ -1219,7 +1219,7 @@ struct AboutSettingsView: View {
         let csv = stats.exportToCSV()
 
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "librelook-stats.csv"
+        panel.nameFieldStringValue = "eyezen-stats.csv"
         panel.allowedContentTypes = [.commaSeparatedText]
 
         if panel.runModal() == .OK, let url = panel.url {
