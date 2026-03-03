@@ -178,8 +178,8 @@ class StatisticsManager: ObservableObject {
     func getWeekChartData(weeksAgo: Int) -> [DayChartData] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let todayWeekday = calendar.component(.weekday, from: today)
-        let startOfThisWeek = calendar.date(byAdding: .day, value: -(todayWeekday - calendar.firstWeekday), to: today)!
+        // Use dateInterval(of:for:) for correct week boundaries across all locales
+        let startOfThisWeek = calendar.dateInterval(of: .weekOfYear, for: today)!.start
         let startDate = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: startOfThisWeek)!
 
         let dayFormatter = DateFormatter()
@@ -206,8 +206,7 @@ class StatisticsManager: ObservableObject {
         if weeksAgo == 1 { return "Last Week" }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let todayWeekday = calendar.component(.weekday, from: today)
-        let startOfThisWeek = calendar.date(byAdding: .day, value: -(todayWeekday - calendar.firstWeekday), to: today)!
+        let startOfThisWeek = calendar.dateInterval(of: .weekOfYear, for: today)!.start
         let startDate = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: startOfThisWeek)!
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM d"

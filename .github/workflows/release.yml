@@ -21,10 +21,10 @@ jobs:
       - name: Build App
         run: |
           xcodebuild archive \
-            -project lookaway.xcodeproj \
-            -scheme lookaway \
+            -project librelook.xcodeproj \
+            -scheme librelook \
             -configuration Release \
-            -archivePath ./build/lookaway.xcarchive \
+            -archivePath ./build/librelook.xcarchive \
             -destination 'generic/platform=macOS' \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -33,14 +33,14 @@ jobs:
       - name: Export App
         run: |
           xcodebuild -exportArchive \
-            -archivePath ./build/lookaway.xcarchive \
+            -archivePath ./build/librelook.xcarchive \
             -exportOptionsPlist exportOptions.plist \
             -exportPath ./build/exports
 
       - name: Create DMG
         run: |
           npm install -g create-dmg
-          create-dmg ./build/exports/lookaway.app ./build/Librelook.dmg || true
+          create-dmg ./build/exports/librelook.app ./build/Librelook.dmg || true
           # Fallback if create-dmg fails or simple move if using different tool
           # For simplicity in this template, we assume a basic DMG creation or just zip if preferred.
           # But user asked for DMG.
@@ -49,15 +49,15 @@ jobs:
           test -f build/Librelook.dmg && rm build/Librelook.dmg
           create-dmg \
             --volname "Librelook Installer" \
-            --volicon "lookaway/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
+            --volicon "librelook/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
             --window-pos 200 120 \
             --window-size 800 400 \
             --icon-size 100 \
-            --icon "lookaway.app" 200 190 \
-            --hide-extension "lookaway.app" \
+            --icon "librelook.app" 200 190 \
+            --hide-extension "librelook.app" \
             --app-drop-link 600 185 \
             "build/Librelook.dmg" \
-            "build/exports/lookaway.app"
+            "build/exports/librelook.app"
 
       - name: Upload Release Asset
         uses: actions/upload-release-asset@v1
@@ -93,7 +93,7 @@ jobs:
             desc "Break reminder and wellness app that reduces eye strain and promotes healthy work habits"
             homepage "https://github.com/christyjacob4/librelook"
 
-            app "lookaway.app", target: "Librelook.app"
+            app "librelook.app", target: "Librelook.app"
 
             uninstall quit: "orionlabs.work.librelook"
 
