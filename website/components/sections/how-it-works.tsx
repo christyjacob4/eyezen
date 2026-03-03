@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion"
 import DottedMap from "dotted-map/without-countries"
+import type { MapData } from "dotted-map/without-countries"
 import mapJson from "./map-data.json"
 import { useEffect, useMemo, useState } from "react"
 
@@ -45,7 +46,7 @@ function WorldMap() {
     const [activeIndex, setActiveIndex] = useState(-1)
 
     const svgContent = useMemo(() => {
-        const map = new DottedMap({ map: mapJson })
+        const map = new DottedMap({ map: mapJson as MapData })
         return map.getSVG({
             radius: 0.22,
             color: "rgba(255,255,255,0.15)",
