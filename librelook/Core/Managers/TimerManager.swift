@@ -165,6 +165,7 @@ class TimerManager: ObservableObject {
         timeRemaining += seconds
         if state != .working {
             state = .working
+            workSessionStartTime = Date()
             startTimerInternal()
         }
     }
