@@ -321,9 +321,11 @@ class TimerManager: ObservableObject {
     }
     
     var formattedTime: String {
-        let minutes = Int(timeRemaining) / 60
-        let seconds = Int(timeRemaining) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+        let totalSeconds = Int(timeRemaining)
+        if totalSeconds >= 60 {
+            return "\(totalSeconds / 60)m"
+        }
+        return "\(totalSeconds)s"
     }
 }
 
