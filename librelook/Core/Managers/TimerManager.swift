@@ -131,10 +131,11 @@ class TimerManager: ObservableObject {
     }
 
     func startBreak() {
-        // Record work time
+        // Record work time and clear session start so break time isn't counted as focus
         if let startTime = workSessionStartTime {
             let workDuration = Date().timeIntervalSince(startTime)
             statisticsManager.recordWorkTime(duration: workDuration)
+            workSessionStartTime = nil
         }
 
         state = .onBreak
@@ -170,11 +171,13 @@ class TimerManager: ObservableObject {
     
     /// Add time to the current timer (for +1m, +5m, +15m buttons)
     func addTime(_ seconds: TimeInterval) {
+        // Enforce snooze cap — don't extend if no snoozes left
+        guard state != .working || snoozesRemaining > 0 else { return }
+
         timeRemaining += seconds
         totalDuration += seconds
-        
-        // Use a snooze if adding time during work
-        if state == .working && snoozesRemaining > 0 {
+
+        if state == .working {
             snoozesRemaining -= 1
         }
     }
