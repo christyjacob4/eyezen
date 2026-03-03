@@ -15,7 +15,8 @@ class TimerManager: ObservableObject {
     @Published var totalDuration: TimeInterval = 3 * 60
     @Published var breakDuration: TimeInterval = 20
     @Published var workDuration: TimeInterval = 3 * 60
-
+    @Published var snoozesRemaining: Int = 3
+    
     private var timer: AnyCancellable?
     private var autoPauseManager: AutoPauseManager?
     private var cancellables = Set<AnyCancellable>()
@@ -24,6 +25,20 @@ class TimerManager: ObservableObject {
 
     var statisticsManager = StatisticsManager()
     private var workSessionStartTime: Date?
+    
+    // Computed properties for UI
+    var currentSessionDuration: TimeInterval {
+        guard let startTime = workSessionStartTime else { return 0 }
+        return Date().timeIntervalSince(startTime)
+    }
+    
+    var totalFocusTimeToday: TimeInterval {
+        return statisticsManager.getTodayFocusTime()
+    }
+    
+    var breaksTakenToday: Int {
+        return statisticsManager.getTodayBreakCount()
+    }
 
     init() {
         // Load persisted settings from UserDefaults
@@ -112,7 +127,7 @@ class TimerManager: ObservableObject {
         timeRemaining = workDuration
         hasShownPreBreakNotification = false
         workSessionStartTime = Date()
-        startTimer()
+        startTimerInternal()
     }
 
     func startBreak() {
@@ -125,7 +140,7 @@ class TimerManager: ObservableObject {
         state = .onBreak
         totalDuration = breakDuration
         timeRemaining = breakDuration
-        startTimer()
+        startTimerInternal()
     }
     
     func pauseTimer() {
@@ -136,7 +151,7 @@ class TimerManager: ObservableObject {
     func resumeTimer() {
         if timeRemaining > 0 {
             state = (totalDuration == breakDuration) ? .onBreak : .working
-            startTimer()
+            startTimerInternal()
         }
     }
     
@@ -149,11 +164,39 @@ class TimerManager: ObservableObject {
         timeRemaining += seconds
         if state != .working {
             state = .working
-            startTimer()
+            startTimerInternal()
         }
     }
     
-    private func startTimer() {
+    /// Add time to the current timer (for +1m, +5m, +15m buttons)
+    func addTime(_ seconds: TimeInterval) {
+        timeRemaining += seconds
+        totalDuration += seconds
+        
+        // Use a snooze if adding time during work
+        if state == .working && snoozesRemaining > 0 {
+            snoozesRemaining -= 1
+        }
+    }
+    
+    /// Start the timer (public version for idle state)
+    func startTimer() {
+        startWorkSession()
+    }
+
+    /// Take a quick 5-second micro-break
+    func startMicroBreak() {
+        if let startTime = workSessionStartTime {
+            let workDuration = Date().timeIntervalSince(startTime)
+            statisticsManager.recordWorkTime(duration: workDuration)
+        }
+        state = .onBreak
+        totalDuration = 5
+        timeRemaining = 5
+        startTimerInternal()
+    }
+    
+    private func startTimerInternal() {
         timer?.cancel()
         timer = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
@@ -214,10 +257,36 @@ class TimerManager: ObservableObject {
     
     private func handleTimerComplete() {
         if state == .working {
+            playBreakStartSound()
             startBreak()
         } else if state == .onBreak {
+            playBreakEndSound()
             statisticsManager.recordBreakCompleted(duration: breakDuration)
+            let limit = UserDefaults.standard.integer(forKey: StorageKeys.snoozeLimitPerCycle)
+            snoozesRemaining = limit > 0 ? limit : 3
             startWorkSession()
+        }
+    }
+
+    private func playBreakStartSound() {
+        guard UserDefaults.standard.bool(forKey: StorageKeys.breakStartSoundEnabled) else { return }
+        let soundName = UserDefaults.standard.string(forKey: StorageKeys.breakStartSound) ?? "Glass"
+        let volume = UserDefaults.standard.double(forKey: StorageKeys.soundVolume)
+        playSoundFile(soundName, volume: volume > 0 ? Float(volume) : 0.7)
+    }
+
+    private func playBreakEndSound() {
+        guard UserDefaults.standard.bool(forKey: StorageKeys.breakEndSoundEnabled) else { return }
+        let soundName = UserDefaults.standard.string(forKey: StorageKeys.breakEndSound) ?? "Hero"
+        let volume = UserDefaults.standard.double(forKey: StorageKeys.soundVolume)
+        playSoundFile(soundName, volume: volume > 0 ? Float(volume) : 0.7)
+    }
+
+    private func playSoundFile(_ name: String, volume: Float) {
+        let path = "/System/Library/Sounds/\(name).aiff"
+        if let sound = NSSound(contentsOfFile: path, byReference: true) {
+            sound.volume = volume
+            sound.play()
         }
     }
     
@@ -253,3 +322,4 @@ class TimerManager: ObservableObject {
         return String(format: "%02d:%02d", minutes, seconds)
     }
 }
+

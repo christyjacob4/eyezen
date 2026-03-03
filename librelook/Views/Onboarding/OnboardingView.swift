@@ -78,18 +78,15 @@ struct OnboardingView: View {
                         }) {
                             Text(currentPage < totalPages - 1 ? "Continue" : "Get Started")
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color(hex: 0x0B0D0F))
                                 .padding(.horizontal, 32)
                                 .padding(.vertical, 12)
                                 .background(
-                                    LinearGradient(
-                                        colors: [Color(hex: 0x5E5CE6), Color(hex: 0x7B6CF6)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
+                                    Capsule()
+                                        .fill(Theme.Colors.primary)
                                 )
                                 .clipShape(Capsule())
-                                .shadow(color: Color(hex: 0x5E5CE6).opacity(0.4), radius: 8, y: 4)
+                                .shadow(color: Theme.Colors.primaryGlow, radius: 8, y: 4)
                         }
                         .buttonStyle(ScaleButtonStyle())
                     }
@@ -123,7 +120,7 @@ struct WelcomePage: View {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [Color(hex: 0x5E5CE6).opacity(0.3), .clear],
+                            colors: [Theme.Colors.primary.opacity(0.2), .clear],
                             center: .center,
                             startRadius: 0,
                             endRadius: 80
@@ -137,7 +134,7 @@ struct WelcomePage: View {
                     .font(.system(size: 64))
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [Color(hex: 0x5E5CE6), Color(hex: 0x30D158)],
+                            colors: [Theme.Colors.primary, Theme.Colors.emerald],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -173,7 +170,7 @@ struct HowItWorksPage: View {
             VStack(spacing: 20) {
                 OnboardingFeatureRow(
                     icon: "clock.fill",
-                    color: Color(hex: 0x5E5CE6),
+                    color: Theme.Colors.primary,
                     title: "Work Timer",
                     description: "Focus for 20 minutes"
                 )
@@ -246,7 +243,7 @@ struct FeatureCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 24))
-                .foregroundStyle(Color(hex: 0x5E5CE6))
+                .foregroundStyle(Theme.Colors.primary)
             
             Text(title)
                 .font(.system(size: 14, weight: .semibold))

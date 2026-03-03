@@ -7,6 +7,8 @@
 
 import SwiftUI
 import Combine
+import CoreText
+import ServiceManagement
 
 @main
 struct LibrelookApp: App {
@@ -49,6 +51,7 @@ class AppState: ObservableObject {
 
     @Published var menuBarTitle: String = "Librelook"
     @Published var menuBarIcon: String = "eyes"
+    @Published var menuBarIconColor: Color = .primary
 
     private init() {}
 }
@@ -64,6 +67,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @AppStorage(StorageKeys.hasCompletedOnboarding) var hasCompletedOnboarding: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Register custom fonts
+        registerCustomFonts()
+
+        // Wire up Launch at Login
+        syncLaunchAtLogin()
+
         // Setup keyboard shortcuts
         shortcutManager = KeyboardShortcutManager(timerManager: timerManager)
 
@@ -98,12 +107,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             switch self.timerManager.state {
             case .working:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = Theme.Colors.primary
             case .paused:
-                AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIcon = "pause.circle.fill"
+                AppState.shared.menuBarIconColor = .orange
             case .onBreak:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = Color(hex: 0x30D158)
             case .idle:
                 AppState.shared.menuBarIcon = "eyes"
+                AppState.shared.menuBarIconColor = .gray
             }
         }
     }
@@ -198,6 +211,50 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("Break window should now be visible: \(window.isVisible)")
     }
     
+    private func syncLaunchAtLogin() {
+        let shouldLaunch = UserDefaults.standard.bool(forKey: StorageKeys.launchAtLogin)
+        if #available(macOS 13.0, *) {
+            do {
+                if shouldLaunch {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                print("Launch at login error: \(error)")
+            }
+        }
+
+        // Observe changes
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.updateLaunchAtLogin()
+        }
+    }
+
+    private func updateLaunchAtLogin() {
+        let shouldLaunch = UserDefaults.standard.bool(forKey: StorageKeys.launchAtLogin)
+        if #available(macOS 13.0, *) {
+            do {
+                if shouldLaunch {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                print("Launch at login update error: \(error)")
+            }
+        }
+    }
+
+    private func registerCustomFonts() {
+        let fontNames = ["Satoshi-Regular", "Satoshi-Medium", "Satoshi-Bold", "Satoshi-Black"]
+        for name in fontNames {
+            if let url = Bundle.main.url(forResource: name, withExtension: "otf") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
+        }
+    }
+
     func closeBreakWindow() {
         print("closeBreakWindow called")
         

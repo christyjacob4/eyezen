@@ -2,6 +2,20 @@
 
 > A beautiful, intelligent macOS application that reduces eye strain, prevents digital fatigue, and promotes healthy work habits through smart break reminders.
 
+## Installation
+
+### Homebrew (Recommended)
+
+```bash
+brew install --cask christyjacob4/librelook/librelook
+```
+
+### Direct Download
+
+Download the latest `Librelook.dmg` from [GitHub Releases](https://github.com/christyjacob4/librelook/releases/latest), open the DMG, and drag Librelook to your Applications folder.
+
+> **Note:** Librelook is currently unsigned. On first launch, right-click the app and select "Open" to bypass Gatekeeper, or go to System Settings > Privacy & Security and click "Open Anyway".
+
 ## Vision
 
 Build a native macOS break reminder application that seamlessly integrates into users' workflows without being intrusive. The app should feel like a thoughtful companion that genuinely cares about the user's wellbeing, not a nagging timer. Every interaction should be delightful, calming, and motivating.
@@ -600,6 +614,74 @@ This project aims to help people maintain their health while working. Contributi
 ## License
 
 [TBD - Consider MIT, Apache 2.0, or GPL depending on project goals]
+
+---
+
+## Feature TODO List
+
+### General & Settings
+- [x] 1. Wire up Launch at Login using ServiceManagement framework
+- [x] 2. Add "Reset All Settings to Defaults" button in General settings
+- [x] 3. Add auto-start timer on app launch toggle
+- [x] 4. Add weekend mode toggle to disable breaks on weekends
+- [x] 5. Add daily break goal setting (target number of breaks)
+- [x] 6. Show help text under Work Interval slider
+- [x] 7. Show help text under Break Duration slider
+- [x] 8. Add privacy note in About section
+- [x] 9. Show actual bundle version from Info.plist in About
+- [x] 10. Add link to project website in About section
+
+### Notifications & Sound
+- [x] 11. Add "Test Notification" button to preview break notifications
+- [x] 12. Add break start sound toggle and picker
+- [x] 13. Add break end sound toggle and picker
+- [x] 14. Add volume control slider for notification sounds
+- [x] 15. Show selected sound name preview label
+
+### Appearance
+- [x] 16. Show background type label overlay on live preview card
+- [x] 17. Add hover highlight effect on photo thumbnails
+- [x] 18. Add "Remove All Photos" button for user photos
+- [x] 19. Add reduce motion accessibility toggle in Appearance
+- [x] 20. Add custom break message text field in Appearance
+
+### Break Screen
+- [x] 21. Show break count for today on break screen ("Break #5 today")
+- [x] 22. Add rotating motivational wellness quotes on break screen
+- [x] 23. Add breathing guide prompt text on break screen
+- [x] 24. Add progress ring around the break countdown timer
+- [x] 25. Add break warmup countdown overlay (3... 2... 1...)
+- [x] 26. Add strict mode toggle that hides skip button during breaks
+- [x] 27. Show remaining snoozes count on break screen
+- [x] 28. Show keyboard shortcut hints on break screen
+- [x] 29. Add fade-in animation when break screen appears
+- [x] 30. Show current clock time on break screen
+- [x] 31. Add "Look at something 20 feet away" tip on break screen
+- [x] 32. Add gentle pulse animation to the eyes icon on break screen
+- [x] 33. Add stretch reminder text rotation on break screen
+- [x] 34. Long break configuration — every N short breaks triggers a longer break
+- [x] 35. Play break start/end sounds when break transitions occur
+
+### Menu Bar
+- [x] 36. Menu bar icon color tint based on timer state
+- [x] 37. Show estimated next break time in menu bar popover
+- [x] 38. Show total focus time today in menu bar header
+- [x] 39. Add micro-break quick action button (5-second break)
+- [x] 40. Show "No data yet" empty state in Stats tab when no breaks taken
+- [x] 41. Add date header ("Today") in Stats tab
+- [x] 42. Add daily goal progress indicator in Stats tab
+
+### Timer & Logic
+- [x] 43. Snooze limit configuration (1-5 snoozes per break cycle)
+- [x] 44. Configurable snooze duration (30s, 60s, 120s)
+- [x] 45. Auto-resume timer after returning from idle
+- [x] 46. Custom timer presets (20-20-20 Rule, Pomodoro, Extended Focus)
+- [x] 47. Pause indicator — "Paused" badge in menu bar popover
+
+### Data & Statistics
+- [x] 48. Session history log (last 20 breaks with timestamps)
+- [x] 49. Export statistics to CSV file
+- [x] 50. Weekly mini bar chart (7-day break history) in Stats tab
 
 ---
 

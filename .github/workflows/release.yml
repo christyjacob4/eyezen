@@ -68,3 +68,45 @@ jobs:
           asset_path: ./build/Librelook.dmg
           asset_name: Librelook.dmg
           asset_content_type: application/x-apple-diskimage
+
+      - name: Update Homebrew Cask
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          SHA256=$(shasum -a 256 ./build/Librelook.dmg | awk '{print $1}')
+          DOWNLOAD_URL="https://github.com/christyjacob4/librelook/releases/download/${GITHUB_REF_NAME}/Librelook.dmg"
+
+          echo "Version: ${VERSION}"
+          echo "SHA256: ${SHA256}"
+
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/christyjacob4/homebrew-librelook.git" homebrew-tap
+          mkdir -p homebrew-tap/Casks
+
+          cat > homebrew-tap/Casks/librelook.rb <<EOF
+          cask "librelook" do
+            version "${VERSION}"
+            sha256 "${SHA256}"
+
+            url "${DOWNLOAD_URL}"
+            name "Librelook"
+            desc "Break reminder and wellness app that reduces eye strain and promotes healthy work habits"
+            homepage "https://github.com/christyjacob4/librelook"
+
+            app "lookaway.app", target: "Librelook.app"
+
+            uninstall quit: "orionlabs.work.librelook"
+
+            zap trash: [
+              "~/Library/Preferences/orionlabs.work.librelook.plist",
+              "~/Library/Application Support/Librelook",
+            ]
+          end
+          EOF
+
+          cd homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Casks/librelook.rb
+          git commit -m "Update librelook to ${VERSION}"
+          git push

@@ -8,82 +8,178 @@ enum BreakBackgroundType: String, CaseIterable {
     var id: String { rawValue }
 }
 
+private let wellnessQuotes: [String] = [
+    "Rest your eyes for a moment.",
+    "Look at something 20 feet away.",
+    "Blink slowly a few times.",
+    "Take a deep breath in... and out.",
+    "Give your eyes a well-deserved rest.",
+    "Focus on a distant object.",
+    "Close your eyes and breathe deeply.",
+    "Let your eyes rest on something green.",
+    "Hydrate — take a sip of water.",
+    "Drop your shoulders, unclench your jaw.",
+]
+
 struct BreakView: View {
     @ObservedObject var timerManager: TimerManager
     @AppStorage(StorageKeys.breakBackgroundType) private var backgroundType: String = BreakBackgroundType.gradient.rawValue
     @AppStorage(StorageKeys.breakBackgroundColor) private var backgroundColor: String = "blue"
     @AppStorage(StorageKeys.breakBackgroundOpacity) private var backgroundOpacity: Double = 0.8
+    @AppStorage(StorageKeys.strictModeEnabled) private var strictMode = false
+    @AppStorage(StorageKeys.customBreakMessage) private var customBreakMessage: String = ""
+    @AppStorage(StorageKeys.reduceMotion) private var reduceMotion = false
+
+    @State private var appeared = false
+    @State private var ringPulse = false
+    @State private var currentQuote: String
+    @State private var delayHovered = false
+    @State private var skipHovered = false
+
+    init(timerManager: TimerManager) {
+        self.timerManager = timerManager
+        _currentQuote = State(initialValue: wellnessQuotes.randomElement() ?? "Rest your eyes for a moment.")
+    }
+
+    private var subtitle: String {
+        customBreakMessage.isEmpty ? currentQuote : customBreakMessage
+    }
 
     var body: some View {
         ZStack {
-            // Background
-            breakBackground
-                .ignoresSafeArea()
-            
-            VStack(spacing: 40) {
-                Spacer()
-                
-                // Icon with glow effect
-                Image(systemName: "eyes")
-                    .font(.system(size: 80))
-                    .foregroundStyle(Theme.Colors.primary)
-                    .shadow(color: Theme.Colors.primary.opacity(0.5), radius: 20)
-                    .symbolEffect(.bounce, value: timerManager.timeRemaining)
-                
-                // Message
-                Text("Look Away")
-                    .font(Theme.Fonts.header(size: 48))
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                
-                Text("Rest your eyes for a moment.")
-                    .font(Theme.Fonts.body(size: 28))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                
-                // Timer
-                Text(timerManager.formattedTime)
-                    .font(.system(size: 96, weight: .thin, design: .monospaced))
-                    .foregroundStyle(Theme.Colors.primary)
-                    .contentTransition(.numericText())
-                
-                Spacer()
-                
-                // Actions
-                HStack(spacing: 30) {
-                    Button(action: {
-                        timerManager.delayBreak(by: 60)
-                    }) {
-                        VStack {
-                            Image(systemName: "goforward.60")
-                                .font(.title)
-                            Text("+1 Min")
-                                .font(.caption)
-                        }
-                        .frame(width: 80, height: 80)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    
-                    Button(action: {
-                        timerManager.skipBreak()
-                    }) {
-                        VStack {
-                            Image(systemName: "play.fill")
-                                .font(.title)
-                            Text("Skip")
-                                .font(.caption)
-                        }
-                        .frame(width: 80, height: 80)
-                        .background(.white)
-                        .foregroundStyle(.black)
-                        .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
+            breakBackground.ignoresSafeArea()
+
+            // Content
+            VStack(spacing: 0) {
+                // Top bar — subtle metadata
+                HStack {
+                    Text(currentTimeString)
+                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.3))
+                    Spacer()
+                    Text("Break #\(timerManager.breaksTakenToday + 1)")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.3))
                 }
-                .padding(.bottom, 60)
+                .padding(.horizontal, 48)
+                .padding(.top, 36)
+
+                Spacer()
+
+                // Center — the hero
+                VStack(spacing: 0) {
+                    // Progress ring with timer inside
+                    ZStack {
+                        // Outer glow ring (breathing)
+                        Circle()
+                            .stroke(Theme.Colors.primary.opacity(0.08), lineWidth: 40)
+                            .frame(width: 220, height: 220)
+                            .scaleEffect(reduceMotion ? 1.0 : (ringPulse ? 1.08 : 1.0))
+
+                        // Track ring
+                        Circle()
+                            .stroke(.white.opacity(0.06), lineWidth: 3)
+                            .frame(width: 200, height: 200)
+
+                        // Progress arc
+                        Circle()
+                            .trim(from: 0, to: timerManager.progress)
+                            .stroke(
+                                Theme.Colors.primary,
+                                style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                            )
+                            .frame(width: 200, height: 200)
+                            .rotationEffect(.degrees(-90))
+                            .animation(reduceMotion ? nil : .linear(duration: 1), value: timerManager.progress)
+
+                        // Timer text
+                        Text(timerManager.formattedTime)
+                            .font(.system(size: 64, weight: .ultraLight, design: .monospaced))
+                            .foregroundStyle(.white)
+                            .contentTransition(.numericText())
+                    }
+
+                    Spacer().frame(height: 40)
+
+                    // Title
+                    Text("Look Away")
+                        .font(.system(size: 36, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .tracking(0.5)
+
+                    Spacer().frame(height: 12)
+
+                    // Subtitle
+                    Text(subtitle)
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 380)
+                }
+
+                Spacer()
+
+                // Bottom — actions
+                HStack(spacing: 14) {
+                    Button(action: { timerManager.delayBreak(by: 60) }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text("1 min")
+                                .font(.system(size: 14, weight: .medium))
+                        }
+                        .foregroundStyle(.white.opacity(delayHovered ? 0.95 : 0.7))
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().strokeBorder(.white.opacity(delayHovered ? 0.15 : 0.06), lineWidth: 1))
+                        .scaleEffect(delayHovered ? 1.04 : 1.0)
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { h in withAnimation(.easeOut(duration: 0.2)) { delayHovered = h } }
+
+                    if !strictMode {
+                        Button(action: { timerManager.skipBreak() }) {
+                            HStack(spacing: 6) {
+                                Text("Skip")
+                                    .font(.system(size: 14, weight: .semibold))
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundStyle(Color(hex: 0x0B0D0F))
+                            .padding(.horizontal, 28)
+                            .padding(.vertical, 12)
+                            .background(Theme.Colors.primary, in: Capsule())
+                            .shadow(color: Theme.Colors.primary.opacity(skipHovered ? 0.5 : 0.25), radius: skipHovered ? 20 : 12, y: 4)
+                            .scaleEffect(skipHovered ? 1.04 : 1.0)
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { h in withAnimation(.easeOut(duration: 0.2)) { skipHovered = h } }
+                    }
+                }
+                .padding(.bottom, 56)
             }
         }
+        .opacity(appeared ? 1 : 0)
         .preferredColorScheme(.dark)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 1.0)) {
+                appeared = true
+            }
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) {
+                    ringPulse = true
+                }
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private var currentTimeString: String {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm a"
+        return f.string(from: Date())
     }
 
     @ViewBuilder
@@ -93,43 +189,27 @@ struct BreakView: View {
         switch type {
         case .gradient:
             ZStack {
-                // Fully opaque base layer
                 Color.black
-                LinearGradient(
-                    colors: gradientColors,
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .opacity(0.5)
+                LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .opacity(0.5)
             }
         case .solidColor:
             ZStack {
-                // Ensure there's always an opaque base
                 Color.black
-                colorFromString(backgroundColor)
-                    .opacity(backgroundOpacity)
+                colorFromString(backgroundColor).opacity(backgroundOpacity)
             }
         case .image:
             if let imagePath = UserDefaults.standard.string(forKey: StorageKeys.breakBackgroundImagePath),
                let nsImage = NSImage(contentsOfFile: imagePath) {
                 ZStack {
-                    // Fully opaque base layer
                     Color.black
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .opacity(backgroundOpacity)
+                    Image(nsImage: nsImage).resizable().aspectRatio(contentMode: .fill).opacity(backgroundOpacity)
                 }
             } else {
-                // Fallback to gradient if image not found
                 ZStack {
                     Color.black
-                    LinearGradient(
-                        colors: [.blue, .purple],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    .opacity(0.5)
+                    LinearGradient(colors: [Theme.Colors.primary, Theme.Colors.emerald], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        .opacity(0.5)
                 }
             }
         }
@@ -137,26 +217,37 @@ struct BreakView: View {
 
     private var gradientColors: [Color] {
         switch backgroundColor {
-        case "blue":
-            return [.blue, .purple]
-        case "green":
-            return [Theme.Colors.primary, Color(hex: 0x2CE5A0)] // Theme green gradient
-        case "orange":
-            return [.orange, .pink]
-        case "purple":
-            return [.purple, .indigo]
-        default:
-            return [Theme.Colors.primary.opacity(0.6), Color(hex: 0x2CE5A0).opacity(0.4)] // Default to theme green
+        case "aurora", "blue", "green": return [Theme.Colors.primary, Theme.Colors.emerald]
+        case "ocean": return [.blue, .cyan]
+        case "sunset", "orange": return [.orange, .pink]
+        case "twilight", "purple": return [.purple, .indigo]
+        case "rose": return [.pink, .red]
+        case "midnight": return [Color(hex: 0x191970), Color(hex: 0x000033)]
+        case "ember": return [.red, .orange]
+        case "forest": return [Color(hex: 0x228B22), Theme.Colors.emerald]
+        default: return [Theme.Colors.primary.opacity(0.6), Theme.Colors.emerald.opacity(0.4)]
         }
     }
 
     private func colorFromString(_ colorName: String) -> Color {
+        if colorName.hasPrefix("hex:") {
+            let hex = String(colorName.dropFirst(4))
+            if let value = UInt(hex, radix: 16) { return Color(hex: value) }
+            return .blue
+        }
         switch colorName {
         case "blue": return .blue
+        case "cyan": return .cyan
+        case "teal": return .teal
         case "green": return .green
+        case "mint": return .mint
+        case "yellow": return .yellow
         case "orange": return .orange
-        case "purple": return .purple
         case "red": return .red
+        case "pink": return .pink
+        case "purple": return .purple
+        case "indigo": return .indigo
+        case "gray": return .gray
         case "black": return .black
         default: return .blue
         }

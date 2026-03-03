@@ -2,9 +2,11 @@ import Foundation
 import Combine
 import AppKit
 import AVFoundation
+import IOKit
 
 class AutoPauseManager: ObservableObject {
     @Published var shouldPause: Bool = false
+    @Published var isUserIdle: Bool = false
 
     private var timer: Timer?
     private var cancellables = Set<AnyCancellable>()
@@ -52,9 +54,34 @@ class AutoPauseManager: ObservableObject {
             shouldAutoPause = true
         }
 
+        // Check idle state (5 min threshold)
+        let idleSeconds = systemIdleTime()
+        let idle = idleSeconds > 300
+
         DispatchQueue.main.async {
             self.shouldPause = shouldAutoPause
+            self.isUserIdle = idle
         }
+    }
+
+    private func systemIdleTime() -> TimeInterval {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"), &iterator) == KERN_SUCCESS else {
+            return 0
+        }
+        defer { IOObjectRelease(iterator) }
+
+        let entry = IOIteratorNext(iterator)
+        guard entry != 0 else { return 0 }
+        defer { IOObjectRelease(entry) }
+
+        var unmanagedDict: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(entry, &unmanagedDict, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+              let dict = unmanagedDict?.takeRetainedValue() as? [String: Any],
+              let idleObj = dict["HIDIdleTime"] as? Int64 else {
+            return 0
+        }
+        return TimeInterval(idleObj) / 1_000_000_000
     }
 
     private func isCameraInUse() -> Bool {
