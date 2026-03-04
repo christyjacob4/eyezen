@@ -82,7 +82,17 @@ struct MenuBarView: View {
                 .buttonStyle(HoverButtonStyle())
                 .focusable(false)
 
-                Button(action: { NSApplication.shared.terminate(nil) }) {
+                Button(action: {
+                    let alert = NSAlert()
+                    alert.messageText = "Quit Eyezen?"
+                    alert.informativeText = "Are you sure you want to quit Eyezen?"
+                    alert.alertStyle = .warning
+                    alert.addButton(withTitle: "Quit")
+                    alert.addButton(withTitle: "Cancel")
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        NSApplication.shared.terminate(nil)
+                    }
+                }) {
                     Image(systemName: "power")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.red.opacity(0.75))
@@ -194,9 +204,9 @@ struct MenuBarView: View {
         HStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(color)
+                .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
-                .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
+                .background(color, in: RoundedRectangle(cornerRadius: 6))
             Text(label)
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.Colors.textSecondary)
@@ -256,7 +266,7 @@ struct MenuBarView: View {
                             .font(.system(size: 10)).foregroundStyle(Theme.Colors.primary)
                         Label("\(timerManager.breaksTakenToday)", systemImage: "cup.and.saucer.fill")
                             .font(.system(size: 10)).foregroundStyle(Theme.Colors.iconPink)
-                        Label("\(timerManager.statisticsManager.todayStats.breaksSkipped)", systemImage: "xmark")
+                        Label("\(timerManager.statisticsManager.todayBreaksSkipped)", systemImage: "xmark")
                             .font(.system(size: 10)).foregroundStyle(Theme.Colors.textTertiary)
                     }
                 }
@@ -325,11 +335,11 @@ struct MenuBarView: View {
                             p.move(to: CGPoint(x: 12, y: avgY))
                             p.addLine(to: CGPoint(x: 260, y: avgY))
                         }
-                        .stroke(Theme.Colors.primary.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .stroke(Theme.Colors.chartAvgLine, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
 
                         Text("avg \(String(format: "%.1f", avgCompleted))")
                             .font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(Theme.Colors.primary.opacity(0.7))
+                            .foregroundStyle(Theme.Colors.chartAvgLine)
                             .position(x: 248, y: avgY - 7)
                     }
 
@@ -355,7 +365,7 @@ struct MenuBarView: View {
                                 // Count above bar
                                 Text(total > 0 ? "\(total)" : "")
                                     .font(.system(size: 8, weight: .bold))
-                                    .foregroundStyle(isHovered ? Theme.Colors.primary : Theme.Colors.textTertiary)
+                                    .foregroundStyle(isHovered ? Theme.Colors.chartCompleted : Theme.Colors.textTertiary)
                                     .frame(height: 10)
 
                                 // Stacked bar
@@ -367,12 +377,12 @@ struct MenuBarView: View {
                                     VStack(spacing: 0) {
                                         if day.skipped > 0 {
                                             Rectangle()
-                                                .fill(Color.primary.opacity(0.2))
+                                                .fill(Theme.Colors.chartSkipped)
                                                 .frame(height: max(3, CGFloat(day.skipped) / CGFloat(maxVal) * chartHeight))
                                         }
                                         if day.completed > 0 {
                                             Rectangle()
-                                                .fill(Theme.Colors.primary)
+                                                .fill(Theme.Colors.chartCompleted)
                                                 .frame(height: max(4, CGFloat(day.completed) / CGFloat(maxVal) * chartHeight))
                                         }
                                     }

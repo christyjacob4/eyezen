@@ -48,24 +48,23 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selectedTab) {
-                ForEach(filteredTabs) { tab in
-                    NavigationLink(value: tab) {
-                        Label {
-                            Text(tab.rawValue)
-                        } icon: {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white)
-                                .frame(width: 22, height: 22)
-                                .background(tab.color.gradient, in: RoundedRectangle(cornerRadius: 5))
-                        }
-                    }
+            List(filteredTabs, selection: $selectedTab) { tab in
+                Label {
+                    Text(tab.rawValue)
+                } icon: {
+                    Image(systemName: tab.icon)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 26)
+                        .background(tab.color.gradient, in: RoundedRectangle(cornerRadius: 6))
                 }
+                .tag(tab)
             }
             .listStyle(.sidebar)
-            .searchable(text: $searchText, placement: .sidebar, prompt: "Search")
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
+            .toolbar {
+                Color.clear.frame(height: 0)
+            }
         } detail: {
             switch selectedTab {
             case .general:
@@ -77,7 +76,7 @@ struct SettingsView: View {
             case .notifications:
                 NotificationsSettingsView()
             case .about:
-                AboutSettingsView()
+                AboutSettingsView(timerManager: timerManager)
             case .none:
                 Text("Select a setting")
                     .foregroundStyle(.secondary)
@@ -1155,6 +1154,8 @@ struct AppearanceSettingsView: View {
 // MARK: - About Settings
 
 struct AboutSettingsView: View {
+    @ObservedObject var timerManager: TimerManager
+
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
@@ -1215,8 +1216,7 @@ struct AboutSettingsView: View {
     }
 
     private func exportCSV() {
-        let stats = StatisticsManager()
-        let csv = stats.exportToCSV()
+        let csv = timerManager.statisticsManager.exportToCSV()
 
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "eyezen-stats.csv"

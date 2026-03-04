@@ -7,13 +7,10 @@ import IOKit
 class AutoPauseManager: ObservableObject {
     @Published var shouldPause: Bool = false
     @Published var isUserIdle: Bool = false
+    @Published var currentPauseReason: String?
 
     private var timer: Timer?
     private var cancellables = Set<AnyCancellable>()
-
-    // Store the last known state
-    private var lastCameraInUse = false
-    private var lastMicInUse = false
 
     init() {
         startMonitoring()
@@ -23,7 +20,7 @@ class AutoPauseManager: ObservableObject {
         // Delay the first check to avoid false positives on app launch
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self = self else { return }
-            
+
             // Check every 5 seconds
             self.timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
                 self?.checkAutoPauseConditions()
@@ -38,29 +35,38 @@ class AutoPauseManager: ObservableObject {
 
     private func checkAutoPauseConditions() {
         var shouldAutoPause = false
+        var reason: String?
 
         // Check if camera is in use (video calls)
         if isCameraInUse() {
             shouldAutoPause = true
+            reason = "meeting"
         }
 
         // Check if screen is being recorded
         if isScreenRecording() {
             shouldAutoPause = true
+            reason = reason ?? "screen_sharing"
         }
 
         // Check if any video conferencing apps are running
         if isVideoConferencingAppActive() {
             shouldAutoPause = true
+            reason = reason ?? "meeting"
         }
 
         // Check idle state (5 min threshold)
         let idleSeconds = systemIdleTime()
         let idle = idleSeconds > 300
+        if idle {
+            shouldAutoPause = true
+            reason = reason ?? "idle"
+        }
 
         DispatchQueue.main.async {
             self.shouldPause = shouldAutoPause
             self.isUserIdle = idle
+            self.currentPauseReason = shouldAutoPause ? reason : nil
         }
     }
 
@@ -85,7 +91,6 @@ class AutoPauseManager: ObservableObject {
     }
 
     private func isCameraInUse() -> Bool {
-        // Check if camera is in use
         let devices = AVCaptureDevice.devices()
         for device in devices {
             if device.hasMediaType(.video) || device.hasMediaType(.muxed) {
@@ -98,8 +103,6 @@ class AutoPauseManager: ObservableObject {
     }
 
     private func isScreenRecording() -> Bool {
-        // On macOS 13+, we can use ScreenCaptureKit
-        // For now, we'll check for common screen recording apps
         let screenRecordingApps = [
             "QuickTime Player",
             "OBS",

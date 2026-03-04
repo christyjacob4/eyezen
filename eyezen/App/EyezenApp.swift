@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 import Combine
 import CoreText
 import ServiceManagement
@@ -17,10 +18,12 @@ struct EyezenApp: App {
 
     var body: some Scene {
         MenuBar(appState: appState, timerManager: appDelegate.timerManager)
+            .modelContainer(appDelegate.modelContainer)
 
         Settings {
             SettingsView(timerManager: appDelegate.timerManager)
         }
+        .modelContainer(appDelegate.modelContainer)
     }
 }
 
@@ -33,7 +36,7 @@ private struct MenuBar: Scene {
             MenuBarView(timerManager: timerManager)
         } label: {
             // Always show the eye logo
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Image(systemName: appState.menuBarIcon)
                     .symbolRenderingMode(.hierarchical)
                 if appState.menuBarTitle != "Eyezen" {
@@ -56,8 +59,22 @@ class AppState: ObservableObject {
     private init() {}
 }
 
+/// Shared ModelContainer accessible by both the app and tests.
+enum SharedModelContainer {
+    static let shared: ModelContainer = {
+        let isTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let config = ModelConfiguration(isStoredInMemoryOnly: isTest)
+        do {
+            return try ModelContainer(for: Session.self, Pause.self, DailySnapshot.self, configurations: config)
+        } catch {
+            fatalError("Failed to create ModelContainer: \(error)")
+        }
+    }()
+}
+
 class AppDelegate: NSObject, NSApplicationDelegate {
-    var timerManager = TimerManager()
+    let modelContainer = SharedModelContainer.shared
+    var timerManager: TimerManager!
     var breakWindow: NSWindow?
     var onboardingWindow: NSWindow?
     var cancellables = Set<AnyCancellable>()
@@ -65,6 +82,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarUpdateTimer: Timer?
 
     @AppStorage(StorageKeys.hasCompletedOnboarding) var hasCompletedOnboarding: Bool = false
+
+    override init() {
+        super.init()
+        let modelContext = modelContainer.mainContext
+        timerManager = TimerManager(modelContext: modelContext)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Register custom fonts
@@ -102,8 +125,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateMenuBar() {
         let showTime = UserDefaults.standard.bool(forKey: StorageKeys.showTimeInMenuBar)
         DispatchQueue.main.async {
-            AppState.shared.menuBarTitle = showTime ? self.timerManager.formattedTime : "Eyezen"
-            
+            AppState.shared.menuBarTitle = showTime ? self.timerManager.formattedTimeShort : "Eyezen"
+
             switch self.timerManager.state {
             case .working:
                 AppState.shared.menuBarIcon = "eyes"
@@ -120,39 +143,39 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
-    
+
     func showOnboardingWindow() {
-        guard onboardingWindow == nil else { 
+        guard onboardingWindow == nil else {
             onboardingWindow?.makeKeyAndOrderFront(nil)
-            return 
+            return
         }
-        
+
         let onboardingView = OnboardingView(isPresented: Binding(
             get: { !self.hasCompletedOnboarding },
             set: { if !$0 { self.closeOnboardingWindow() } }
         ))
-        
+
         let hostingController = NSHostingController(rootView: onboardingView)
-        
+
         let window = NSWindow(contentViewController: hostingController)
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.title = "Welcome to Eyezen"
         window.titlebarAppearsTransparent = true
         window.center()
         window.isReleasedWhenClosed = false
-        
+
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        
+
         self.onboardingWindow = window
     }
-    
+
     func closeOnboardingWindow() {
         hasCompletedOnboarding = true
         onboardingWindow?.close()
         onboardingWindow = nil
     }
-    
+
     func handleStateChange(_ state: TimerState) {
         if state == .onBreak {
             showBreakWindow()
@@ -160,10 +183,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             closeBreakWindow()
         }
     }
-    
+
     func showBreakWindow() {
         print("showBreakWindow called, current breakWindow: \(String(describing: breakWindow))")
-        
+
         // Close existing window if any
         if breakWindow != nil {
             closeBreakWindow()
@@ -199,18 +222,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Store reference BEFORE showing
         self.breakWindow = window
-        
+
         // Show the window
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)
-        
+
         // Pause media if setting is enabled
         MediaController.shared.pauseMediaForBreak()
-        
+
         print("Break window should now be visible: \(window.isVisible)")
     }
-    
+
     private func syncLaunchAtLogin() {
         let shouldLaunch = UserDefaults.standard.bool(forKey: StorageKeys.launchAtLogin)
         if #available(macOS 13.0, *) {
@@ -257,10 +280,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func closeBreakWindow() {
         print("closeBreakWindow called")
-        
+
         // Resume media if it was paused by us
         MediaController.shared.resumeMediaAfterBreak()
-        
+
         // Restore menu bar and dock
         NSApp.presentationOptions = []
 

@@ -8,50 +8,24 @@ enum BreakBackgroundType: String, CaseIterable {
     var id: String { rawValue }
 }
 
-private let wellnessQuotes: [String] = [
-    "Rest your eyes for a moment.",
-    "Look at something 20 feet away.",
-    "Blink slowly a few times.",
-    "Take a deep breath in... and out.",
-    "Give your eyes a well-deserved rest.",
-    "Focus on a distant object.",
-    "Close your eyes and breathe deeply.",
-    "Let your eyes rest on something green.",
-    "Hydrate — take a sip of water.",
-    "Drop your shoulders, unclench your jaw.",
-]
-
 struct BreakView: View {
     @ObservedObject var timerManager: TimerManager
     @AppStorage(StorageKeys.breakBackgroundType) private var backgroundType: String = BreakBackgroundType.gradient.rawValue
     @AppStorage(StorageKeys.breakBackgroundColor) private var backgroundColor: String = "blue"
     @AppStorage(StorageKeys.breakBackgroundOpacity) private var backgroundOpacity: Double = 0.8
     @AppStorage(StorageKeys.strictModeEnabled) private var strictMode = false
-    @AppStorage(StorageKeys.customBreakMessage) private var customBreakMessage: String = ""
     @AppStorage(StorageKeys.reduceMotion) private var reduceMotion = false
 
     @State private var appeared = false
-    @State private var ringPulse = false
-    @State private var currentQuote: String
     @State private var delayHovered = false
     @State private var skipHovered = false
-
-    init(timerManager: TimerManager) {
-        self.timerManager = timerManager
-        _currentQuote = State(initialValue: wellnessQuotes.randomElement() ?? "Rest your eyes for a moment.")
-    }
-
-    private var subtitle: String {
-        customBreakMessage.isEmpty ? currentQuote : customBreakMessage
-    }
 
     var body: some View {
         ZStack {
             breakBackground.ignoresSafeArea()
 
-            // Content
             VStack(spacing: 0) {
-                // Top bar — subtle metadata
+                // Top bar — time and break counter
                 HStack {
                     Text(currentTimeString)
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
@@ -66,56 +40,14 @@ struct BreakView: View {
 
                 Spacer()
 
-                // Center — the hero
-                VStack(spacing: 0) {
-                    // Progress ring with timer inside
-                    ZStack {
-                        // Outer glow ring (breathing)
-                        Circle()
-                            .stroke(Theme.Colors.primary.opacity(0.08), lineWidth: 40)
-                            .frame(width: 220, height: 220)
-                            .scaleEffect(reduceMotion ? 1.0 : (ringPulse ? 1.08 : 1.0))
-
-                        // Track ring
-                        Circle()
-                            .stroke(.white.opacity(0.06), lineWidth: 3)
-                            .frame(width: 200, height: 200)
-
-                        // Progress arc
-                        Circle()
-                            .trim(from: 0, to: timerManager.progress)
-                            .stroke(
-                                Theme.Colors.primary,
-                                style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                            )
-                            .frame(width: 200, height: 200)
-                            .rotationEffect(.degrees(-90))
-                            .animation(reduceMotion ? nil : .linear(duration: 1), value: timerManager.progress)
-
-                        // Timer text
-                        Text(timerManager.formattedTime)
-                            .font(.system(size: 64, weight: .ultraLight, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .contentTransition(.numericText())
-                    }
-
-                    Spacer().frame(height: 40)
-
-                    // Title
-                    Text("Look Away")
-                        .font(.system(size: 36, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .tracking(0.5)
-
-                    Spacer().frame(height: 12)
-
-                    // Subtitle
-                    Text(subtitle)
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.45))
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 380)
-                }
+                // Center — large flip timer (same style as menubar)
+                Text(timerManager.formattedTime)
+                    .font(.system(size: 96, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .shadow(color: Theme.Colors.primary.opacity(0.3), radius: 20)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: timerManager.formattedTime)
 
                 Spacer()
 
@@ -166,11 +98,6 @@ struct BreakView: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 1.0)) {
                 appeared = true
             }
-            if !reduceMotion {
-                withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) {
-                    ringPulse = true
-                }
-            }
         }
     }
 
@@ -181,6 +108,8 @@ struct BreakView: View {
         f.dateFormat = "h:mm a"
         return f.string(from: Date())
     }
+
+    // MARK: - Background
 
     @ViewBuilder
     private var breakBackground: some View {
