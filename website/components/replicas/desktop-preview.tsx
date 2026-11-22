@@ -102,7 +102,7 @@ export function DesktopPreview({ className }: { className?: string }) {
       */}
       <div
         aria-hidden
-        className="absolute bottom-[-52px] left-[5%] hidden w-[min(400px,46%)] animate-in fade-in slide-in-from-bottom-8 fill-mode-both delay-1000 duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] xl:block"
+        className="absolute bottom-[-40px] left-[5%] hidden w-[min(400px,46%)] animate-in fade-in slide-in-from-bottom-8 fill-mode-both delay-1000 duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] xl:block"
       >
         <div className="rounded-[12px] shadow-[0_28px_60px_-18px_rgb(7_11_9/0.55),0_0_0_1px_rgb(255_255_255/0.08)]">
           <FocusCard id="hero-card" responsive={false} />

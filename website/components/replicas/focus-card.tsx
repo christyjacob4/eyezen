@@ -286,7 +286,7 @@ function WeekRibbons({ delay, responsive }: { delay: number; responsive: boolean
             "[--label-size:calc(var(--u)*14)] [--label-color:rgb(255_255_255/0.4)]",
             responsive && "@max-2xl/card:[--label-size:calc(var(--u)*17)]",
           )}
-          oddLabelClassName={responsive ? "@max-2xl/card:hidden" : undefined}
+          sparseLabelClassName={responsive ? "@max-2xl/card:hidden" : undefined}
         />
       </div>
     </div>

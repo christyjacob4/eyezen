@@ -39,9 +39,9 @@ export type DayData = {
   breaks: number[];
 };
 
-/** The ribbon shows 8 AM to 7 PM. */
+/** The ribbon shows 8 AM to 8 PM: an even 12 hours, so every other label still ends on 8 PM. */
 export const RIBBON_START = 8 * 60;
-export const RIBBON_END = 19 * 60;
+export const RIBBON_END = 20 * 60;
 
 const at = (clock: string) => {
   const [h, m] = clock.split(":").map(Number);
@@ -294,7 +294,7 @@ function generateDay(total: number, seed: number): DayData {
     else merged.push({ ...s });
   }
 
-  // Squeeze into the ribbon window if the gaps pushed the day past 7 PM.
+  // Squeeze into the ribbon window if the gaps pushed the day past the end of the ribbon.
   const overflow = merged.at(-1)!.end - (RIBBON_END - 10);
   if (overflow > 0) {
     const shift = Math.min(overflow, merged[0].start - RIBBON_START - 10);

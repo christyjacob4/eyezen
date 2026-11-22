@@ -177,11 +177,15 @@ export function HourLabels({
   from = RIBBON_START,
   to = RIBBON_END,
   oddLabelClassName,
+  sparseLabelClassName,
   className,
 }: {
   from?: number;
   to?: number;
+  /** Classes for every other label, e.g. to thin them out on phones. */
   oddLabelClassName?: string;
+  /** Classes for all but every fourth label, for very narrow ribbons. */
+  sparseLabelClassName?: string;
   className?: string;
 }) {
   const hours = Array.from({ length: (to - from) / 60 + 1 }, (_, i) => from / 60 + i);
@@ -202,6 +206,7 @@ export function HourLabels({
             "tabular absolute top-0 leading-none whitespace-nowrap",
             i === 0 ? "translate-x-0" : i === hours.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
             i % 2 === 1 && oddLabelClassName,
+            i % 4 !== 0 && sparseLabelClassName,
           )}
           style={{ left: `${(i / (hours.length - 1)) * 100}%` }}
         >
