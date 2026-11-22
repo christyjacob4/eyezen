@@ -307,7 +307,7 @@ private struct AboutPane: View {
                 Link("Source code on GitHub", destination: URL(string: "https://github.com/christyjacob4/eyezen")!)
                 Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen/issues")!)
             } footer: {
-                Text("Free and open source under the MIT License.")
+                Text("Free to use. The source is on GitHub to read; see the license there.")
             }
         }
         .formStyle(.grouped)

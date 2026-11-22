@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { Block, Section } from "@/components/ui/section";
 import { site } from "@/lib/site";
 
-const stack = ["Swift 6", "SwiftUI", "SwiftData", "App Intents", "MIT license"];
+const stack = ["Swift 6", "SwiftUI", "SwiftData", "App Intents", "Source available"];
 
 export function OpenSource() {
   return (
@@ -16,11 +16,11 @@ export function OpenSource() {
               id="open-source-title"
               className="max-w-[16ch] text-[32px] leading-[1.06] font-medium tracking-[-0.035em] text-balance sm:text-[40px]"
             >
-              Free and open source. No catch.
+              Free, with nothing to hide.
             </h2>
             <p className="mt-5 max-w-[46ch] text-[16px] leading-relaxed text-muted-foreground text-pretty">
-              There&rsquo;s no pro tier, no trial and no account. Eyezen is MIT licensed: read the code, build it
-              yourself, or help make it better.
+              There&rsquo;s no pro tier, no trial and no account. The full source is on GitHub, so you can see
+              exactly what Eyezen does with your data.
             </p>
             <ul className="mt-6 flex flex-wrap gap-1.5">
               {stack.map((item) => (
@@ -50,19 +50,17 @@ export function OpenSource() {
                 <span className="size-2.5 rounded-full bg-[#ff5f57]" />
                 <span className="size-2.5 rounded-full bg-[#febc2e]" />
                 <span className="size-2.5 rounded-full bg-[#28c840]" />
-                <span className="ml-2 text-[11.5px] text-muted-foreground">Build from source</span>
+                <span className="ml-2 text-[11.5px] text-muted-foreground">Install</span>
               </div>
               <pre className="p-4 font-mono text-[12.5px] leading-7 whitespace-pre-wrap text-foreground [overflow-wrap:anywhere] sm:whitespace-pre sm:[overflow-wrap:normal] sm:overflow-x-auto">
                 <code>
-                  <span className="text-muted-foreground"># Clone the repository</span>
-                  {"\n"}
-                  <span className="text-primary">$</span> git clone {site.repo}
-                  {"\n"}
-                  <span className="text-primary">$</span> open eyezen/eyezen.xcodeproj
-                  {"\n\n"}
-                  <span className="text-muted-foreground"># Or install the release build</span>
+                  <span className="text-muted-foreground"># Install with Homebrew</span>
                   {"\n"}
                   <span className="text-primary">$</span> {site.brew}
+                  {"\n\n"}
+                  <span className="text-muted-foreground"># Or open the DMG from the latest release</span>
+                  {"\n"}
+                  <span className="text-primary">$</span> open Eyezen.dmg
                 </code>
               </pre>
             </div>

@@ -55,7 +55,7 @@ export function Hero() {
           <ul className={`${rise} mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground delay-300`}>
             <li className="inline-flex items-center gap-1.5">
               <Icon icon={LicenseIcon} size={15} />
-              Free and open source
+              Free, no account
             </li>
             <li className="inline-flex items-center gap-1.5">
               <Icon icon={ComputerIcon} size={15} />

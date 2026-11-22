@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Eyezen: focus deeply, rest your eyes. A free, open-source menu bar app for macOS 26.";
+export const alt = "Eyezen: focus deeply, rest your eyes. A free menu bar app for macOS 26.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -50,7 +50,7 @@ export default function OpengraphImage() {
             <span>Rest your eyes.</span>
           </div>
           <div style={{ marginTop: 32, fontSize: 28, lineHeight: 1.4, color: "#6b6560" }}>
-            Free, open-source break reminders, eye exercises and private insights for your Mac.
+            Free break reminders, eye exercises and private insights for your Mac.
           </div>
         </div>
         <div style={{ display: "flex", position: "relative", width: RING, height: RING }}>

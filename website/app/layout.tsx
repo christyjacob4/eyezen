@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     "Pomodoro",
     "eye exercises",
     "time tracking",
-    "open source",
+    "free",
   ],
   authors: [{ name: "Eyezen contributors", url: site.repo }],
   openGraph: {
