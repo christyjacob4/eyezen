@@ -10,6 +10,7 @@ import { Navbar } from "@/components/sections/navbar";
 import { OpenSource } from "@/components/sections/open-source";
 import { Privacy } from "@/components/sections/privacy";
 import { Science } from "@/components/sections/science";
+import { ShareCard } from "@/components/sections/share-card";
 import { SmartPause } from "@/components/sections/smart-pause";
 
 export default function Home() {
@@ -29,6 +30,7 @@ export default function Home() {
         <Features />
         <Exercises />
         <Insights />
+        <ShareCard />
         <SmartPause />
         <Science />
         <Privacy />
