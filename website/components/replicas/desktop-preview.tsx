@@ -8,6 +8,7 @@ import { exercises } from "@/lib/exercises";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BreakCard } from "./break-card";
+import { FocusCard } from "./focus-card";
 import { MenubarPopover } from "./menubar-popover";
 
 const FOCUS_SECONDS = 20 * 60;
@@ -96,6 +97,19 @@ export function DesktopPreview({ className }: { className?: string }) {
       <EditorWindow />
 
       {/*
+        A freshly shared Focus Card, peeking up from the bottom of the desktop.
+        It sits under the popover, so the glass blurs it where they overlap.
+      */}
+      <div
+        aria-hidden
+        className="absolute bottom-[-52px] left-[5%] hidden w-[min(400px,46%)] animate-in fade-in slide-in-from-bottom-8 fill-mode-both delay-1000 duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] xl:block"
+      >
+        <div className="rounded-[12px] shadow-[0_28px_60px_-18px_rgb(7_11_9/0.55),0_0_0_1px_rgb(255_255_255/0.08)]">
+          <FocusCard id="hero-card" responsive={false} />
+        </div>
+      </div>
+
+      {/*
         The entrance animation sits on the glass panel itself: an animated
         wrapper would become the backdrop root and the blur would see nothing.
       */}
@@ -171,7 +185,7 @@ function MenuBar({ remaining, onBreak, paused }: { remaining: number; onBreak: b
         <Icon icon={Wifi01Icon} size={14} className="hidden sm:block" />
         <Icon icon={BatteryFullIcon} size={16} className="hidden sm:block" />
         <Icon icon={ToggleOnIcon} size={15} className="hidden sm:block" />
-        <span className="tabular">Sun 9:41</span>
+        <span className="tabular">Sun 6:02 PM</span>
       </div>
     </div>
   );

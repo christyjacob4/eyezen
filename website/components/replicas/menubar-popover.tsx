@@ -14,16 +14,17 @@ import { ProgressRing } from "./progress-ring";
 
 type TopApp = { app: AppName; name: string; detail?: string; duration: string; share: number };
 
+// The same sample Sunday as the Focus Card and the dashboard.
 const topApps: TopApp[] = [
-  { app: "xcode", name: "Xcode", duration: "1h 20m", share: 1 },
-  { app: "chrome", name: "Chrome", detail: "github.com · youtube.com", duration: "54m", share: 0.68 },
-  { app: "ghostty", name: "Ghostty — Claude Code", duration: "42m", share: 0.52 },
+  { app: "xcode", name: "Xcode", duration: "1h 56m", share: 1 },
+  { app: "chrome", name: "Chrome", detail: "youtube.com · github.com", duration: "1h 8m", share: 68 / 116 },
+  { app: "ghostty", name: "Ghostty — Claude Code", duration: "30m", share: 30 / 116 },
 ];
 
 const stats = [
-  { label: "Focus", value: "3h 12m" },
-  { label: "Breaks", value: "9/12" },
-  { label: "Streak", value: "4d" },
+  { label: "Focus", value: "5h 12m" },
+  { label: "Breaks", value: "14/15" },
+  { label: "Streak", value: "6d" },
 ];
 
 type MenubarPopoverProps = {
