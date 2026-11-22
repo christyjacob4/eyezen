@@ -3,6 +3,7 @@ import {
   CodeIcon,
   CompassIcon,
   GlobeIcon,
+  Note01Icon,
   PenTool03Icon,
   TerminalIcon,
 } from "@hugeicons/core-free-icons";
@@ -21,6 +22,7 @@ const glyphs = {
   ghostty: { icon: TerminalIcon, className: "bg-[#26231f] text-[#e7e5e4] ring-1 ring-inset ring-white/10" },
   slack: { icon: BubbleChatIcon, className: "bg-[#6d3a83] text-white" },
   figma: { icon: PenTool03Icon, className: "bg-[#e9622f] text-white" },
+  notion: { icon: Note01Icon, className: "bg-white text-[#1c1917] ring-1 ring-inset ring-black/10" },
 } satisfies Record<string, { icon: IconSvgElement; className: string }>;
 
 export type AppName = keyof typeof glyphs;
