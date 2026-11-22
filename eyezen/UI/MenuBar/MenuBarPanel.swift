@@ -4,6 +4,8 @@ import SwiftUI
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @State private var summary: ActivitySummary = .empty
+    @State private var records: [SegmentRecord] = []
+    @State private var breakTimes: [Date] = []
 
     private var engine: FocusEngine { model.engine }
     private var prefs: Preferences { model.prefs }
@@ -19,7 +21,7 @@ struct MenuBarPanel: View {
         }
         .padding(16)
         .frame(width: 340)
-        .task(id: model.tracker.revision) {
+        .task(id: "\(model.tracker.revision)-\(model.stats.revision)") {
             // Reload on segment changes, and every 30 s for the segment in progress.
             while !Task.isCancelled {
                 reloadSummary()
@@ -29,7 +31,11 @@ struct MenuBarPanel: View {
     }
 
     private func reloadSummary() {
-        summary = ActivitySummary.make(from: model.tracker.records(on: .now))
+        records = model.tracker.records(on: .now)
+        summary = ActivitySummary.make(from: records)
+        breakTimes = model.stats.sessions(on: .now)
+            .filter { $0.type != "focus" && ($0.outcome == "completed" || $0.outcome == "natural") }
+            .map(\.startTime)
     }
 
     // MARK: Header
@@ -246,6 +252,10 @@ struct MenuBarPanel: View {
             } else if summary.apps.isEmpty {
                 EmptyHint(symbol: "chart.bar", title: "Nothing yet", message: "Your apps and sites will show up here.")
             } else {
+                RhythmRibbon(records: records, breaks: breakTimes,
+                             range: RhythmRibbon.dayRange(for: .now, records: records, breaks: breakTimes),
+                             stripHeight: 12, showsHours: false)
+                    .padding(.bottom, 2)
                 let top = summary.apps.prefix(4)
                 let maxDuration = top.first?.duration ?? 1
                 ForEach(top) { app in

@@ -28,6 +28,7 @@ The project uses TypeScript 7, the native compiler, which has no JavaScript API:
 
 - `app/`: root layout (fonts, metadata, theme script), page, icons, Open Graph image
 - `components/sections/`: one file per page section
-- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar popover, break overlay, dashboard). They use sample data.
+- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar popover, break overlay, dashboard, Focus Card, rhythm ribbon, heatmap, eye-rest ring, insight cards). They use the sample day in `lib/sample-data.ts`.
+- `components/motion/`: scroll-triggered chart motion. Charts animate with plain CSS keyframes (the `m-*` classes in `app/globals.css`) once a `<Reveal>` comes into view, so screen recorders and HTML-to-video tools can pause and seek them. Without JavaScript or with reduced motion, everything renders complete.
 - `components/ui/`: shared primitives (button, accordion, icon, section blocks)
 - `lib/`: site constants, exercise definitions, formatting helpers

@@ -1,0 +1,193 @@
+import Foundation
+
+/// A short, personal fact about a day, with an optional tiny chart.
+struct DayInsight: Identifiable, Hashable, Sendable {
+    enum Kind: String, Sendable {
+        case peakHour, longestRun, deepWork, breaks, trend, claude, distraction, switches
+    }
+
+    let kind: Kind
+    /// "Peak focus"
+    let title: String
+    /// "10–11 AM"
+    let value: String
+    /// "52 min of focused work"
+    let detail: String
+    /// Values for a sparkline or mini bars; empty for none.
+    var series: [Double] = []
+    /// The index in `series` to emphasise.
+    var highlight: Int?
+    /// For trends: whether the change is good news.
+    var isPositive: Bool?
+
+    var id: String { kind.rawValue }
+
+    var symbol: String {
+        switch kind {
+        case .peakHour: "sun.max.fill"
+        case .longestRun: "bolt.fill"
+        case .deepWork: "brain.head.profile"
+        case .breaks: "leaf.fill"
+        case .trend: isPositive == false ? "arrow.down.right" : "arrow.up.right"
+        case .claude: "terminal.fill"
+        case .distraction: "play.rectangle.fill"
+        case .switches: "arrow.left.arrow.right"
+        }
+    }
+}
+
+/// Turns a day's activity into insights. Pure, so it's unit-tested directly.
+enum DayInsights {
+    /// Categories that count as focused work.
+    static let focusCategories: Set<ActivityCategory> = [.coding, .writing, .design, .research]
+    /// Work in one stretch at least this long counts as deep work.
+    static let deepWorkThreshold: TimeInterval = 25 * 60
+
+    struct Input: Sendable {
+        var records: [SegmentRecord]
+        var breaksTaken: Int = 0
+        var breaksDue: Int = 0
+        var focus: TimeInterval = 0
+        /// The average focus of recent days, for the trend.
+        var averageFocus: TimeInterval?
+        var claudeActive: TimeInterval = 0
+        var claudeSessions: Int = 0
+        /// Active time of each Claude Code session, for the mini chart.
+        var claudeDurations: [TimeInterval] = []
+    }
+
+    static func make(_ input: Input, calendar: Calendar = .current) -> [DayInsight] {
+        var insights: [DayInsight] = []
+        let records = input.records.sorted { $0.start < $1.start }
+
+        let hourly = hourlyFocusMinutes(records, calendar: calendar)
+        if let peak = hourly.indices.max(by: { hourly[$0] < hourly[$1] }), hourly[peak] >= 5 {
+            insights.append(DayInsight(kind: .peakHour, title: "Peak focus", value: hourRange(peak),
+                                       detail: "\(Int(hourly[peak].rounded())) min of focused work",
+                                       series: hourly, highlight: peak))
+        }
+
+        let runs = focusRuns(records)
+        if let longest = runs.max(), longest >= 5 * 60 {
+            insights.append(DayInsight(kind: .longestRun, title: "Longest streak", value: Format.duration(longest),
+                                       detail: "of focus without a detour",
+                                       series: runs.map { $0 / 60 }, highlight: runs.firstIndex(of: longest)))
+        }
+
+        let focusTotal = runs.reduce(0, +)
+        if focusTotal >= 15 * 60 {
+            let deep = runs.filter { $0 >= deepWorkThreshold }.reduce(0, +) / focusTotal
+            insights.append(DayInsight(kind: .deepWork, title: "Deep work", value: Format.percent(deep),
+                                       detail: "of focus came in 25-minute-plus blocks",
+                                       series: runs.map { $0 / 60 }))
+        }
+
+        if input.breaksDue > 0 {
+            let taken = min(input.breaksTaken, input.breaksDue)
+            insights.append(DayInsight(kind: .breaks, title: "Breaks taken", value: "\(taken) of \(input.breaksDue)",
+                                       detail: "\(Format.percent(Double(taken) / Double(input.breaksDue))) of the breaks that came up",
+                                       series: [Double(taken), Double(input.breaksDue - taken)]))
+        }
+
+        if let average = input.averageFocus, average >= 10 * 60, input.focus >= 10 * 60 {
+            let change = (input.focus - average) / average
+            let sign = change >= 0 ? "+" : "−"
+            insights.append(DayInsight(kind: .trend, title: "vs. your average",
+                                       value: "\(sign)\(Int((abs(change) * 100).rounded()))%",
+                                       detail: "\(Format.duration(input.focus)) focused against \(Format.duration(average)) a day",
+                                       series: [average, input.focus], isPositive: change >= 0))
+        }
+
+        if input.claudeActive >= 60 {
+            let sessions = input.claudeSessions == 1 ? "1 session" : "\(input.claudeSessions) sessions"
+            insights.append(DayInsight(kind: .claude, title: "Claude Code", value: Format.duration(input.claudeActive),
+                                       detail: "active across \(sessions)",
+                                       series: input.claudeDurations.map { $0 / 60 }))
+        }
+
+        if let distraction = topDistraction(records), distraction.duration >= 5 * 60 {
+            let screen = records.reduce(0) { $0 + $1.duration }
+            insights.append(DayInsight(kind: .distraction, title: "Top distraction", value: distraction.label,
+                                       detail: "\(Format.duration(distraction.duration)), \(Format.percent(distraction.duration / max(screen, 1))) of your screen time",
+                                       series: [distraction.duration, max(screen - distraction.duration, 0)]))
+        }
+
+        let switches = appSwitches(records)
+        let activeHours = Set(records.map { calendar.component(.hour, from: $0.start) }).count
+        if switches >= 10, activeHours > 0 {
+            var perHour = Array(repeating: 0.0, count: 24)
+            let sorted = records.sorted { $0.start < $1.start }
+            for (previous, next) in zip(sorted, sorted.dropFirst()) where previous.bundleID != next.bundleID {
+                perHour[calendar.component(.hour, from: next.start)] += 1
+            }
+            insights.append(DayInsight(kind: .switches, title: "App switches", value: "\(switches)",
+                                       detail: "about \(switches / activeHours) an hour",
+                                       series: perHour))
+        }
+
+        return insights
+    }
+
+    /// Minutes of focused work in each hour of the day (24 values).
+    static func hourlyFocusMinutes(_ records: [SegmentRecord], calendar: Calendar = .current) -> [Double] {
+        var minutes = Array(repeating: 0.0, count: 24)
+        for record in records where focusCategories.contains(record.category) {
+            var cursor = record.start
+            while cursor < record.end {
+                let hour = calendar.component(.hour, from: cursor)
+                let nextHour = calendar.dateInterval(of: .hour, for: cursor)?.end ?? record.end
+                let sliceEnd = min(record.end, nextHour)
+                if calendar.isDate(cursor, inSameDayAs: record.start) { minutes[hour] += sliceEnd.timeIntervalSince(cursor) / 60 }
+                cursor = sliceEnd
+            }
+        }
+        return minutes
+    }
+
+    /// Lengths of stretches of focused work. Consecutive focus segments join when
+    /// the gap between them is at most `gap`; anything else ends the stretch.
+    static func focusRuns(_ records: [SegmentRecord], gap: TimeInterval = 120) -> [TimeInterval] {
+        var runs: [TimeInterval] = []
+        var current: TimeInterval = 0
+        var lastEnd: Date?
+        for record in records.sorted(by: { $0.start < $1.start }) {
+            let isFocus = focusCategories.contains(record.category)
+            let continues = lastEnd.map { record.start.timeIntervalSince($0) <= gap } ?? false
+            if isFocus {
+                if !continues, current > 0 { runs.append(current); current = 0 }
+                current += record.duration
+                lastEnd = record.end
+            } else {
+                if current > 0 { runs.append(current); current = 0 }
+                lastEnd = nil
+            }
+        }
+        if current > 0 { runs.append(current) }
+        return runs
+    }
+
+    /// The entertainment site or app with the most time.
+    static func topDistraction(_ records: [SegmentRecord]) -> (label: String, duration: TimeInterval)? {
+        var totals: [String: TimeInterval] = [:]
+        for record in records where record.category == .entertainment {
+            totals[record.domain ?? record.appName, default: 0] += record.duration
+        }
+        return totals.max { $0.value < $1.value }.map { (label: $0.key, duration: $0.value) }
+    }
+
+    /// How many times the app in front changed.
+    static func appSwitches(_ records: [SegmentRecord]) -> Int {
+        let sorted = records.sorted { $0.start < $1.start }
+        return zip(sorted, sorted.dropFirst()).filter { $0.bundleID != $1.bundleID }.count
+    }
+
+    /// "10–11 AM", "11 AM–12 PM", or "10:00–11:00" in 24-hour locales.
+    static func hourRange(_ hour: Int, locale: Locale = .current) -> String {
+        let uses12Hour = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale)?.contains("a") ?? true
+        guard uses12Hour else { return String(format: "%02d:00–%02d:00", hour, (hour + 1) % 24) }
+        func parts(_ h: Int) -> (Int, String) { (h % 12 == 0 ? 12 : h % 12, h % 24 < 12 ? "AM" : "PM") }
+        let (a, aSuffix) = parts(hour)
+        let (b, bSuffix) = parts(hour + 1)
+        return aSuffix == bSuffix ? "\(a)–\(b) \(bSuffix)" : "\(a) \(aSuffix)–\(b) \(bSuffix)"
+    }
+}

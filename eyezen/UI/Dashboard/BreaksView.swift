@@ -31,9 +31,31 @@ struct BreaksView: View {
                         tint: .blue, caption: "Across active days")
             }
 
+            heatmapCard
             weekChart(days)
             history
         }
+    }
+
+    private var heatmapCard: some View {
+        let snapshots = model.stats.allSnapshots()
+        let byDay = Dictionary(snapshots.map { ($0.date, $0.totalFocusTime) }, uniquingKeysWith: +)
+        let yearAgo = calendar.date(byAdding: .day, value: -364, to: calendar.startOfDay(for: .now)) ?? .now
+        let recent = snapshots.filter { $0.date >= yearAgo && $0.totalFocusTime >= 60 }
+        let total = recent.reduce(0) { $0 + $1.totalFocusTime }
+        let best = recent.max { $0.totalFocusTime < $1.totalFocusTime }
+        return VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Focus over time",
+                          trailing: recent.isEmpty ? nil : "\(Int(total / 3600))h across \(recent.count) days")
+            FocusHeatmap(focusByDay: byDay)
+            if let best {
+                Label("Best day: \(best.date.formatted(.dateTime.weekday(.wide).month().day())), \(Format.duration(best.totalFocusTime)) focused",
+                      systemImage: "trophy.fill")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .card(padding: 16)
     }
 
     private func weekChart(_ days: [StatsStore.DayStat]) -> some View {

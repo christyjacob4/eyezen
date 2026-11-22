@@ -4,6 +4,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
+ * Registered so they interpolate and resolve to real lengths: --u is the
+ * Focus Card's design unit (1/1200 of its width), the --count-* properties
+ * drive the CSS-only count-up numbers.
+ */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+
+@property --count {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --count-h {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --count-m {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/*
  * Design tokens. Light is the default look; `.dark` on <html> is set before
  * first paint by the inline script in app/layout.tsx (system preference or
  * the stored choice from the theme toggle).
@@ -56,6 +85,16 @@
 
   --shadow-block: 0 1px 2px rgb(28 25 23 / 0.04);
   --shadow-float: 0 1px 2px rgb(28 25 23 / 0.05), 0 16px 40px -18px rgb(28 25 23 / 0.18);
+
+  /* Signature visuals, shared with the app */
+  --heat-0: #eef5f0;
+  --heat-1: #bbf7d0;
+  --heat-2: #4ade80;
+  --heat-3: #16a34a;
+  --heat-4: #166534;
+  --ribbon-track: rgb(28 25 23 / 0.06);
+  --rest: #5eead4; /* completed breaks */
+  --rest-edge: rgb(13 148 136 / 0.55); /* keeps the pale teal visible on white */
 }
 
 .dark {
@@ -100,6 +139,14 @@
 
   --shadow-block: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -18px rgb(0 0 0 / 0.7);
+
+  --heat-0: #12201a;
+  --heat-1: #14532d;
+  --heat-2: #15803d;
+  --heat-3: #22c55e;
+  --heat-4: #4ade80;
+  --ribbon-track: rgb(255 255 255 / 0.06);
+  --rest-edge: rgb(94 234 212 / 0);
 }
 
 @theme inline {
@@ -129,6 +176,13 @@
   --color-glass-border: var(--glass-border);
   --color-glass-edge: var(--glass-edge);
   --color-glass-button: var(--glass-button);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-ribbon-track: var(--ribbon-track);
+  --color-rest: var(--rest);
 
   --shadow-block: var(--shadow-block);
   --shadow-float: var(--shadow-float);
@@ -218,4 +272,226 @@
     var(--border-strong) 0 1px,
     transparent 1px 6px
   );
+}
+
+/*
+ * Scroll-triggered chart motion.
+ *
+ * None of this applies until <Reveal> puts data-motion on an ancestor, so
+ * without JavaScript, with reduced motion, or before hydration every chart
+ * renders complete. "armed" holds each animation on its first frame until the
+ * block scrolls into view; "play" runs it once. They are plain CSS
+ * animations, so recording tools can find, pause and seek them.
+ */
+:where([data-motion]) :where(.m-rise, .m-fade, .m-draw, .m-sweep, .m-sweep-glow, .m-pop, .m-grow-x, .m-grow-y, .m-cell, .m-ring, .m-count-anim) {
+  animation-delay: var(--d, 0ms);
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+:where([data-motion="play"]) :where(.m-rise, .m-fade, .m-draw, .m-sweep, .m-sweep-glow, .m-pop, .m-grow-x, .m-grow-y, .m-cell, .m-ring, .m-count-anim) {
+  animation-play-state: running;
+}
+
+[data-motion] .m-rise {
+  animation-name: m-rise;
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-motion] .m-fade {
+  animation-name: m-fade;
+  animation-duration: 600ms;
+  animation-timing-function: ease-out;
+}
+
+/* The ribbon reveals left to right, with a soft light riding the edge. */
+[data-motion] .m-draw {
+  animation-name: m-draw;
+  animation-duration: var(--draw, 1600ms);
+  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+[data-motion] .m-sweep {
+  animation-name: m-sweep;
+  animation-duration: var(--draw, 1600ms);
+  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+[data-motion] .m-sweep-glow {
+  animation-name: m-sweep-glow;
+  animation-duration: var(--draw, 1600ms);
+  animation-timing-function: linear;
+}
+
+.m-sweep-glow {
+  opacity: 0;
+}
+
+[data-motion] .m-pop {
+  animation-name: m-pop;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-motion] .m-grow-x {
+  transform-origin: left center;
+  animation-name: m-grow-x;
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-motion] .m-grow-y {
+  transform-origin: center bottom;
+  animation-name: m-grow-y;
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-motion] .m-cell {
+  animation-name: m-cell;
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-motion] .m-ring {
+  animation-name: m-ring;
+  animation-duration: 1500ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Count-up numbers. The real value stays in the DOM (for layout, copy and
+ * screen readers) and only turns transparent while a CSS counter animates on
+ * top of it.
+ */
+.m-count {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.m-count-anim {
+  display: none;
+  counter-reset: n var(--count);
+}
+
+.m-count-anim::before {
+  content: attr(data-prefix) counter(n) attr(data-suffix);
+}
+
+.m-count-anim[data-format="duration"] {
+  --count-h: calc((var(--count) - 30) / 60);
+  --count-m: calc(var(--count) - var(--count-h) * 60);
+  counter-reset: h var(--count-h) m var(--count-m);
+}
+
+.m-count-anim[data-format="duration"]::before {
+  content: counter(h) "h " counter(m) "m";
+}
+
+/* Hours or minutes on their own, for durations whose units are styled separately. */
+.m-count-anim[data-format="hours"],
+.m-count-anim[data-format="minutes"] {
+  --count-h: calc((var(--count) - 30) / 60);
+  --count-m: calc(var(--count) - var(--count-h) * 60);
+  counter-reset: n var(--count-h);
+}
+
+.m-count-anim[data-format="minutes"] {
+  counter-reset: n var(--count-m);
+  text-align: right;
+}
+
+[data-motion] .m-count > .m-count-value {
+  color: transparent;
+}
+
+[data-motion] .m-count > .m-count-anim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  text-align: inherit;
+  animation-name: m-count;
+  animation-duration: var(--count-duration, 1600ms);
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes m-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes m-sweep {
+  from {
+    left: 0%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes m-sweep-glow {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes m-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.3);
+  }
+}
+
+@keyframes m-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes m-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes m-cell {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes m-ring {
+  from {
+    stroke-dashoffset: var(--ring-c);
+  }
+}
+
+@keyframes m-count {
+  from {
+    --count: 0;
+  }
 }

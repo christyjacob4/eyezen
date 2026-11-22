@@ -19,7 +19,7 @@ enum Theme {
 }
 
 extension Color {
-    init(hex: UInt, alpha: Double = 1) {
+    nonisolated init(hex: UInt, alpha: Double = 1) {
         self.init(
             .sRGB,
             red: Double((hex >> 16) & 0xFF) / 255,
