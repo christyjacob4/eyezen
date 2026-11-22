@@ -1,5 +1,7 @@
 import { FireIcon, SparklesIcon, ViewIcon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import {
   RIBBON_END,
@@ -14,8 +16,7 @@ import {
   topApps,
 } from "@/lib/sample-data";
 
-export const alt =
-  "An Eyezen Focus Card with sample data: 5h 12m focused, 14 breaks, 92% eyes rested, a 6-day streak and the day's rhythm. Eyezen is a free menu bar app for macOS 26.";
+export const alt = `An Eyezen Focus Card with sample data: ${formatMinutes(dayStats.focus)} focused, ${dayStats.breaksTaken} breaks, ${dayStats.eyesRested}% eyes rested, a ${dayStats.streakDays}-day streak and the day's rhythm. Eyezen is a free menu bar app for macOS 26.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -47,33 +48,6 @@ function HugeIcon({ icon, size: s, color }: { icon: IconSvgElement; size: number
   );
 }
 
-function Logo({ s }: { s: number }) {
-  return (
-    <svg width={s} height={s} viewBox="0 0 512 512">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#22C55E" />
-          <stop offset="1" stopColor="#15803D" />
-        </linearGradient>
-      </defs>
-      <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#g)" />
-      <circle cx="256" cy="256" r="124" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="40" />
-      <circle
-        cx="256"
-        cy="256"
-        r="124"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="40"
-        strokeLinecap="round"
-        strokeDasharray="584 779"
-        transform="rotate(-90 256 256)"
-      />
-      <circle cx="256" cy="256" r="46" fill="#fff" />
-    </svg>
-  );
-}
-
 function MiniRing({ value, s }: { value: number; s: number }) {
   const c = 2 * Math.PI * 9;
   return (
@@ -100,7 +74,9 @@ function MiniRing({ value, s }: { value: number; s: number }) {
   );
 }
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  // The real app icon, as the app draws it on the card (copied from its asset catalog).
+  const icon = `data:image/png;base64,${(await readFile(join(process.cwd(), "public/app-icon.png"))).toString("base64")}`;
   const span = RIBBON_END - RIBBON_START;
   const x = (m: number) => ((m - RIBBON_START) / span) * RIBBON_W;
   const hours = Array.from({ length: span / 60 + 1 }, (_, i) => RIBBON_START / 60 + i);
@@ -155,8 +131,8 @@ export default function OpengraphImage() {
 
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <Logo s={44} />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <img src={icon} width={58} height={58} alt="" style={{ margin: "-7px 0 -7px -7px" }} />
             <span style={{ fontSize: 30, letterSpacing: -0.6 }}>Eyezen</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 22, color: "rgba(255,255,255,0.55)" }}>
