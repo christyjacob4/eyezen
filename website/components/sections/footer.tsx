@@ -1,0 +1,54 @@
+import { Logo } from "@/components/ui/logo";
+import { container } from "@/components/ui/section";
+import { navLinks, site } from "@/lib/site";
+
+const projectLinks = [
+  { href: site.repo, label: "GitHub" },
+  { href: site.releases, label: "Releases" },
+  { href: site.issues, label: "Report an issue" },
+  { href: site.license, label: "MIT license" },
+];
+
+export function Footer() {
+  return (
+    <footer className="border-t border-border">
+      <div className={`${container} grid grid-cols-2 gap-10 py-14 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]`}>
+        <div className="col-span-2 sm:col-span-1">
+          <Logo />
+          <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-muted-foreground">
+            The calm focus companion for your Mac. Free, open source and private by design.
+          </p>
+        </div>
+        <nav aria-label="Product">
+          <h2 className="text-[13px] text-muted-foreground">Product</h2>
+          <ul className="mt-4 space-y-2.5">
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className="text-[14px] text-foreground hover:text-primary-ink">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Project">
+          <h2 className="text-[13px] text-muted-foreground">Project</h2>
+          <ul className="mt-4 space-y-2.5">
+            {projectLinks.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} target="_blank" rel="noreferrer" className="text-[14px] text-foreground hover:text-primary-ink">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      <div className="border-t border-border">
+        <p className={`${container} py-6 text-[13px] text-muted-foreground`}>
+          Eyezen is free software under the MIT license. Requires {site.requirement}.
+        </p>
+      </div>
+    </footer>
+  );
+}

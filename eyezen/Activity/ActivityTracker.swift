@@ -1,0 +1,336 @@
+import AppKit
+import Observation
+import SwiftData
+
+/// Records which app (and tab, window, or Claude Code session) has your attention.
+///
+/// App switches are event-driven via `NSWorkspace`. A light 5-second sampler
+/// handles idle detection and context changes inside an app, such as switching tabs.
+@Observable
+final class ActivityTracker {
+    struct Context: Equatable, Sendable {
+        var bundleID: String
+        var appName: String
+        var title: String?
+        var domain: String?
+        var url: String?
+        var context: String?
+        var category: ActivityCategory
+
+        /// Changes to these start a new segment; title changes may update in place.
+        func sameSource(as other: Context) -> Bool {
+            bundleID == other.bundleID && domain == other.domain && context == other.context
+        }
+    }
+
+    private(set) var current: Context?
+    private(set) var currentStart: Date?
+    private(set) var isRunning = false
+    private(set) var isUserIdle = false
+    /// Bumped whenever stored segments change, so views can refresh.
+    private(set) var revision = 0
+
+    @ObservationIgnored private let prefs: Preferences
+    @ObservationIgnored private let modelContext: ModelContext
+    @ObservationIgnored private let claude: ClaudeCodeMonitor
+    @ObservationIgnored let browser = BrowserTabReader()
+    @ObservationIgnored private var segment: ActivitySegment?
+    @ObservationIgnored private var lastClosed: ActivitySegment?
+    @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    @ObservationIgnored private var sampler: Timer?
+    @ObservationIgnored private var lastSave = Date.distantPast
+    /// Lock, display sleep, system sleep and user switching each suspend tracking independently.
+    @ObservationIgnored private var suspendReasons: Set<String> = []
+    private var suspended: Bool { !suspendReasons.isEmpty }
+    @ObservationIgnored private var resolving = false
+    @ObservationIgnored private var refreshPending = false
+
+    @ObservationIgnored var idleThreshold: TimeInterval = 120
+    @ObservationIgnored var now: () -> Date = Date.init
+
+    private static let ignoredBundleIDs: Set<String> = [
+        "com.apple.loginwindow", "com.apple.ScreenSaver.Engine", "com.apple.UserNotificationCenter",
+        "com.apple.SecurityAgent",
+    ]
+
+    init(prefs: Preferences, modelContext: ModelContext, claude: ClaudeCodeMonitor) {
+        self.prefs = prefs
+        self.modelContext = modelContext
+        self.claude = claude
+    }
+
+    // MARK: Lifecycle
+
+    func start() {
+        guard !isRunning else { return }
+        isRunning = true
+        purgeOldSegments()
+
+        let workspace = NSWorkspace.shared.notificationCenter
+        observe(workspace, NSWorkspace.didActivateApplicationNotification) { tracker in
+            tracker.refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+        }
+        observe(workspace, NSWorkspace.screensDidSleepNotification) { $0.suspend("display") }
+        observe(workspace, NSWorkspace.screensDidWakeNotification) { $0.unsuspend("display") }
+        observe(workspace, NSWorkspace.willSleepNotification) { $0.suspend("system") }
+        observe(workspace, NSWorkspace.didWakeNotification) { $0.unsuspend("system") }
+        observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { $0.suspend("session") }
+        observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { $0.unsuspend("session") }
+        let distributed = DistributedNotificationCenter.default()
+        observe(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.suspend("lock") }
+        observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.unsuspend("lock") }
+
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sample() }
+        }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        sampler = timer
+
+        refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+    }
+
+    func stop() {
+        guard isRunning else { return }
+        closeSegment(at: now())
+        sampler?.invalidate()
+        sampler = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers.removeAll()
+        isRunning = false
+        current = nil
+        currentStart = nil
+    }
+
+    /// Persists the open segment. Call before quitting.
+    func flush() {
+        if let segment { segment.end = now() }
+        save()
+    }
+
+    // MARK: Queries
+
+    func segments(on day: Date) -> [ActivitySegment] {
+        let start = Calendar.current.startOfDay(for: day)
+        guard let end = Calendar.current.date(byAdding: .day, value: 1, to: start) else { return [] }
+        let descriptor = FetchDescriptor<ActivitySegment>(
+            predicate: #Predicate { $0.start >= start && $0.start < end },
+            sortBy: [SortDescriptor(\.start)]
+        )
+        return (try? modelContext.fetch(descriptor)) ?? []
+    }
+
+    func records(on day: Date) -> [SegmentRecord] {
+        let t = now()
+        return segments(on: day).map { segment in
+            var record = SegmentRecord(segment)
+            if segment === self.segment { record.end = max(record.end, t) }
+            return record
+        }
+    }
+
+    func deleteAll() {
+        closeSegment(at: now())
+        try? modelContext.delete(model: ActivitySegment.self)
+        save()
+        lastClosed = nil
+        revision += 1
+        refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+    }
+
+    // MARK: Sampling
+
+    private func sample() {
+        guard isRunning, !suspended else { return }
+        let t = now()
+        let idle = SystemActivity.idleSeconds()
+
+        if idle >= idleThreshold {
+            if !isUserIdle {
+                isUserIdle = true
+                closeSegment(at: t.addingTimeInterval(-idle))
+            }
+            return
+        }
+        if isUserIdle {
+            isUserIdle = false
+        }
+
+        if let segment {
+            segment.end = t
+            if t.timeIntervalSince(lastSave) > 60 { save() }
+        }
+        refresh(app: NSWorkspace.shared.frontmostApplication)
+    }
+
+    private var canRecord: Bool { isRunning && !suspended && !isUserIdle && prefs.trackingEnabled }
+
+    private func refresh(app: NSRunningApplication?, appSwitched: Bool = false) {
+        guard canRecord else {
+            if !prefs.trackingEnabled { closeSegment(at: now()) }
+            return
+        }
+        // One lookup at a time; a switch that lands mid-lookup is picked up right after.
+        guard !resolving else {
+            refreshPending = true
+            return
+        }
+        resolving = true
+        Task {
+            let context = await resolve(app, appSwitched: appSwitched)
+            resolving = false
+            // The screen may have locked, or the user gone idle, while we were looking.
+            if canRecord { apply(context) }
+            if refreshPending {
+                refreshPending = false
+                refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+            }
+        }
+    }
+
+    private func resolve(_ app: NSRunningApplication?, appSwitched: Bool) async -> Context? {
+        guard let app, let bundleID = app.bundleIdentifier,
+              !Self.ignoredBundleIDs.contains(bundleID),
+              bundleID != Bundle.main.bundleIdentifier, // Eyezen itself (break screen, dashboard)
+              !prefs.excludedBundleIDs.contains(bundleID) else { return nil }
+
+        let appName = app.localizedName ?? bundleID
+        var title: String?
+        var url: String?
+        var domain: String?
+        var extra: String?
+
+        let isBrowser = AppCatalog.browsers[bundleID] != nil
+        // Cheap (Accessibility, 0.25 s cap). For browsers it doubles as a change signal,
+        // so the slower Apple Event only runs when the tab actually changed.
+        let windowTitle = (isBrowser || (prefs.trackWindowTitles && AppCatalog.wantsTitle(bundleID)))
+            ? WindowTitleReader.focusedWindowTitle(pid: app.processIdentifier) : nil
+
+        if prefs.trackBrowserTabs, isBrowser,
+           let tab = browser.activeTab(bundleID: bundleID, windowTitle: windowTitle, force: appSwitched) {
+            url = tab.url
+            domain = AppCatalog.domain(from: tab.url)
+            title = tab.title
+        }
+        if title == nil, prefs.trackWindowTitles, AppCatalog.wantsTitle(bundleID) {
+            title = windowTitle
+        }
+        if AppCatalog.terminals.contains(bundleID), prefs.trackClaudeCode, let live = await claude.liveSession() {
+            extra = "Claude Code · \(live.projectName)"
+            title = live.title
+        }
+
+        var category = AppCatalog.category(bundleID: bundleID, domain: domain)
+        if category == .other, let declared = AppCatalog.category(forCategoryType: SystemActivity.categoryType(of: app)) {
+            category = declared
+        }
+        if extra != nil { category = .coding }
+
+        return Context(
+            bundleID: bundleID,
+            appName: appName,
+            title: prefs.trackWindowTitles ? AppCatalog.cleanTitle(title, appName: appName) : nil,
+            domain: domain,
+            url: prefs.storeFullURLs ? url : nil,
+            context: extra,
+            category: category
+        )
+    }
+
+    private func apply(_ context: Context?) {
+        let t = now()
+        guard let context else {
+            closeSegment(at: t)
+            return
+        }
+        if let current, let segment, current.sameSource(as: context) {
+            segment.end = t
+            if current.title != context.title {
+                // Brief titles are replaced in place to avoid fragmenting the timeline.
+                if t.timeIntervalSince(segment.start) < 20 {
+                    segment.title = context.title
+                    self.current = context
+                } else {
+                    openSegment(context, at: t)
+                }
+            }
+            return
+        }
+        openSegment(context, at: t)
+    }
+
+    // MARK: Segments
+
+    private func openSegment(_ context: Context, at time: Date) {
+        closeSegment(at: time)
+
+        // Re-open the previous segment after a quick detour.
+        if let previous = lastClosed, time.timeIntervalSince(previous.end) < 15,
+           previous.bundleID == context.bundleID, previous.domain == context.domain,
+           previous.context == context.context, previous.title == context.title {
+            previous.end = time
+            segment = previous
+        } else {
+            let new = ActivitySegment(
+                start: time, end: time, bundleID: context.bundleID, appName: context.appName,
+                title: context.title, domain: context.domain, url: context.url,
+                context: context.context, category: context.category.rawValue
+            )
+            modelContext.insert(new)
+            segment = new
+        }
+        current = context
+        currentStart = segment?.start
+        revision += 1
+    }
+
+    private func closeSegment(at time: Date) {
+        guard let segment else { return }
+        segment.end = max(segment.start, min(time, now()))
+        if segment.duration < 3 {
+            modelContext.delete(segment)
+            lastClosed = nil
+        } else {
+            lastClosed = segment
+        }
+        self.segment = nil
+        current = nil
+        currentStart = nil
+        save()
+        revision += 1
+    }
+
+    private func suspend(_ reason: String) {
+        if !suspended { closeSegment(at: now()) }
+        suspendReasons.insert(reason)
+    }
+
+    private func unsuspend(_ reason: String) {
+        guard suspendReasons.remove(reason) != nil, !suspended else { return }
+        refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+    }
+
+    private func purgeOldSegments() {
+        let days = max(7, prefs.retentionDays)
+        guard let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: now()) else { return }
+        try? modelContext.delete(model: ActivitySegment.self, where: #Predicate { $0.end < cutoff })
+        save()
+    }
+
+    private func save() {
+        lastSave = now()
+        guard modelContext.hasChanges else { return }
+        do { try modelContext.save() } catch { print("ActivityTracker: save failed: \(error)") }
+    }
+
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name,
+                         _ handler: @escaping @MainActor (ActivityTracker) -> Void) {
+        let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                handler(self)
+            }
+        }
+        observers.append((center, token))
+    }
+}

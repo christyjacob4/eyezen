@@ -1,0 +1,39 @@
+import {
+  BubbleChatIcon,
+  CodeIcon,
+  CompassIcon,
+  GlobeIcon,
+  PenTool03Icon,
+  TerminalIcon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
+
+/**
+ * Generic stand-ins for app icons. Deliberately not the real logos: the
+ * replicas illustrate the UI, they don't reproduce other apps' branding.
+ */
+const glyphs = {
+  xcode: { icon: CodeIcon, className: "bg-[#2f7cf6] text-white" },
+  chrome: { icon: GlobeIcon, className: "bg-[#f4b400] text-[#3b2a00]" },
+  safari: { icon: CompassIcon, className: "bg-[#1a9bf0] text-white" },
+  ghostty: { icon: TerminalIcon, className: "bg-[#26231f] text-[#e7e5e4] ring-1 ring-inset ring-white/10" },
+  slack: { icon: BubbleChatIcon, className: "bg-[#6d3a83] text-white" },
+  figma: { icon: PenTool03Icon, className: "bg-[#e9622f] text-white" },
+} satisfies Record<string, { icon: IconSvgElement; className: string }>;
+
+export type AppName = keyof typeof glyphs;
+
+export function AppGlyph({ app, size = 22, className }: { app: AppName; size?: number; className?: string }) {
+  const glyph = glyphs[app];
+  return (
+    <span
+      className={cn("grid shrink-0 place-items-center rounded-[6px]", glyph.className, className)}
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <Icon icon={glyph.icon} size={Math.round(size * 0.6)} strokeWidth={1.8} />
+    </span>
+  );
+}

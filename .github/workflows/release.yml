@@ -1,112 +1,99 @@
-name: Build and Release macOS App
+name: Release
 
 on:
   release:
-    types: [created]
+    types: [published]
+  # Builds a DMG as a workflow artifact without touching the release or the cask.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp into the test build
+        required: true
+        default: 0.0.0-test
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Build and Upload DMG
-    runs-on: macos-latest
-
+    name: Build DMG and update the Homebrew cask
+    runs-on: macos-26
+    env:
+      VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
+      # Optional. Without a Developer ID the app is ad-hoc signed and not notarized.
+      DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: 'latest-stable'
+          xcode-version: latest-stable
 
-      - name: Build App
-        run: |
-          xcodebuild archive \
-            -project eyezen.xcodeproj \
-            -scheme eyezen \
-            -configuration Release \
-            -archivePath ./build/eyezen.xcarchive \
-            -destination 'generic/platform=macOS' \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Export App
-        run: |
-          xcodebuild -exportArchive \
-            -archivePath ./build/eyezen.xcarchive \
-            -exportOptionsPlist exportOptions.plist \
-            -exportPath ./build/exports
-
-      - name: Create DMG
-        run: |
-          npm install -g create-dmg
-          create-dmg ./build/exports/eyezen.app ./build/Eyezen.dmg || true
-          # Fallback if create-dmg fails or simple move if using different tool
-          # For simplicity in this template, we assume a basic DMG creation or just zip if preferred.
-          # But user asked for DMG.
-          # Let's use a robust brew tool
-          brew install create-dmg
-          test -f build/Eyezen.dmg && rm build/Eyezen.dmg
-          create-dmg \
-            --volname "Eyezen Installer" \
-            --volicon "eyezen/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" \
-            --window-pos 200 120 \
-            --window-size 800 400 \
-            --icon-size 100 \
-            --icon "eyezen.app" 200 190 \
-            --hide-extension "eyezen.app" \
-            --app-drop-link 600 185 \
-            "build/Eyezen.dmg" \
-            "build/exports/eyezen.app"
-
-      - name: Upload Release Asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v7
         with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./build/Eyezen.dmg
-          asset_name: Eyezen.dmg
-          asset_content_type: application/x-apple-diskimage
+          python-version: "3.13"
 
-      - name: Update Homebrew Cask
-        env:
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      - name: Install dmgbuild
+        run: pip install "dmgbuild==2.0.0"
+
+      - name: Import the Developer ID certificate
+        if: env.DEVELOPER_ID_P12 != ''
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          SHA256=$(shasum -a 256 ./build/Eyezen.dmg | awk '{print $1}')
-          DOWNLOAD_URL="https://github.com/christyjacob4/eyezen/releases/download/${GITHUB_REF_NAME}/Eyezen.dmg"
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/developer-id.p12" -P "$DEVELOPER_ID_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F'"' '/Developer ID Application/ { print $2; exit }')"
+          echo "DEVELOPER_ID=$IDENTITY" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/developer-id.p12"
 
-          echo "Version: ${VERSION}"
-          echo "SHA256: ${SHA256}"
+      - name: Build Eyezen.dmg
+        run: Config/package.sh "${VERSION#v}" "$GITHUB_RUN_NUMBER"
 
-          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/christyjacob4/homebrew-eyezen.git" homebrew-tap
-          mkdir -p homebrew-tap/Casks
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$VERSION" build/Eyezen.dmg --clobber
 
-          cat > homebrew-tap/Casks/eyezen.rb <<EOF
-          cask "eyezen" do
-            version "${VERSION}"
-            sha256 "${SHA256}"
+      - name: Keep as a workflow artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Eyezen-${{ env.VERSION }}
+          path: build/Eyezen.dmg
 
-            url "${DOWNLOAD_URL}"
-            name "Eyezen"
-            desc "Break reminder and wellness app that reduces eye strain and promotes healthy work habits"
-            homepage "https://github.com/christyjacob4/eyezen"
+      - name: Update the Homebrew cask
+        if: github.event_name == 'release'
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN isn't set, so the cask in christyjacob4/homebrew-eyezen wasn't updated."
+            exit 0
+          fi
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/christyjacob4/homebrew-eyezen.git" tap
+          mkdir -p tap/Casks
+          Config/make_cask.sh "${VERSION#v}" "$(cat build/Eyezen.dmg.sha256)" "" "$(cat build/notarized)" > tap/Casks/eyezen.rb
 
-            app "eyezen.app", target: "Eyezen.app"
-
-            uninstall quit: "orionlabs.work.eyezen"
-
-            zap trash: [
-              "~/Library/Preferences/orionlabs.work.eyezen.plist",
-              "~/Library/Application Support/Eyezen",
-            ]
-          end
-          EOF
-
-          cd homebrew-tap
+          cd tap
+          # Eyezen used to be called Librelook; send old installs to the new cask.
+          git rm -q --ignore-unmatch Casks/librelook.rb
+          echo '{ "librelook": "eyezen" }' > cask_renames.json
+          git add Casks/eyezen.rb cask_renames.json
+          if git diff --cached --quiet; then
+            echo "The cask is already up to date."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Casks/eyezen.rb
-          git commit -m "Update eyezen to ${VERSION}"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "eyezen ${VERSION#v}"
           git push

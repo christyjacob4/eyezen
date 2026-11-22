@@ -1,92 +1,116 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { Menu, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { Logo } from "@/components/ui/logo"
+import { useEffect, useState } from "react";
+import { Cancel01Icon, GithubIcon, Menu01Icon } from "@hugeicons/core-free-icons";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Logo } from "@/components/ui/logo";
+import { container } from "@/components/ui/section";
+import { navLinks, site } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 export function Navbar() {
-    const [isScrolled, setIsScrolled] = React.useState(false)
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false)
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
 
-    React.useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 50)
-        }
-        window.addEventListener("scroll", handleScroll)
-        return () => window.removeEventListener("scroll", handleScroll)
-    }, [])
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
-    const navLinks = [
-        { name: "Features", href: "#features" },
-        { name: "How it works", href: "#how-it-works" },
-        { name: "Pricing", href: "#pricing" },
-        { name: "FAQ", href: "#faq" },
-    ]
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
-    return (
-        <header
-            className={cn(
-                "fixed top-0 left-0 right-0 z-50 flex justify-center p-4 transition-all duration-300",
-                isScrolled ? "py-4" : "py-6"
-            )}
-        >
-            <nav
-                className={cn(
-                    "flex items-center justify-between px-6 py-3 rounded-full transition-all duration-300 w-full max-w-5xl",
-                    isScrolled || isMobileMenuOpen ? "glass bg-black/40 backdrop-blur-md" : "bg-transparent border-transparent"
-                )}
-            >
-                <Logo />
+  return (
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-200",
+        scrolled || open
+          ? "border-border bg-background/80 backdrop-blur-xl backdrop-saturate-150"
+          : "border-transparent bg-transparent",
+      )}
+    >
+      <div className={cn(container, "flex h-16 items-center justify-between gap-6")}>
+        <a href="#top" className="rounded-md" aria-label="Eyezen home">
+          <Logo />
+        </a>
 
-                {/* Desktop Nav */}
-                <div className="hidden md:flex items-center gap-8">
-                    {navLinks.map((link) => (
-                        <Link
-                            key={link.name}
-                            href={link.href}
-                            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                            {link.name}
-                        </Link>
-                    ))}
-                </div>
-
-                <div className="hidden md:flex items-center gap-4">
-                    <Button size="sm" asChild>
-                        <Link href="#download">Download</Link>
-                    </Button>
-                </div>
-
-                {/* Mobile Toggle */}
-                <button
-                    className="md:hidden p-2 text-muted-foreground hover:text-foreground"
-                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-1">
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  className="rounded-[8px] px-3 py-2 text-[14px] text-muted-foreground transition-colors hover:text-foreground"
                 >
-                    {isMobileMenuOpen ? <X /> : <Menu />}
-                </button>
-            </nav>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-            {/* Mobile Menu */}
-            {isMobileMenuOpen && (
-                <div className="absolute top-20 inset-x-4 glass rounded-3xl p-6 flex flex-col gap-4 md:hidden animate-in fade-in slide-in-from-top-4">
-                    {navLinks.map((link) => (
-                        <Link
-                            key={link.name}
-                            href={link.href}
-                            className="text-lg font-medium p-2 hover:bg-white/5 rounded-lg"
-                            onClick={() => setIsMobileMenuOpen(false)}
-                        >
-                            {link.name}
-                        </Link>
-                    ))}
-                    <Button className="w-full mt-4" asChild>
-                        <Link href="#download">Download for macOS</Link>
-                    </Button>
-                </div>
-            )}
-        </header>
-    )
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <a
+            href={site.repo}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Eyezen on GitHub"
+            className="hidden size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground sm:grid"
+          >
+            <Icon icon={GithubIcon} size={18} />
+          </a>
+          <Button asChild size="sm" className="ml-2 hidden sm:inline-flex">
+            <a href={site.dmg}>Download</a>
+          </Button>
+          <button
+            type="button"
+            className="grid size-9 place-items-center rounded-[10px] text-foreground md:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon icon={open ? Cancel01Icon : Menu01Icon} size={20} />
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-border md:hidden">
+          <ul className={cn(container, "flex flex-col py-3")}>
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className="block rounded-[8px] py-3 text-[16px] text-foreground"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+            <li className="mt-2 flex gap-2 pb-2">
+              <Button asChild className="flex-1">
+                <a href={site.dmg}>Download for Mac</a>
+              </Button>
+              <Button asChild variant="secondary" className="flex-1">
+                <a href={site.repo} target="_blank" rel="noreferrer">
+                  GitHub
+                </a>
+              </Button>
+            </li>
+          </ul>
+        </nav>
+      )}
+    </header>
+  );
 }
