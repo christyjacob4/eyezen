@@ -5,32 +5,19 @@ struct TodayView: View {
     let day: Date
 
     @Environment(AppModel.self) private var model
-    @State private var summary: ActivitySummary = .empty
+    @State private var report: DayReport = .empty
     @State private var claudeSessions: [ClaudeSession] = []
-    @State private var breakTimes: [Date] = []
+    @State private var sharing = false
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
+    private var summary: ActivitySummary { report.summary }
+    private var breakTimes: [Date] { report.breakTimes }
 
     var body: some View {
-        let _ = model.stats.revision
-        let snapshot = model.stats.snapshot(for: day)
-        let liveFocus = isToday && model.engine.isFocusing ? model.engine.focusedSeconds : 0
-        let focus = (snapshot?.totalFocusTime ?? 0) + liveFocus
-        let rested = (snapshot?.breaksCompleted ?? 0) + (snapshot?.naturalBreaks ?? 0)
-
         DashboardPage(title: isToday ? "Today" : day.formatted(.dateTime.weekday(.wide).month().day()),
-                      subtitle: headline(focus: focus, rested: rested)) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-                BigStat(title: "Focus time", value: Format.duration(focus), symbol: "scope", tint: Theme.accent,
-                        caption: snapshot.map { "Longest \(Format.duration($0.longestFocusStreak))" })
-                BigStat(title: "Screen time", value: Format.duration(summary.total), symbol: "macbook", tint: .blue,
-                        caption: summary.firstActivity.map { "Since \(Format.time($0))" })
-                BigStat(title: "Breaks", value: "\(rested) of \(model.prefs.dailyBreakGoal)", symbol: "leaf", tint: Theme.calm,
-                        caption: snapshot.map { "\($0.breaksSkipped) skipped · \($0.naturalBreaks) away" })
-                BigStat(title: "Eye-care score", value: snapshot?.eyeCareScore.map(Format.percent) ?? "–",
-                        symbol: "eye", tint: .purple, caption: "Breaks rested vs. due")
-            }
-
+                      subtitle: headline) {
+            hero
+            if !report.insights.isEmpty { insights }
             dayChart
 
             HStack(alignment: .top, spacing: 12) {
@@ -40,25 +27,101 @@ struct TodayView: View {
 
             claudeCard
         }
+        .sheet(isPresented: $sharing) { ShareCardSheet(report: report) }
         .task(id: "\(day.timeIntervalSince1970)-\(model.tracker.revision)-\(model.stats.revision)") {
             // Refresh on changes, and every 30 s so the segment in progress keeps growing.
             while !Task.isCancelled {
-                summary = ActivitySummary.make(from: model.tracker.records(on: day))
-                breakTimes = model.stats.sessions(on: day)
-                    .filter { $0.type != "focus" && $0.outcome != "skipped" && $0.outcome != "snoozed" }
-                    .map(\.startTime)
                 claudeSessions = model.prefs.trackClaudeCode ? await model.claude.sessions(for: day) : []
+                report = DayReport.make(model: model, day: day, claude: claudeSessions)
                 try? await Task.sleep(for: .seconds(30))
             }
         }
+        #if DEBUG
+        .onAppear { if DemoMode.target == "share" { sharing = true } }
+        #endif
     }
 
-    private func headline(focus: TimeInterval, rested: Int) -> String {
-        guard focus > 0 || summary.total > 0 else {
+    private var headline: String {
+        guard report.focus > 0 || summary.total > 0 else {
             return isToday ? "Your day will take shape here as you work." : "No activity recorded on this day."
         }
-        let breaks = rested == 1 ? "1 break" : "\(rested) breaks"
-        return "\(Format.duration(focus)) focused, \(breaks) taken\(summary.apps.first.map { ", mostly in \($0.appName)" } ?? "")."
+        let breaks = report.rested == 1 ? "1 break" : "\(report.rested) breaks"
+        return "\(Format.duration(report.focus)) focused, \(breaks) taken\(summary.apps.first.map { ", mostly in \($0.appName)" } ?? "")."
+    }
+
+    // MARK: Hero
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 28) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(isToday ? "Focused today" : "Focused")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    BigDuration(seconds: report.focus, size: 44)
+                    HStack(spacing: 8) {
+                        if let trend = report.trend {
+                            TrendChip(change: trend)
+                        }
+                        if summary.total > 0 {
+                            Text("\(Format.duration(summary.total)) on screen")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .help(summary.firstActivity.map { "First activity at \(Format.time($0))" } ?? "")
+                        }
+                    }
+                }
+                Spacer(minLength: 12)
+                HeroMetric(symbol: "leaf.fill", value: "\(report.rested)",
+                           label: report.rested >= report.goal ? "breaks, goal met" : "of \(report.goal) breaks", tint: Theme.calm)
+                HeroMetric(symbol: "flame.fill", value: "\(report.streak)", label: report.streak == 1 ? "day streak" : "day streak",
+                           tint: Color(hex: 0xFB923C))
+                ScoreRing(value: report.eyeScore ?? 0, label: "eye score", lineWidth: 7, numberSize: 20)
+                    .frame(width: 68, height: 68)
+                    .opacity(report.eyeScore == nil ? 0.45 : 1)
+                    .help("Breaks you rested for, out of the breaks that came up")
+                Button {
+                    sharing = true
+                } label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(BrandButtonStyle())
+                .disabled(report.focus == 0 && summary.total == 0)
+                .help("Make a picture of your day to share")
+            }
+
+            if summary.total > 0 || !breakTimes.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    RhythmRibbon(records: report.records, breaks: breakTimes, range: report.range, stripHeight: 30)
+                    HStack(spacing: 16) {
+                        CategoryLegend(categories: CategoryLegend.categories(in: report.records, limit: 5))
+                        Spacer(minLength: 8)
+                        if !breakTimes.isEmpty {
+                            HStack(spacing: 5) {
+                                Capsule().fill(Theme.calm).frame(width: 3.5, height: 9)
+                                Text(breakTimes.count == 1 ? "1 break" : "\(breakTimes.count) breaks")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .card(padding: 18)
+    }
+
+    // MARK: Insights
+
+    private var insights: some View {
+        let shown = report.insights.count >= 6 ? 6 : (report.insights.count >= 3 ? 3 : report.insights.count)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+            ForEach(report.insights.prefix(shown)) { insight in
+                InsightCard(insight: insight)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
     }
 
     // MARK: Chart
@@ -293,5 +356,46 @@ struct BigStat: View {
                 .lineLimit(1)
         }
         .card(padding: 14)
+    }
+}
+
+/// A small number with a label, for the Today hero.
+struct HeroMetric: View {
+    let symbol: String
+    let value: String
+    let label: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tint)
+                Text(value)
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// "+18% vs. average", green when up and orange when down.
+struct TrendChip: View {
+    let change: Double
+
+    var body: some View {
+        let up = change >= 0
+        let tint = up ? Theme.accent : Color(hex: 0xF97316)
+        Label("\(up ? "+" : "−")\(Int((abs(change) * 100).rounded()))% vs. avg",
+              systemImage: up ? "arrow.up.right" : "arrow.down.right")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(tint.opacity(0.14), in: Capsule())
     }
 }

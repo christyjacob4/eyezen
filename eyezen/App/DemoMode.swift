@@ -22,6 +22,10 @@ enum DemoMode {
         defaults.set(false, forKey: Preferences.Key.globalShortcutsEnabled.rawValue)
         // Never trigger browser Automation prompts from demo runs.
         defaults.set(false, forKey: Preferences.Key.trackBrowserTabs.rawValue)
+        // Keep screenshots predictable: the real mic, camera or idle state shouldn't pause the demo.
+        defaults.set(false, forKey: Preferences.Key.pauseForCalls.rawValue)
+        defaults.set(false, forKey: Preferences.Key.pauseWhenIdle.rawValue)
+        defaults.set(false, forKey: Preferences.Key.pauseForGames.rawValue)
         return defaults
     }()
 
@@ -39,30 +43,46 @@ enum DemoMode {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
 
-        // A week of break history.
-        let history: [(completed: Int, skipped: Int, natural: Int, focusHours: Double)] = [
-            (9, 2, 2, 5.2), (11, 1, 1, 6.0), (7, 3, 1, 4.1), (12, 0, 2, 6.4), (10, 2, 0, 5.5), (4, 0, 1, 2.0),
-        ]
-        for (offset, day) in history.enumerated() {
-            let date = calendar.date(byAdding: .day, value: -(history.count - offset), to: today)!
-            context.insert(DailySnapshot(date: date, breaksCompleted: day.completed, breaksSkipped: day.skipped,
-                                         totalBreakTime: Double(day.completed) * 40, totalFocusTime: day.focusHours * 3600,
-                                         longestFocusStreak: 50 * 60, goalTarget: 12, naturalBreaks: day.natural))
+        // Seven months of history, so the heatmap has something to show. A fixed seed
+        // keeps screenshots identical between runs.
+        var seed: UInt64 = 0x5EED_E7E2
+        func random() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Double(seed >> 33) / Double(1 << 31)
         }
-        context.insert(DailySnapshot(date: today, breaksCompleted: 7, breaksSkipped: 1, totalBreakTime: 520,
-                                     totalFocusTime: 3 * 3600 + 12 * 60, longestFocusStreak: 46 * 60, goalTarget: 12,
-                                     naturalBreaks: 2))
+        for offset in 1...210 {
+            let date = calendar.date(byAdding: .day, value: -offset, to: today)!
+            let weekday = calendar.component(.weekday, from: date)
+            let weekend = weekday == 1 || weekday == 7
+            let away = (60...68).contains(offset) // a week off
+            let hours = away ? 0 : (weekend ? (random() < 0.55 ? 0 : random() * 2.2) : 1.5 + random() * 5.4)
+            guard hours > 0 else { continue }
+            let completed = Int(hours * 2.1 + random() * 3)
+            context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: Int(random() * 3),
+                                         totalBreakTime: Double(completed) * 40, totalFocusTime: hours * 3600,
+                                         longestFocusStreak: min(hours, 1.6) * 3600, goalTarget: 12,
+                                         naturalBreaks: Int(random() * 3)))
+        }
 
-        // Recent breaks.
+        // Today's breaks, spread through the working day.
         let routines = [["far-focus"], ["blink-reset"], ["far-focus"], ["eye-movements"], ["far-focus", "blink-reset", "stand-stretch", "hydrate"]]
-        for i in 0..<10 {
-            let start = Date.now.addingTimeInterval(TimeInterval(-i * 21 * 60 - 300))
-            let outcome = i == 3 ? "skipped" : (i == 6 ? "natural" : "completed")
-            let ids = routines[i % routines.count]
-            context.insert(Session(startTime: start, endTime: start + (ids.count > 1 ? 300 : 20), type: "break",
+        var breakTime = calendar.date(bySettingHour: 9, minute: 24, second: 0, of: today)!
+        let breaksEnd = calendar.date(bySettingHour: 17, minute: 20, second: 0, of: today)!
+        var breakIndex = 0
+        while breakTime < breaksEnd {
+            let ids = routines[breakIndex % routines.count]
+            let outcome = breakIndex == 5 ? "skipped" : (breakIndex == 9 || breakIndex == 15 ? "natural" : "completed")
+            context.insert(Session(startTime: breakTime, endTime: breakTime + (ids.count > 1 ? 300 : 20), type: "break",
                                    outcome: outcome, breakKind: ids.count > 1 ? "long" : "short",
                                    exerciseIDs: ids.joined(separator: ","), mode: "eyeCare"))
+            breakTime = breakTime.addingTimeInterval(TimeInterval([21, 23, 20, 26, 22][breakIndex % 5] * 60))
+            breakIndex += 1
         }
+        let skippedToday = 1, naturalToday = 2
+        context.insert(DailySnapshot(date: today, breaksCompleted: breakIndex - skippedToday - naturalToday,
+                                     breaksSkipped: skippedToday, totalBreakTime: Double(breakIndex) * 35,
+                                     totalFocusTime: 5 * 3600 + 12 * 60, longestFocusStreak: 102 * 60, goalTarget: 12,
+                                     naturalBreaks: naturalToday))
 
         // Today's activity, from 9:00 up to now (or a full sample day if it's early).
         let plan: [(String, String, String?, String?, String?, ActivityCategory, Double)] = [
@@ -136,7 +156,8 @@ enum DemoMode {
             try? await Task.sleep(for: .milliseconds(600))
             switch target {
             case "panel": showPanel(model)
-            case "dashboard", "today": model.openDashboard()
+            case "dashboard", "today", "share": model.openDashboard()
+            case "sharecard": renderShareCards(model)
             case "activity", "breaks", "exercises": model.openDashboard()
             case "break": model.practice(ExerciseLibrary.eyeMovements)
             case "longbreak": model.engine.startBreak(kind: .long, duration: 300)
@@ -160,6 +181,21 @@ enum DemoMode {
                 try? await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "EyezenSnapshotDelay").nonZero ?? 2.5))
                 snapshotWindows(to: URL(fileURLWithPath: directory), prefix: target)
                 NSApp.terminate(nil)
+            }
+        }
+    }
+
+    /// Renders the share card in every layout and theme through the real renderer.
+    private static func renderShareCards(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let report = DayReport.make(model: model, day: .now)
+        for layout in FocusCardLayout.allCases {
+            for scheme in [ColorScheme.dark, .light] {
+                guard let image = FocusCardRenderer.image(report, layout: layout, scheme: scheme),
+                      let data = FocusCardRenderer.png(image) else { continue }
+                try? data.write(to: url.appending(path: "card-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light").png"))
             }
         }
     }
