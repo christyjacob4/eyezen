@@ -40,3 +40,41 @@ export function CountUp({ value, format = "number", prefix = "", suffix = "", de
     </span>
   );
 }
+
+type DurationCountUpProps = {
+  /** Minutes. */
+  value: number;
+  delay?: number;
+  duration?: number;
+  className?: string;
+  /** Classes for the "h" and "m", which the app sets smaller and dimmer than the digits. */
+  unitClassName?: string;
+};
+
+/** "5h 12m" with styled units, counting up like <CountUp>. */
+export function DurationCountUp({ value, delay = 0, duration, className, unitClassName }: DurationCountUpProps) {
+  const h = Math.floor(value / 60);
+  const m = value % 60;
+  const style = {
+    "--count": value,
+    "--d": `${delay}ms`,
+    ...(duration ? { "--count-duration": `${duration}ms` } : {}),
+  } as React.CSSProperties;
+  const part = (text: number, format: "hours" | "minutes") => (
+    <span className="m-count tabular">
+      <span className="m-count-value">{text}</span>
+      <span aria-hidden className="m-count-anim" data-format={format} style={style} />
+    </span>
+  );
+
+  return (
+    <span className={cn("whitespace-nowrap", className)}>
+      <span className="sr-only">{formatMinutes(value)}</span>
+      <span aria-hidden>
+        {part(h, "hours")}
+        <span className={unitClassName}>h</span> {part(m, "minutes")}
+        <span className={unitClassName}>m</span>
+      </span>
+    </span>
+  );
+}

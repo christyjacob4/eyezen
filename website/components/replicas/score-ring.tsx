@@ -13,6 +13,7 @@ type ScoreRingProps = {
   /** Ring only, for when the number is shown elsewhere. */
   hideNumber?: boolean;
   numberClassName?: string;
+  captionClassName?: string;
   className?: string;
 };
 
@@ -25,6 +26,7 @@ export function ScoreRing({
   delay = 0,
   hideNumber = false,
   numberClassName,
+  captionClassName,
   className,
 }: ScoreRingProps) {
   const radius = (size - stroke) / 2;
@@ -64,7 +66,7 @@ export function ScoreRing({
             duration={1500}
             className={cn("block leading-none tracking-[-0.05em] text-foreground", numberClassName)}
           />
-          {caption && <span className="mt-1.5 block text-[12px] text-muted-foreground">{caption}</span>}
+          {caption && <span className={cn("mt-1.5 block text-[12px] text-muted-foreground", captionClassName)}>{caption}</span>}
         </div>
       )}
     </div>

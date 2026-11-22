@@ -390,6 +390,19 @@
   content: counter(h) "h " counter(m) "m";
 }
 
+/* Hours or minutes on their own, for durations whose units are styled separately. */
+.m-count-anim[data-format="hours"],
+.m-count-anim[data-format="minutes"] {
+  --count-h: calc((var(--count) - 30) / 60);
+  --count-m: calc(var(--count) - var(--count-h) * 60);
+  counter-reset: n var(--count-h);
+}
+
+.m-count-anim[data-format="minutes"] {
+  counter-reset: n var(--count-m);
+  text-align: right;
+}
+
 [data-motion] .m-count > .m-count-value {
   color: transparent;
 }
