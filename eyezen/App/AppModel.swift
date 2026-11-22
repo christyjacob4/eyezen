@@ -34,7 +34,7 @@ final class AppModel {
     @ObservationIgnored private var breakRotation = Int.random(in: 0..<8)
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var openPauses: [PauseReason: Pause] = [:]
-    @ObservationIgnored private var watchers: [Task<Void, Never>] = []
+    @ObservationIgnored private var watchers: [AnyObject] = []
     @ObservationIgnored private var launched = false
 
     init(container: ModelContainer = SharedModelContainer.shared, defaults: UserDefaults = .standard,
@@ -281,53 +281,39 @@ final class AppModel {
 
     // MARK: Preferences
 
+    private struct Rhythm: Equatable {
+        let mode: FocusMode
+        let config: TimerConfig
+    }
+
     private func watchPreferences() {
         let prefs = self.prefs
 
-        watchers.append(Task { [weak self] in
-            var lastMode = prefs.mode
-            var lastConfig = prefs.timerConfig
-            for await (mode, config) in Observations({ @MainActor in (prefs.mode, prefs.timerConfig) }) {
-                guard let self else { return }
-                if mode != lastMode {
-                    self.engine.reconfigure(restart: true)
-                } else if config != lastConfig {
-                    self.engine.reconfigure()
-                }
-                lastMode = mode
-                lastConfig = config
-            }
+        watchers.append(PreferenceWatch({ Rhythm(mode: prefs.mode, config: prefs.timerConfig) }) { [weak self] old, new in
+            self?.engine.reconfigure(restart: new.mode != old.mode)
         })
 
-        watchers.append(Task { [weak self] in
-            for await enabled in Observations({ @MainActor in prefs.globalShortcutsEnabled }) {
-                guard self != nil else { return }
-                enabled ? self?.registerHotKeys() : HotKeyCenter.shared.unregisterAll()
-            }
+        watchers.append(PreferenceWatch({ prefs.globalShortcutsEnabled }) { [weak self] _, enabled in
+            enabled ? self?.registerHotKeys() : HotKeyCenter.shared.unregisterAll()
         })
 
-        watchers.append(Task {
-            for await enabled in Observations({ @MainActor in prefs.launchAtLogin }) {
-                LoginItem.set(enabled)
-            }
+        watchers.append(PreferenceWatch({ prefs.launchAtLogin }) { _, enabled in
+            LoginItem.set(enabled)
         })
 
-        watchers.append(Task { [weak self] in
-            for await enabled in Observations({ @MainActor in prefs.trackingEnabled }) {
-                guard let self, !Self.isDemo else { return }
-                enabled ? self.tracker.start() : self.tracker.stop()
-            }
+        watchers.append(PreferenceWatch({ prefs.trackingEnabled }) { [weak self] _, enabled in
+            guard let self, !Self.isDemo else { return }
+            enabled ? self.tracker.start() : self.tracker.stop()
         })
 
         // Smart Pause settings take effect immediately.
-        watchers.append(Task { [weak self] in
-            let changes = Observations({ @MainActor in
-                [prefs.pauseForCalls, prefs.pauseWhenIdle, prefs.pauseWhenLocked, prefs.pauseForFullscreen,
-                 prefs.pauseForGames, prefs.skipWeekends, prefs.workingHoursEnabled]
-                    .map { $0 ? "1" : "0" }.joined()
-                    + "\(prefs.idleMinutes)-\(prefs.workStartHour)-\(prefs.workEndHour)-\(prefs.focusAppBundleIDs)"
-            })
-            for await _ in changes { self?.smartPause.evaluate() }
+        watchers.append(PreferenceWatch({
+            [prefs.pauseForCalls, prefs.pauseWhenIdle, prefs.pauseWhenLocked, prefs.pauseForFullscreen,
+             prefs.pauseForGames, prefs.skipWeekends, prefs.workingHoursEnabled]
+                .map { $0 ? "1" : "0" }.joined()
+                + "\(prefs.idleMinutes)-\(prefs.workStartHour)-\(prefs.workEndHour)-\(prefs.focusAppBundleIDs)"
+        }) { [weak self] _, _ in
+            self?.smartPause.evaluate()
         })
     }
 

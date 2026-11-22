@@ -154,3 +154,23 @@ struct PreferencesTests {
         #expect(Format.menuBar(45) == "45s")
     }
 }
+
+@MainActor
+@Suite("Preference watch")
+struct PreferenceWatchTests {
+    @Test func reportsEachRealChangeOnce() async throws {
+        let prefs = Preferences(defaults: UserDefaults(suiteName: "eyezen.tests.\(UUID().uuidString)")!)
+        var seen: [String] = []
+        let watch = PreferenceWatch({ prefs.mode }) { old, new in seen.append("\(old.rawValue)→\(new.rawValue)") }
+
+        prefs.mode = .pomodoro
+        try await Task.sleep(for: .milliseconds(50))
+        prefs.mode = .pomodoro // same value: no callback
+        try await Task.sleep(for: .milliseconds(50))
+        prefs.mode = .deepWork
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(seen == ["eyeCare→pomodoro", "pomodoro→deepWork"])
+        withExtendedLifetime(watch) {}
+    }
+}

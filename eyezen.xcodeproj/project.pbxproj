@@ -335,7 +335,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Eyezen reads the active tab's address and title from your browser so your activity insights can show which sites you spent time on. Nothing leaves your Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "MIT License. Made with care for your eyes.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2025–2026 Christy Jacob. All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -369,7 +369,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Eyezen reads the active tab's address and title from your browser so your activity insights can show which sites you spent time on. Nothing leaves your Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "MIT License. Made with care for your eyes.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2025–2026 Christy Jacob. All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

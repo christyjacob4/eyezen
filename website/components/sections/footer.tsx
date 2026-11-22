@@ -6,7 +6,7 @@ const projectLinks = [
   { href: site.repo, label: "GitHub" },
   { href: site.releases, label: "Releases" },
   { href: site.issues, label: "Report an issue" },
-  { href: site.license, label: "MIT license" },
+  { href: site.license, label: "License" },
 ];
 
 export function Footer() {
@@ -16,7 +16,7 @@ export function Footer() {
         <div className="col-span-2 sm:col-span-1">
           <Logo />
           <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-muted-foreground">
-            The calm focus companion for your Mac. Free, open source and private by design.
+            The calm focus companion for your Mac. Free and private by design.
           </p>
         </div>
         <nav aria-label="Product">
@@ -46,7 +46,7 @@ export function Footer() {
       </div>
       <div className="border-t border-border">
         <p className={`${container} py-6 text-[13px] text-muted-foreground`}>
-          Eyezen is free software under the MIT license. Requires {site.requirement}.
+          © 2025–2026 Christy Jacob. Source available under the Eyezen license. Requires {site.requirement}.
         </p>
       </div>
     </footer>

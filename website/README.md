@@ -1,6 +1,6 @@
 # Eyezen website
 
-The marketing site for [Eyezen](https://github.com/christyjacob4/eyezen), a free, open-source menu bar app for macOS 26 that handles break reminders, guided eye exercises and private activity insights.
+The marketing site for [Eyezen](https://github.com/christyjacob4/eyezen), a free menu bar app for macOS 26 that handles break reminders, guided eye exercises and private activity insights.
 
 Built with Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion and Huge Icons. Fonts are Geist and Geist Mono.
 

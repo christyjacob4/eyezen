@@ -29,7 +29,7 @@ export function FinalCTA() {
                 </a>
               </Button>
               <CopyCommand />
-              <p className="text-[13px] text-muted-foreground">Free and open source. Requires {site.requirement}.</p>
+              <p className="text-[13px] text-muted-foreground">Free, with no account. Requires {site.requirement}.</p>
             </div>
           </div>
 

@@ -2,7 +2,7 @@ export const site = {
   name: "Eyezen",
   tagline: "Focus deeply. Rest your eyes.",
   description:
-    "Eyezen is a free, open-source menu bar app for macOS 26. It reminds you to look away with the 20-20-20 rule, guides short eye exercises during breaks, and shows where your time went, all on your Mac.",
+    "Eyezen is a free menu bar app for macOS 26. It reminds you to look away with the 20-20-20 rule, guides short eye exercises during breaks, and shows where your time went, all on your Mac.",
   repo: "https://github.com/christyjacob4/eyezen",
   releases: "https://github.com/christyjacob4/eyezen/releases",
   issues: "https://github.com/christyjacob4/eyezen/issues",

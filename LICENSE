@@ -1,21 +1,81 @@
-MIT License
+Eyezen Source-Available License, version 1.0
 
-Copyright (c) 2025 Eyezen
+Copyright (c) 2025-2026 Christy Jacob. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+The source code of Eyezen is published so that people can read it. Publishing
+it does not make it open source, and it grants no rights except those stated
+below.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   a. Read the source code in this repository.
+   b. Download the official Eyezen releases that the copyright holder publishes
+      at https://github.com/christyjacob4/eyezen/releases or through the
+      christyjacob4/homebrew-eyezen Homebrew tap, and use them, free of
+      charge, for personal or work purposes on devices you own or control.
+   c. Open issues and submit pull requests to this repository, and build the
+      software on your own device only to test a change you intend to
+      submit here.
+
+2. What you may not do
+
+   Unless the copyright holder gives you permission in writing, you may not:
+
+   a. copy, modify, adapt, translate, or create derivative works of the source
+      code, designs, icons, images, or text in this repository;
+   b. build, publish, distribute, sell, rent, sublicense, or host the
+      software or any part of it, including modified versions and your own
+      builds, except as section 1(c) allows;
+   c. use any part of the source code, designs, or assets in another product,
+      service, or project;
+   d. use the source code, designs, or assets to train, fine-tune, or evaluate
+      machine-learning models; or
+   e. remove or change this license or any copyright notice.
+
+3. Forks
+
+   GitHub's Terms of Service let people view and fork public repositories on
+   GitHub. A fork gives no rights beyond those in section 1.
+
+4. Contributions
+
+   By submitting a contribution, such as a pull request, you grant the
+   copyright holder a perpetual, worldwide, irrevocable, royalty-free license
+   to use, modify, relicense, and distribute it, and you confirm that you have
+   the right to grant that license.
+
+5. Name and logo
+
+   This license does not grant any right to use the Eyezen name, logo, or
+   icon.
+
+6. Third-party components
+
+   Some files in this repository come from third parties under their own
+   licenses, for example user-interface components derived from shadcn/ui
+   and the Geist fonts. Those files remain under their original licenses, and
+   nothing here limits the rights those licenses give you.
+
+7. Earlier versions
+
+   This license applies to every version of the software in this repository,
+   including earlier commits that contain a different license file. Those
+   versions were never published or distributed under that file.
+
+8. Termination
+
+   If you break any of these terms, your permission to use the software ends
+   immediately.
+
+9. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+   IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+For permission to do anything this license does not allow, open an issue at
+https://github.com/christyjacob4/eyezen/issues.

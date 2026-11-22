@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 const faqs: { q: string; a: React.ReactNode }[] = [
   {
     q: "Is Eyezen really free?",
-    a: "Yes. It's open source under the MIT license, with no paid tier, no trial and no account. Every line is on GitHub.",
+    a: "Yes. There's no paid tier, no trial and no account. The source code is on GitHub for anyone to read.",
   },
   {
     q: "Which Macs does it run on?",
