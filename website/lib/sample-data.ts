@@ -163,13 +163,15 @@ const peak = minutesPerHour(sampleDay).reduce((best, h) => (h.minutes > best.min
 export const dayStats = {
   focus: dayTotal, // 312
   breaksTaken: sampleDay.breaks.length, // 14
-  breaksDue: 15,
-  /** Seconds rested vs. seconds due: 14 breaks, one cut 4 s short, out of 15. */
-  eyesRested: Math.round(((14 * 20 - 4) / (15 * 20)) * 100), // 92
+  breaksSkipped: 1,
+  breakGoal: 12,
+  /** The eye score: breaks rested ÷ (rested + skipped). Skipped breaks are the only misses. */
+  eyesRested: Math.round((sampleDay.breaks.length / (sampleDay.breaks.length + 1)) * 100), // 93
   streakDays: 6,
   longest: longest.end - longest.start, // 102
   longestFrom: longest.start,
   peakHour: peak.hour, // 10
+  peakMinutes: peak.minutes, // 60
   /** Share of focus spent in single-activity runs of 25 minutes or more. */
   deepWork: Math.round(
     (sampleDay.segments
@@ -178,10 +180,20 @@ export const dayStats = {
       dayTotal) *
       100,
   ), // 64
-  topDistraction: { name: "YouTube", minutes: 42 },
+  topDistraction: { domain: "youtube.com", minutes: 42 },
   screenTime: 6 * 60 + 26,
   firstActive: sampleDay.segments[0].start,
+  /** Recent daily average, for "vs. your average". */
+  average: 4 * 60 + 24,
+  /** App switches per hour from 9 AM to 5 PM; they add up to the day's total. */
+  switchesByHour: [22, 12, 19, 14, 25, 26, 18, 16, 10],
 };
+
+export const breaksDue = dayStats.breaksTaken + dayStats.breaksSkipped; // 15
+export const vsAverage = Math.round(((dayStats.focus - dayStats.average) / dayStats.average) * 100); // +18
+export const appSwitches = dayStats.switchesByHour.reduce((a, b) => a + b, 0); // 162
+export const switchesPerHour = Math.round(appSwitches / (dayStats.screenTime / 60)); // 25
+export const distractionShare = Math.round((dayStats.topDistraction.minutes / dayStats.screenTime) * 100); // 11
 
 export const peakLabel = `${formatHour(dayStats.peakHour, false)}–${formatHour(dayStats.peakHour + 1)}`; // "10–11 AM"
 
@@ -201,10 +213,6 @@ export const claudeSessions = [
 
 export const claudeTotal = claudeSessions.reduce((sum, s) => sum + s.minutes, 0); // 130
 
-// ---------------------------------------------------------------------------
-// The sample week: Monday 16 to Sunday 22 November
-// ---------------------------------------------------------------------------
-
 /** Small deterministic PRNG so server and client render the same "random" data. */
 function mulberry32(seed: number) {
   let a = seed;
@@ -217,143 +225,11 @@ function mulberry32(seed: number) {
   };
 }
 
-const pick = <T,>(rand: () => number, items: readonly (readonly [T, number])[]) => {
-  const total = items.reduce((sum, [, w]) => sum + w, 0);
-  let r = rand() * total;
-  for (const [item, w] of items) {
-    r -= w;
-    if (r <= 0) return item;
-  }
-  return items[items.length - 1][0];
-};
-
-const weightedCategories = [
-  ["coding", 9],
-  ["writing", 2],
-  ["design", 2],
-  ["communication", 1.6],
-  ["meetings", 1.2],
-  ["browsing", 1.6],
-  ["entertainment", 0.5],
-  ["other", 0.3],
-] as const;
-
-// The first thing in a morning is usually messages, not a video.
-const morningCategories = [
-  ["communication", 3],
-  ["coding", 4],
-  ["writing", 1],
-] as const;
-
-const appFor: Record<Category, string> = {
-  coding: "Xcode",
-  writing: "Notion",
-  design: "Figma",
-  communication: "Slack",
-  meetings: "Zoom",
-  browsing: "Chrome",
-  entertainment: "YouTube",
-  other: "Finder",
-};
-
-/** Builds a plausible day with exactly `total` minutes of activity. */
-function generateDay(total: number, seed: number): DayData {
-  if (total === 0) return { segments: [], breaks: [] };
-  const rand = mulberry32(seed);
-  const count = Math.max(1, Math.min(7, Math.round(total / 52)));
-  const weights = Array.from({ length: count }, () => 0.6 + rand());
-  const weightSum = weights.reduce((a, b) => a + b, 0);
-  const lengths = weights.map((w) => Math.max(8, Math.floor((w / weightSum) * total)));
-  lengths[lengths.length - 1] += total - lengths.reduce((a, b) => a + b, 0);
-
-  const segments: Segment[] = [];
-  let cursor = 8 * 60 + 40 + Math.floor(rand() * 40);
-  let lunched = false;
-  for (const length of lengths) {
-    let left = length;
-    let start = cursor;
-    while (left > 0) {
-      const piece = left < 22 ? left : Math.min(left, 12 + Math.floor(rand() * 56));
-      const category = pick(rand, segments.length === 0 ? morningCategories : weightedCategories);
-      segments.push({ start, end: start + piece, category, app: appFor[category] });
-      start += piece;
-      left -= piece;
-    }
-    cursor = start + 8 + Math.floor(rand() * 34);
-    if (!lunched && cursor > 12 * 60) {
-      cursor += 40;
-      lunched = true;
-    }
-  }
-
-  // Merge neighbours that ended up in the same category.
-  const merged: Segment[] = [];
-  for (const s of segments) {
-    const last = merged.at(-1);
-    if (last && last.end === s.start && last.category === s.category) last.end = s.end;
-    else merged.push({ ...s });
-  }
-
-  // Squeeze into the ribbon window if the gaps pushed the day past the end of the ribbon.
-  const overflow = merged.at(-1)!.end - (RIBBON_END - 10);
-  if (overflow > 0) {
-    const shift = Math.min(overflow, merged[0].start - RIBBON_START - 10);
-    for (const s of merged) {
-      s.start -= shift;
-      s.end -= shift;
-    }
-  }
-
-  // A break every 20 minutes of activity; roughly one in eight gets skipped.
-  const breaks: number[] = [];
-  let worked = 0;
-  for (const s of merged) {
-    for (let t = s.start; t < s.end; t++) {
-      worked++;
-      if (worked % 20 === 0 && rand() > 0.12) breaks.push(t);
-    }
-  }
-  return { segments: merged, breaks };
-}
-
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const weekdaysLong = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
-/** Focus minutes per day, Monday first. */
-const thisWeekTotals = [0, 276, 364, 328, 290, 106, 312];
+/** Focus minutes for the last two weeks, Monday first. The sample Sunday closes a 6-day streak. */
 const lastWeekTotals = [300, 262, 318, 240, 210, 0, 90];
-
-export const sampleWeek = thisWeekTotals.map((total, i) => ({
-  day: weekdays[i],
-  dayLong: weekdaysLong[i],
-  date: 16 + i,
-  data: i === 6 ? sampleDay : generateDay(total, 7 + i * 31),
-}));
-
-const weekTotal = thisWeekTotals.reduce((a, b) => a + b, 0);
-const lastWeekTotal = lastWeekTotals.reduce((a, b) => a + b, 0);
-const bestDayIndex = thisWeekTotals.indexOf(Math.max(...thisWeekTotals));
-const weekBreaks = sampleWeek.reduce((sum, d) => sum + d.data.breaks.length, 0);
-const weekDue = thisWeekTotals.reduce((sum, t) => sum + Math.floor(t / 20), 0);
-const weekLongest = sampleWeek.reduce((best, d) => {
-  const b = longestBlock(d.data);
-  return Math.max(best, b.end - b.start);
-}, 0);
-
-export const weekStats = {
-  focus: weekTotal,
-  lastWeek: lastWeekTotal,
-  delta: Math.round(((weekTotal - lastWeekTotal) / lastWeekTotal) * 100), // +18
-  breaksTaken: weekBreaks,
-  eyesRested: Math.round((weekBreaks / weekDue) * 100),
-  streakDays: dayStats.streakDays,
-  bestDay: weekdaysLong[bestDayIndex],
-  bestDayMinutes: thisWeekTotals[bestDayIndex],
-  longest: weekLongest,
-  thisWeek: thisWeekTotals,
-  lastWeekDays: lastWeekTotals,
-  range: "16–22 November",
-};
+const thisWeekTotals = [0, 276, 364, 328, 290, 106, dayTotal];
 
 // ---------------------------------------------------------------------------
 // 26 weeks of focus for the heatmap, ending on the sample Sunday
@@ -385,6 +261,8 @@ function buildHeatmap() {
     let minutes: number;
     if (i >= days - known.length) {
       minutes = known[i - (days - known.length)];
+    } else if (date.getUTCMonth() === 9 && date.getUTCDate() === 13) {
+      minutes = 413; // the best day in the sample: Tuesday, 13 October
     } else if (date.getUTCMonth() === 7 && date.getUTCDate() >= 10 && date.getUTCDate() <= 16) {
       minutes = 0; // a week off in August
     } else if (weekday >= 5) {
@@ -417,12 +295,8 @@ function buildHeatmap() {
 
   const total = cells.reduce((sum, c) => sum + c.minutes, 0);
   const activeDays = cells.filter((c) => c.minutes > 0).length;
-  const byWeekday = weekdaysLong.map((day, row) => {
-    const days = cells.filter((c) => c.row === row);
-    return { day, average: Math.round(days.reduce((sum, c) => sum + c.minutes, 0) / days.length) };
-  });
-  const bestWeekday = byWeekday.reduce((best, d) => (d.average > best.average ? d : best));
-  return { cells, months, totalHours: Math.round(total / 60), activeDays, byWeekday, bestWeekday };
+  const bestDay = cells.reduce((best, c) => (c.minutes > best.minutes ? c : best));
+  return { cells, months, totalHours: Math.round(total / 60), activeDays, bestDay };
 }
 
 export const heatmap = buildHeatmap();

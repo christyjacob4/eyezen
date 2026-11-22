@@ -3,11 +3,11 @@ import { CountUp } from "@/components/motion/count-up";
 import { ReplayButton, Reveal } from "@/components/motion/reveal";
 import { DashboardWindow } from "@/components/replicas/dashboard-window";
 import { FocusHeatmap, HeatmapLegend } from "@/components/replicas/focus-heatmap";
-import { InsightCards } from "@/components/replicas/insight-cards";
+import { AppSwitchesCard, TopDistractionCard } from "@/components/replicas/insight-cards";
 import { ScoreRing } from "@/components/replicas/score-ring";
 import { Icon } from "@/components/ui/icon";
 import { Section, SectionHeader } from "@/components/ui/section";
-import { dayStats, formatMinutes, heatmap } from "@/lib/sample-data";
+import { breaksDue, dayStats, formatMinutes, heatmap } from "@/lib/sample-data";
 
 const details = [
   {
@@ -44,16 +44,17 @@ export function Insights() {
       <Reveal className="mt-14">
         <DashboardWindow />
         <p className="mt-3 text-[13px] text-muted-foreground">
-          Sample data, shown for illustration. Hover the ribbon to see each stretch.
+          The Today page, with sample data. Hover the ribbon here to see each stretch.
         </p>
       </Reveal>
 
       <Reveal className="mt-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-[20px] tracking-[-0.02em] text-foreground">Insights that sound like you</h3>
-            <p className="mt-1 max-w-[56ch] text-[14px] leading-relaxed text-muted-foreground">
-              Eyezen turns the log into a few plain facts about your day and your last six months. Sample data.
+            <h3 className="text-[20px] tracking-[-0.02em] text-foreground">Months at a glance</h3>
+            <p className="mt-1 max-w-[58ch] text-[14px] leading-relaxed text-muted-foreground">
+              The Breaks page keeps a heatmap of your focus, and a few more insight cards round out the day. Sample
+              data.
             </p>
           </div>
           <ReplayButton className="-mr-2.5" />
@@ -67,21 +68,17 @@ export function Insights() {
             </div>
             <div className="my-auto grid grid-cols-1 items-center gap-6 pt-6 pb-2 md:grid-cols-[minmax(0,auto)_minmax(0,1fr)] md:gap-12">
               <FocusHeatmap delay={150} />
-              <dl className="grid grid-cols-3 gap-4 md:grid-cols-1 md:gap-4">
-                <HeatStat label="Focused" delay={250}>
-                  <CountUp value={heatmap.totalHours} suffix=" h" delay={250} />
+              <dl className="grid grid-cols-2 gap-4 md:grid-cols-1 md:gap-5">
+                <HeatStat label={`across ${heatmap.activeDays} days`} delay={250}>
+                  <CountUp value={heatmap.totalHours} suffix="h" delay={250} />
                 </HeatStat>
-                <HeatStat label="Active days" delay={320}>
-                  <CountUp value={heatmap.activeDays} delay={320} />
-                </HeatStat>
-                <HeatStat label="Current streak" delay={390}>
-                  <CountUp value={dayStats.streakDays} suffix=" days" delay={390} duration={900} />
+                <HeatStat label="day streak" delay={330}>
+                  <CountUp value={dayStats.streakDays} delay={330} duration={900} />
                 </HeatStat>
               </dl>
             </div>
             <p className="m-fade mt-4 border-t border-border pt-4 text-[13px] text-muted-foreground" style={{ "--d": "900ms" } as React.CSSProperties}>
-              <span className="text-foreground">{heatmap.bestWeekday.day}s are your deep-work days</span>, averaging{" "}
-              {formatMinutes(heatmap.bestWeekday.average)}. August had a week off, and it shows.
+              Best day: <span className="text-foreground">{heatmap.bestDay.label}</span>, {formatMinutes(heatmap.bestDay.minutes)} focused
             </p>
           </article>
 
@@ -94,18 +91,19 @@ export function Insights() {
               size={148}
               stroke={12}
               delay={250}
-              caption="of 100"
+              caption="eye score"
               numberClassName="text-[48px]"
             />
             <div>
-              <h3 className="text-[15px] font-medium text-foreground">Eye-rest score</h3>
+              <h3 className="text-[15px] font-medium text-foreground">Eye score</h3>
               <p className="mt-1 max-w-[30ch] text-[13px] leading-snug text-muted-foreground">
-                Breaks rested vs. due today: {dayStats.breaksTaken} of {dayStats.breaksDue} taken, one cut a little short.
+                Breaks rested out of rested plus skipped. Today: {dayStats.breaksTaken} of {breaksDue} taken, one skipped.
               </p>
             </div>
           </article>
 
-          <InsightCards delay={200} className="lg:col-span-12" />
+          <TopDistractionCard className="lg:col-span-6" delay={200} />
+          <AppSwitchesCard className="lg:col-span-6" delay={280} />
         </div>
       </Reveal>
 
@@ -126,9 +124,9 @@ export function Insights() {
 
 function HeatStat({ label, delay, children }: { label: string; delay: number; children: React.ReactNode }) {
   return (
-    <div className="m-fade" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+    <div className="m-fade flex flex-col-reverse" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
       <dt className="text-[12px] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-[22px] tracking-[-0.03em] text-foreground">{children}</dd>
+      <dd className="text-[22px] tracking-[-0.03em] text-foreground">{children}</dd>
     </div>
   );
 }

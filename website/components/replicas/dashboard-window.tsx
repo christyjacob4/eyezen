@@ -1,27 +1,39 @@
 import {
   Activity01Icon,
+  ArrowUpRight01Icon,
   Calendar03Icon,
   EyeIcon,
+  FireIcon,
+  Leaf01Icon,
   LockIcon,
+  Share08Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import { CountUp } from "@/components/motion/count-up";
+import type { IconSvgElement } from "@hugeicons/react";
+import { CountUp, DurationCountUp } from "@/components/motion/count-up";
 import { Icon } from "@/components/ui/icon";
 import {
-  blocks,
   categories,
   claudeSessions,
   dayStats,
-  formatClock24,
   formatMinutes,
   sampleDate,
   sampleDay,
   topApps,
   topSites,
+  vsAverage,
   type Category,
 } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { AppGlyph, type AppName } from "./app-glyph";
+import {
+  AverageCard,
+  BreaksTakenCard,
+  ClaudeCodeCard,
+  DeepWorkCard,
+  LongestStreakCard,
+  PeakFocusCard,
+} from "./insight-cards";
 import { CategoryLegend, RhythmRibbon } from "./rhythm-ribbon";
 import { ScoreRing } from "./score-ring";
 
@@ -44,12 +56,11 @@ const nav = [
 ];
 
 /**
- * The Eyezen dashboard window at the end of the sample day. Put it inside a
- * <Reveal> to get the count-ups and the ribbon draw.
+ * The Today page of the Eyezen window at the end of the sample day: the hero
+ * card with the rhythm ribbon, six insight cards, then apps, sites and Claude
+ * Code sessions. Put it inside a <Reveal> to get the count-ups and the draw.
  */
 export function DashboardWindow({ className }: { className?: string }) {
-  const longest = blocks(sampleDay).find((b) => b.end - b.start === dayStats.longest)!;
-
   return (
     <div className={cn("overflow-hidden rounded-[20px] border border-border bg-surface shadow-float", className)}>
       <div className="flex h-11 items-center border-b border-border bg-surface-2/60 px-4">
@@ -96,38 +107,69 @@ export function DashboardWindow({ className }: { className?: string }) {
             </div>
           </div>
 
-          <dl className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <Stat label="Focus time" detail={`Longest ${formatMinutes(dayStats.longest)}`}>
-              <CountUp value={dayStats.focus} format="duration" delay={100} />
-            </Stat>
-            <Stat label="Screen time" detail={`Since ${formatClock24(dayStats.firstActive)}`}>
-              <CountUp value={dayStats.screenTime} format="duration" delay={180} />
-            </Stat>
-            <Stat label="Breaks" detail={`${dayStats.breaksDue - dayStats.breaksTaken} skipped`}>
-              <CountUp value={dayStats.breaksTaken} suffix={` of ${dayStats.breaksDue}`} delay={260} duration={1200} />
-            </Stat>
-            <div className="flex items-center justify-between gap-2 rounded-[12px] border border-border bg-surface p-3.5">
-              <div className="min-w-0">
-                <dt className="text-[12px] text-muted-foreground">Eye-rest score</dt>
-                <dd className="mt-1 text-[20px] tracking-[-0.02em] text-foreground">
-                  <CountUp value={dayStats.eyesRested} delay={340} duration={1500} />
-                </dd>
-                <dd className="mt-0.5 text-[11.5px] text-muted-foreground">Breaks rested vs. due</dd>
+          <section className="mt-5 rounded-[14px] border border-border bg-surface p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+              <div>
+                <p className="text-[12px] text-muted-foreground">Focused today</p>
+                <p className="mt-1 text-[44px] leading-none tracking-[-0.045em] text-foreground">
+                  <DurationCountUp
+                    value={dayStats.focus}
+                    delay={100}
+                    unitClassName="text-[26px] tracking-[-0.02em] text-muted-foreground"
+                  />
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted-foreground">
+                  <span className="tabular inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-primary-ink">
+                    <Icon icon={ArrowUpRight01Icon} size={12} strokeWidth={2} />+{vsAverage}% vs. avg
+                  </span>
+                  <span className="tabular">{formatMinutes(dayStats.screenTime)} on screen</span>
+                </div>
               </div>
-              <ScoreRing value={dayStats.eyesRested} size={46} stroke={5} delay={340} hideNumber className="max-sm:hidden" />
-            </div>
-          </dl>
 
-          <section className="mt-2.5 rounded-[12px] border border-border bg-surface p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h4 className="text-[13px] text-foreground">Rhythm</h4>
-              <p className="text-[12px] text-muted-foreground">
-                Longest stretch {formatClock24(longest.start)}–{formatClock24(longest.end)}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+                <HeroStat icon={Leaf01Icon} color="#14B8A6" label={dayStats.breaksTaken >= dayStats.breakGoal ? "breaks, goal met" : "breaks"}>
+                  <CountUp value={dayStats.breaksTaken} delay={220} duration={1200} />
+                </HeroStat>
+                <HeroStat icon={FireIcon} color="#F97316" label="day streak">
+                  <CountUp value={dayStats.streakDays} delay={300} duration={900} />
+                </HeroStat>
+                <ScoreRing
+                  value={dayStats.eyesRested}
+                  size={68}
+                  stroke={6}
+                  delay={380}
+                  caption="eye score"
+                  numberClassName="text-[19px] tracking-[-0.03em]"
+                  captionClassName="mt-0.5 text-[9.5px] leading-none"
+                />
+                <a
+                  href="#share"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-ink px-3.5 text-[13px] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] transition-colors hover:bg-[#166534] dark:hover:bg-[#86efac]"
+                >
+                  <Icon icon={Share08Icon} size={15} />
+                  Share
+                </a>
+              </div>
             </div>
-            <RhythmRibbon day={sampleDay} interactive delay={250} className="mt-4" oddLabelClassName="max-sm:hidden" />
-            <CategoryLegend day={sampleDay} className="mt-4" />
+
+            <RhythmRibbon day={sampleDay} interactive delay={300} className="mt-6" oddLabelClassName="max-sm:hidden" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <CategoryLegend day={sampleDay} showBreaks={false} />
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                <span className="h-2.5 w-[3px] rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge)]" />
+                {dayStats.breaksTaken} breaks
+              </span>
+            </div>
           </section>
+
+          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <PeakFocusCard size="sm" delay={600} />
+            <LongestStreakCard size="sm" delay={680} />
+            <DeepWorkCard size="sm" delay={760} />
+            <BreaksTakenCard size="sm" delay={840} />
+            <AverageCard size="sm" delay={920} />
+            <ClaudeCodeCard size="sm" delay={1000} />
+          </div>
 
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
             <Panel title="Top apps">
@@ -210,12 +252,26 @@ export function DashboardWindow({ className }: { className?: string }) {
   );
 }
 
-function Stat({ label, detail, children }: { label: string; detail: string; children: React.ReactNode }) {
+function HeroStat({
+  icon,
+  color,
+  label,
+  children,
+}: {
+  icon: IconSvgElement;
+  color: string;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-[12px] border border-border bg-surface p-3.5">
-      <dt className="text-[12px] text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-[20px] tracking-[-0.02em] text-foreground">{children}</dd>
-      <dd className="mt-0.5 text-[11.5px] text-muted-foreground">{detail}</dd>
+    <div className="flex items-center gap-2">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ color, backgroundColor: `${color}1f` }}>
+        <Icon icon={icon} size={16} strokeWidth={1.8} />
+      </span>
+      <div className="leading-tight">
+        <p className="text-[18px] tracking-[-0.02em] text-foreground">{children}</p>
+        <p className="text-[11.5px] text-muted-foreground">{label}</p>
+      </div>
     </div>
   );
 }

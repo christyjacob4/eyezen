@@ -177,15 +177,12 @@ export function HourLabels({
   from = RIBBON_START,
   to = RIBBON_END,
   oddLabelClassName,
-  sparseLabelClassName,
   className,
 }: {
   from?: number;
   to?: number;
   /** Classes for every other label, e.g. to thin them out on phones. */
   oddLabelClassName?: string;
-  /** Classes for all but every fourth label, for very narrow ribbons. */
-  sparseLabelClassName?: string;
   className?: string;
 }) {
   const hours = Array.from({ length: (to - from) / 60 + 1 }, (_, i) => from / 60 + i);
@@ -206,7 +203,6 @@ export function HourLabels({
             "tabular absolute top-0 leading-none whitespace-nowrap",
             i === 0 ? "translate-x-0" : i === hours.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
             i % 2 === 1 && oddLabelClassName,
-            i % 4 !== 0 && sparseLabelClassName,
           )}
           style={{ left: `${(i / (hours.length - 1)) * 100}%` }}
         >
@@ -218,7 +214,15 @@ export function HourLabels({
 }
 
 /** Legend for the categories that appear in a day. */
-export function CategoryLegend({ day, className }: { day: DayData; className?: string }) {
+export function CategoryLegend({
+  day,
+  showBreaks = true,
+  className,
+}: {
+  day: DayData;
+  showBreaks?: boolean;
+  className?: string;
+}) {
   const present = new Set(day.segments.map((s) => s.category));
   return (
     <ul className={cn("flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground", className)}>
@@ -230,10 +234,12 @@ export function CategoryLegend({ day, className }: { day: DayData; className?: s
             {c.label}
           </li>
         ))}
-      <li className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-[3px] rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge)]" />
-        Break taken
-      </li>
+      {showBreaks && (
+        <li className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-[3px] rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge)]" />
+          Break taken
+        </li>
+      )}
     </ul>
   );
 }
