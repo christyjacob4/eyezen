@@ -1,0 +1,18 @@
+// Cloudflare Workers config for the website. The site is a static export,
+// so this Worker has no script: it serves the files `next build` writes to out/.
+// GitHub Actions builds the site and uploads it (.github/workflows/website.yml):
+// `main` goes to production, every other branch to a Preview with its own URL.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gazeling",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out/",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Production lives on gazeling.orionlab.workers.dev until a custom domain is added.
+  "workers_dev": true,
+  // Gives every branch a Preview URL, which Cloudflare posts on its pull request.
+  "preview_urls": true
+}
