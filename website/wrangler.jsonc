@@ -13,6 +13,9 @@
   },
   // Production lives on gazeling.orionlab.workers.dev until a custom domain is added.
   "workers_dev": true,
-  // Gives every branch a Preview URL, which Cloudflare posts on its pull request.
-  "preview_urls": true
+  // Gives every branch a Preview URL, which the website workflow posts on its pull request.
+  "preview_urls": true,
+  // Preview-only settings. `wrangler preview` requires this block; it's empty
+  // because Previews serve the same static files with no extra bindings.
+  "previews": {}
 }
