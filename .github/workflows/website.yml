@@ -100,19 +100,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           name=$(sh scripts/preview-name.sh "$BRANCH")
-          echo "Preview name: $name"
-          status=0
-          pnpm exec wrangler preview --name "$name" --json > "$RUNNER_TEMP/preview.json" 2> "$RUNNER_TEMP/preview.err" || status=$?
-          cat "$RUNNER_TEMP/preview.err" >&2
-          if [ "$status" -ne 0 ]; then
-            cat "$RUNNER_TEMP/preview.json"
-            echo "::error::wrangler preview failed with exit code $status."
-            exit 1
-          fi
-          echo "::group::Wrangler output"
-          jq 'del(.deployment.env)' "$RUNNER_TEMP/preview.json"
-          echo "::endgroup::"
-          url=$(jq -r '.preview.urls[0] // .deployment.urls[0] // empty' "$RUNNER_TEMP/preview.json")
+          # Wrangler writes machine-readable results here, one JSON object per line.
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/wrangler-output.ndjson"
+          pnpm exec wrangler preview --name "$name"
+          url=$(jq -r 'select(.type == "preview") | .preview_urls[0] // .deployment_urls[0] // empty' "$WRANGLER_OUTPUT_FILE_PATH" | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::The Preview deployed, but Cloudflare returned no URL for it. Check that Preview URLs are on for the Worker."
             exit 1
