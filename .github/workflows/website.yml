@@ -101,7 +101,14 @@ jobs:
         run: |
           name=$(sh scripts/preview-name.sh "$BRANCH")
           output=$(pnpm exec wrangler preview --name "$name" --json)
-          url=$(jq -er '.preview.urls[0]' <<<"$output")
+          echo "::group::Wrangler output"
+          jq 'del(.deployment.env)' <<<"$output"
+          echo "::endgroup::"
+          url=$(jq -r '.preview.urls[0] // .deployment.urls[0] // empty' <<<"$output")
+          if [ -z "$url" ]; then
+            echo "::error::The Preview deployed, but Cloudflare returned no URL for it. Check that Preview URLs are on for the Worker."
+            exit 1
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview of \`$BRANCH\`: $url" >> "$GITHUB_STEP_SUMMARY"
 
