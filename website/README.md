@@ -12,10 +12,18 @@ pnpm is pinned through `packageManager` in `package.json`. If pnpm isn't install
 pnpm install
 pnpm dev      # http://localhost:3000
 pnpm lint
-pnpm build && pnpm start
+pnpm build    # static export to out/
+pnpm start    # serves out/ with Cloudflare's local runtime, http://localhost:8787
 ```
 
-Set `NEXT_PUBLIC_SITE_URL` (for example `https://eyezen.example`) in production so Open Graph URLs are absolute. On Vercel it falls back to the production domain.
+## Deploy
+
+GitHub Actions builds the site and uploads the static files to Cloudflare, which only hosts them: a Worker with no script that serves `out/` (`wrangler.jsonc`). See `.github/workflows/website.yml`.
+
+- A push to `main` deploys to production.
+- A push to any other branch deploys a Preview with a stable URL, posted on the branch's pull request. Deleting the branch deletes the Preview.
+
+The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" token template) and `CLOUDFLARE_ACCOUNT_ID`, and the repository variable `SITE_URL`, the production URL, so Open Graph URLs are absolute. `public/_headers` sets the social image's content type and caches hashed build files.
 
 ## TypeScript 7
 

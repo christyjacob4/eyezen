@@ -1,0 +1,155 @@
+name: Website
+
+# Builds the site on GitHub and uploads the finished files to Cloudflare, which
+# only hosts them. A push to main deploys production. A push to any other branch
+# deploys a Preview with its own stable URL, which is posted on the branch's pull
+# request. Deleting the branch deletes its Preview.
+#
+# Needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID and
+# the repository variable SITE_URL (the production URL). Without the secrets the
+# site is still built, but nothing is deployed.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  pull_request:
+    # Pushes already deploy; this posts the link as soon as a pull request opens.
+    types: [opened, reopened]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  delete:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.head_ref || (github.event_name == 'delete' && github.event.ref) || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name != 'delete' && github.ref_name != 'main' }}
+
+env:
+  HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  deploy:
+    name: Build and deploy
+    # Pull requests from forks get no secrets; CI still builds them.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: website
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: website/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+      - name: Build
+        run: |
+          if [ -z "$NEXT_PUBLIC_SITE_URL" ] && [ "$BRANCH" = main ] && [ "$HAS_CLOUDFLARE" = true ]; then
+            echo "::error::Set the SITE_URL repository variable so social preview links point at the live site."
+            exit 1
+          fi
+          pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Skip deploying
+        if: env.HAS_CLOUDFLARE != 'true'
+        run: echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID isn't set, so the site was built but not deployed."
+
+      - name: Deploy to production
+        if: env.HAS_CLOUDFLARE == 'true' && env.BRANCH == 'main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          pnpm exec wrangler deploy
+          echo "Deployed to production: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy a preview
+        id: preview
+        if: env.HAS_CLOUDFLARE == 'true' && env.BRANCH != 'main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          name=$(sh scripts/preview-name.sh "$BRANCH")
+          output=$(pnpm exec wrangler preview --name "$name" --json)
+          url=$(jq -er '.preview.urls[0]' <<<"$output")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview of \`$BRANCH\`: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post the preview link on the pull request
+        if: steps.preview.outputs.url
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No open pull request for $BRANCH yet; the link is in the run summary."
+            exit 0
+          fi
+          body=$(printf '**Website preview:** %s\n\nUpdated for %s. The link stays the same on every push to `%s`.' "$URL" "${SHA:0:7}" "$BRANCH")
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "$body" --edit-last --create-if-none
+
+  cleanup:
+    name: Delete the branch preview
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: website/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        if: env.HAS_CLOUDFLARE == 'true'
+
+      - name: Delete the preview
+        if: env.HAS_CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.event.ref }}
+        run: |
+          name=$(sh scripts/preview-name.sh "$BRANCH")
+          pnpm exec wrangler preview delete --name "$name" --skip-confirmation \
+            || echo "::notice::No preview to delete for $BRANCH."
