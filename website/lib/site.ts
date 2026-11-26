@@ -1,3 +1,9 @@
+/**
+ * The production URL, for canonical and Open Graph links. Deploys set it from
+ * the SITE_URL repository variable (.github/workflows/website.yml).
+ */
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const site = {
   name: "Eyezen",
   tagline: "Focus deeply. Rest your eyes.",

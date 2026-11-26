@@ -4,16 +4,23 @@
 // `main` goes to production, every other branch to a Preview with its own URL.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "gazeling",
+  "name": "eyezen",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./out/",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
-  // Production lives on gazeling.orionlab.workers.dev until a custom domain is added.
-  "workers_dev": true,
-  // Gives every branch a Preview URL, which the website workflow posts on its pull request.
+  // Production is served on these domains. Cloudflare creates their DNS records
+  // and certificates on deploy. The page's canonical URL is eyezen.dev.
+  "routes": [
+    { "pattern": "eyezen.dev", "custom_domain": true },
+    { "pattern": "www.eyezen.dev", "custom_domain": true }
+  ],
+  // Production has no workers.dev address; it lives on eyezen.dev only.
+  "workers_dev": false,
+  // Previews still get workers.dev URLs, which the website workflow posts on
+  // each pull request.
   "preview_urls": true,
   // Preview-only settings. `wrangler preview` requires this block; it's empty
   // because Previews serve the same static files with no extra bindings.
