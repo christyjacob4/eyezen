@@ -52,7 +52,7 @@ To regenerate the app icon: `swift Config/make_icon.swift eyezen/Assets.xcassets
 
 ```bash
 pip install dmgbuild==2.0.0
-Config/package.sh 2.0.0          # → build/Eyezen.dmg
+Config/package.sh 1.0.0          # → build/Eyezen.dmg
 ```
 
 `package.sh` archives a Release build, signs it, and lays out the disk image with [dmgbuild](https://github.com/dmgbuild/dmgbuild) (no Finder scripting, so it runs headless). The window art comes from `Config/dmg/make_background.swift`. Set `DEVELOPER_ID` to sign for distribution, plus `NOTARY_PROFILE` (or `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) to notarize; without them the build is ad-hoc signed.
@@ -65,7 +65,7 @@ Repository secrets:
 
 | Secret | Needed for |
 |---|---|
-| `HOMEBREW_TAP_TOKEN` | Pushing the cask to the tap (a token with write access to `homebrew-eyezen`). Without it the cask step is skipped with a warning. |
+| `HOMEBREW_TAP_DEPLOY_KEY` | Pushing the cask to the tap: the private half of an SSH deploy key with write access to `homebrew-eyezen` only. Without it the cask step is skipped with a warning. |
 | `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD` | Optional. A base64 Developer ID Application certificate; without it builds are ad-hoc signed. |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | Optional. Notarization. Once builds are notarized, the cask drops its Gatekeeper caveat. |
 
