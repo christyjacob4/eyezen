@@ -120,7 +120,7 @@ export function MenubarPopover({
           </span>
           Smart pause on
         </span>
-        <span>Eyezen 2.0</span>
+        <span>Eyezen 1.0</span>
       </div>
     </div>
   );

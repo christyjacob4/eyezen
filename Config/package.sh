@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a release Eyezen.app and packages it as build/Eyezen.dmg.
 #
-#   Config/package.sh 2.0.0 [build-number]
+#   Config/package.sh 1.0.0 [build-number]
 #
 # Signing: with DEVELOPER_ID set (e.g. "Developer ID Application: Name (TEAMID)")
 # the app and DMG are signed for distribution; otherwise they are ad-hoc signed.

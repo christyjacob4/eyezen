@@ -94,7 +94,7 @@ enum DemoMode {
             ("us.zoom.xos", "zoom.us", "Weekly sync", nil, nil, .meetings, 30),
             ("com.apple.dt.Xcode", "Xcode", "BreakOverlayView.swift — eyezen", nil, nil, .coding, 41),
             ("com.google.Chrome", "Google Chrome", "Lo-fi beats to focus to", "youtube.com", nil, .entertainment, 12),
-            ("com.figma.Desktop", "Figma", "Eyezen 2.0 — Menu bar", nil, nil, .design, 34),
+            ("com.figma.Desktop", "Figma", "Eyezen 1.0 — Menu bar", nil, nil, .design, 34),
             ("com.mitchellh.ghostty", "Ghostty", "Write tests for the break planner", nil, "Claude Code · eyezen", .coding, 31),
             ("notion.id", "Notion", "Launch checklist", nil, nil, .writing, 16),
             ("com.google.Chrome", "Google Chrome", "Talens-Estarelles 2023 · PubMed", "pubmed.ncbi.nlm.nih.gov", nil, .research, 9),

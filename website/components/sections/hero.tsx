@@ -17,7 +17,7 @@ export function Hero() {
             href="#exercises"
             className={`${rise} inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1.5 text-[13px] text-muted-foreground shadow-block transition-colors hover:text-foreground`}
           >
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[12px] text-primary-ink">2.0</span>
+            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[12px] text-primary-ink">1.0</span>
             Guided eye exercises and activity insights
           </a>
 
