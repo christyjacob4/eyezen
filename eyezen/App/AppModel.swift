@@ -24,6 +24,7 @@ final class AppModel {
     @ObservationIgnored let notifications = NotificationService()
     @ObservationIgnored let media = MediaController()
     @ObservationIgnored private(set) lazy var overlay = BreakOverlayController(model: self)
+    @ObservationIgnored private(set) lazy var island = IslandController(model: self)
     @ObservationIgnored var openWindowAction: OpenWindowAction?
     @ObservationIgnored var openSettingsAction: OpenSettingsAction?
 
@@ -96,6 +97,7 @@ final class AppModel {
         prefs.launchAtLogin = LoginItem.isEnabled
         registerHotKeys()
         watchPreferences()
+        island.start()
         #if DEBUG
         if DemoMode.isOn { DemoMode.seed(stats.context) }
         #endif
@@ -125,6 +127,7 @@ final class AppModel {
         tracker.stop()
         smartPause.stop()
         overlay.hide(animated: false)
+        island.stop()
     }
 
     // MARK: Commands
@@ -295,6 +298,12 @@ final class AppModel {
 
         watchers.append(PreferenceWatch({ prefs.globalShortcutsEnabled }) { [weak self] _, enabled in
             enabled ? self?.registerHotKeys() : HotKeyCenter.shared.unregisterAll()
+        })
+
+        watchers.append(PreferenceWatch({
+            [prefs.notchIslandEnabled, prefs.notchIslandEars, prefs.notchIslandWithoutNotch]
+        }) { [weak self] _, _ in
+            self?.island.update()
         })
 
         watchers.append(PreferenceWatch({ prefs.launchAtLogin }) { _, enabled in

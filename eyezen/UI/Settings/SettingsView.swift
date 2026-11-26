@@ -34,6 +34,18 @@ private struct GeneralPane: View {
             }
 
             Section {
+                Toggle("Show Eyezen in the notch", isOn: $prefs.notchIslandEnabled)
+                Toggle("Show the timer beside the notch", isOn: $prefs.notchIslandEars)
+                    .disabled(!prefs.notchIslandEnabled)
+                Toggle("On displays without a notch, open it from the top edge", isOn: $prefs.notchIslandWithoutNotch)
+                    .disabled(!prefs.notchIslandEnabled)
+            } header: {
+                Text("Notch")
+            } footer: {
+                Text("Point at the notch to see your timer and controls, even when the menu bar is too full for macOS to show Eyezen.")
+            }
+
+            Section {
                 Toggle("Enable global shortcuts", isOn: $prefs.globalShortcutsEnabled)
                 ForEach(AppModel.hotKeyDescriptions, id: \.keys) { item in
                     LabeledContent(item.title) {

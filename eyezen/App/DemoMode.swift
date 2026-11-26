@@ -6,8 +6,10 @@ import UniformTypeIdentifiers
 
 /// Debug-only sample data and window presentation for screenshots and design work.
 ///
-/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install`.
+/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install|island`.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
+/// `island` runs the timer a few minutes in; add `-EyezenIslandExpanded YES` to keep the notch island open.
+/// `islandrender` draws the island closed, open and paused to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -165,6 +167,8 @@ enum DemoMode {
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
+            case "island": fastForward(model, by: 460)
+            case "islandrender": renderIsland(model)
             default: break
             }
             let height = UserDefaults.standard.double(forKey: "EyezenWindowHeight")
@@ -183,6 +187,49 @@ enum DemoMode {
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    /// Moves the timer's clock forward, so the countdown and ring show a session in progress.
+    private static func fastForward(_ model: AppModel, by seconds: TimeInterval) {
+        let start = Date()
+        model.engine.now = { start.addingTimeInterval(seconds + Date().timeIntervalSince(start)) }
+        model.engine.tick()
+    }
+
+    /// Draws the notch island in each state over a stand-in menu bar, through `ImageRenderer`,
+    /// so it can be checked without a screen (or with the screen locked).
+    private static func renderIsland(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        fastForward(model, by: 460)
+        // A 14-inch MacBook Pro's notch.
+        let layout = IslandLayout(notch: CGRect(x: 771, y: 1085, width: 185, height: 32), hasNotch: true)
+
+        func render(_ name: String, expanded: Bool) {
+            let state = IslandState()
+            state.layout = layout
+            state.expanded = expanded
+            let size = layout.panelFrame.size
+            let view = IslandRoot(state: state, model: model)
+                .frame(width: size.width, height: size.height)
+                .background(alignment: .top) {
+                    VStack(spacing: 0) {
+                        Color(hex: 0xC9D3DC).frame(height: layout.notch.height)
+                        Color(hex: 0xEEF1F4)
+                    }
+                }
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+        render("island-closed", expanded: false)
+        render("island-open", expanded: true)
+        model.togglePause()
+        render("island-closed-paused", expanded: false)
+        render("island-open-paused", expanded: true)
     }
 
     /// Renders the share card in every layout and theme through the real renderer.

@@ -205,14 +205,19 @@ private struct MenuBarStep: View {
                 }
             }
         } footer: {
-            Button {
-                Permissions.openMenuBarSettings()
-            } label: {
-                Text("Don't see it? macOS may be hiding it. **Open Menu Bar Settings**")
+            VStack(spacing: 6) {
+                Text("On a Mac with a notch, point at the notch to open Eyezen, even when the menu bar is full.")
                     .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Button {
+                    Permissions.openMenuBarSettings()
+                } label: {
+                    Text("Don't see it? macOS may be hiding it. **Open Menu Bar Settings**")
+                        .font(.system(size: 12))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
         }
     }
 

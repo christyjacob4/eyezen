@@ -15,6 +15,15 @@ final class Preferences {
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }
 
+    // MARK: Notch
+
+    /// Pointing at the notch opens Eyezen, for when the menu bar is too full to show its ring.
+    var notchIslandEnabled: Bool { didSet { set(notchIslandEnabled, .notchIslandEnabled) } }
+    /// A small ring and countdown on either side of the notch.
+    var notchIslandEars: Bool { didSet { set(notchIslandEars, .notchIslandEars) } }
+    /// On displays without a notch, an invisible strip at the top centre opens the same panel.
+    var notchIslandWithoutNotch: Bool { didSet { set(notchIslandWithoutNotch, .notchIslandWithoutNotch) } }
+
     // MARK: Timer
 
     var mode: FocusMode { didSet { set(mode.rawValue, .mode) } }
@@ -76,6 +85,10 @@ final class Preferences {
         showTimeInMenuBar = value(.showTimeInMenuBar, true)
         globalShortcutsEnabled = value(.globalShortcutsEnabled, true)
         dailyBreakGoal = value(.dailyBreakGoal, 12)
+
+        notchIslandEnabled = value(.notchIslandEnabled, true)
+        notchIslandEars = value(.notchIslandEars, true)
+        notchIslandWithoutNotch = value(.notchIslandWithoutNotch, false)
 
         mode = FocusMode(rawValue: value(.mode, "")) ?? .eyeCare
         modeBeforeFocusFilter = FocusMode(rawValue: value(.modeBeforeFocusFilter, ""))
@@ -153,6 +166,9 @@ final class Preferences {
         showTimeInMenuBar = other.showTimeInMenuBar
         globalShortcutsEnabled = other.globalShortcutsEnabled
         dailyBreakGoal = other.dailyBreakGoal
+        notchIslandEnabled = other.notchIslandEnabled
+        notchIslandEars = other.notchIslandEars
+        notchIslandWithoutNotch = other.notchIslandWithoutNotch
         mode = other.mode
         customFocusMinutes = other.customFocusMinutes
         customBreakSeconds = other.customBreakSeconds
@@ -199,6 +215,7 @@ final class Preferences {
 
     enum Key: String, CaseIterable {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
+        case notchIslandEnabled, notchIslandEars, notchIslandWithoutNotch
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
         case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds
