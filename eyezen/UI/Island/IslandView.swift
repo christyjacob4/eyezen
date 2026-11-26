@@ -173,7 +173,9 @@ private struct IslandPanelContent: View {
         return HStack {
             Label("\(Format.duration(focus)) focused today", systemImage: "scope")
             Spacer()
-            Label("\(rested) of \(model.prefs.dailyBreakGoal) breaks", systemImage: "leaf")
+            // Past the goal, "21 of 12" reads like an error; say the goal is met, as Today does.
+            let goal = model.prefs.dailyBreakGoal
+            Label(rested >= goal ? "\(rested) breaks, goal met" : "\(rested) of \(goal) breaks", systemImage: "leaf")
         }
         .font(.system(size: 11, weight: .medium))
         .foregroundStyle(.white.opacity(0.6))
