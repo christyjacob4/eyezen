@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
-import { site } from "@/lib/site";
+import { site, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,13 +16,12 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-// Set as the SITE_URL repository variable for deploys (.github/workflows/website.yml).
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 const title = "Eyezen: focus deeply, rest your eyes";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  alternates: { canonical: "/" },
   title,
   description: site.description,
   applicationName: site.name,

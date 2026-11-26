@@ -43,7 +43,8 @@ export function Privacy() {
           {points.map((p, i) => (
             <li
               key={p.title}
-              className={`flex items-start gap-3.5 bg-surface p-5 ${i === points.length - 1 ? "sm:col-span-2" : ""}`}
+              // With an odd count, the last item spans both columns so the grid has no hole.
+              className={`flex items-start gap-3.5 bg-surface p-5 ${points.length % 2 === 1 && i === points.length - 1 ? "sm:col-span-2" : ""}`}
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-foreground">
                 <Icon icon={p.icon} size={17} />

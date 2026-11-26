@@ -281,7 +281,7 @@ export default async function OpengraphImage() {
               Peak focus {peakLabel} · Longest streak {formatMinutes(dayStats.longest)}
             </span>
           </div>
-          <span style={{ fontSize: 19, color: "rgba(255,255,255,0.45)" }}>Eyezen for Mac</span>
+          <span style={{ fontSize: 19, color: "rgba(255,255,255,0.45)" }}>eyezen.dev</span>
         </div>
       </div>
     ),
