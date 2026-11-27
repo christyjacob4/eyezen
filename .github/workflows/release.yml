@@ -65,6 +65,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$VERSION" build/Eyezen.dmg --clobber
 
+      # The source repo is private, so downloads come from a public repo that holds only
+      # the releases. Homebrew and eyezen.dev link there.
+      - name: Publish the DMG publicly
+        if: github.event_name == 'release'
+        env:
+          # A fine-grained token that can write to christyjacob4/eyezen-releases, and nothing else.
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+          PUBLIC_REPO: christyjacob4/eyezen-releases
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::RELEASES_TOKEN isn't set, so the DMG wasn't published to $PUBLIC_REPO."
+            exit 1
+          fi
+          if gh release view "$VERSION" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release upload "$VERSION" build/Eyezen.dmg --repo "$PUBLIC_REPO" --clobber
+          else
+            gh release create "$VERSION" build/Eyezen.dmg --repo "$PUBLIC_REPO" \
+              --title "Eyezen ${VERSION#v}" --notes "${RELEASE_NOTES:-Eyezen ${VERSION#v}}"
+          fi
+
       - name: Keep as a workflow artifact
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v7

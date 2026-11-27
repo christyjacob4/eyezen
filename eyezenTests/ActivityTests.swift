@@ -84,6 +84,50 @@ struct AppCatalogTests {
         #expect(AppCatalog.category(bundleID: "com.unknown.app", domain: nil) == .other)
     }
 
+    @Test func everyKindOfAppHasACategoryBeforeOther() {
+        // Browsers count as browsing, even before Eyezen can see the tab.
+        #expect(AppCatalog.category(bundleID: "ai.perplexity.comet", domain: nil) == .research)
+        // AI chat, in its apps and on its sites.
+        #expect(AppCatalog.category(bundleID: "com.openai.chat", domain: nil) == .ai)
+        #expect(AppCatalog.category(bundleID: "com.google.Chrome", domain: "claude.ai") == .ai)
+        // Calendars and trackers are planning, the Finder and settings utilities.
+        #expect(AppCatalog.category(bundleID: "com.linear", domain: nil) == .planning)
+        #expect(AppCatalog.category(bundleID: "com.google.Chrome", domain: "acme.atlassian.net") == .planning)
+        #expect(AppCatalog.category(bundleID: "com.apple.finder", domain: nil) == .utilities)
+        // Any Apple app not listed is a utility; a vendor prefix covers a whole suite.
+        #expect(AppCatalog.category(bundleID: "com.apple.FontBook", domain: nil) == .utilities)
+        #expect(AppCatalog.category(bundleID: "com.jetbrains.rustrover", domain: nil) == .coding)
+        // An unknown app goes by the App Store category it declares.
+        #expect(AppCatalog.category(bundleID: "com.unknown.app", domain: nil,
+                                    declaredType: "public.app-category.productivity") == .planning)
+        #expect(AppCatalog.category(bundleID: "com.unknown.app", domain: nil,
+                                    declaredType: "public.app-category.puzzle-games") == .entertainment)
+        // A Claude Code session is coding whatever the terminal is.
+        #expect(AppCatalog.category(bundleID: "com.mitchellh.ghostty", domain: nil, context: "Claude Code · eyezen") == .coding)
+    }
+
+    @Test func yourChoiceComesBeforeTheCatalog() {
+        let overrides = CategoryOverrides(apps: ["com.tinyspeck.slackmacgap": .planning, "com.unknown.app": .design],
+                                          sites: ["github.com": .research])
+        #expect(AppCatalog.category(bundleID: "com.tinyspeck.slackmacgap", domain: nil, overrides: overrides) == .planning)
+        #expect(AppCatalog.category(bundleID: "com.unknown.app", domain: nil, overrides: overrides) == .design)
+        // A site choice covers its subdomains, and a browser's choice doesn't touch its sites.
+        #expect(AppCatalog.category(bundleID: "com.google.Chrome", domain: "gist.github.com", overrides: overrides) == .research)
+        #expect(AppCatalog.category(bundleID: "com.google.Chrome", domain: "youtube.com", overrides: overrides) == .entertainment)
+    }
+
+    @Test func pastActivityPicksUpABetterCatalogAndYourChoices() {
+        // Recorded as Other before Eyezen knew Comet was a browser.
+        let comet = ActivitySegment(start: .now, end: .now, bundleID: "ai.perplexity.comet", appName: "Comet", category: "other")
+        #expect(SegmentRecord(comet).category == .research)
+        // An app nothing knows any more keeps what it was filed under.
+        let gone = ActivitySegment(start: .now, end: .now, bundleID: "com.deleted.app", appName: "Gone", category: "writing")
+        #expect(SegmentRecord(gone).category == .writing)
+        // Unless you've chosen otherwise, Other included.
+        let mine = CategoryOverrides(apps: ["com.deleted.app": .other])
+        #expect(SegmentRecord(gone, overrides: mine).category == .other)
+    }
+
     @Test func cleansTitles() {
         #expect(AppCatalog.cleanTitle("Pull requests - Google Chrome", appName: "Google Chrome") == "Pull requests")
         #expect(AppCatalog.cleanTitle("✳ Redesign the menu bar", appName: "Ghostty") == "Redesign the menu bar")
@@ -94,6 +138,22 @@ struct AppCatalogTests {
     @Test func knowsBrowserFamilies() {
         #expect(AppCatalog.browsers["com.apple.Safari"] == .safari)
         #expect(AppCatalog.browsers["company.thebrowser.Browser"] == .chromium)
-        #expect(AppCatalog.browsers["org.mozilla.firefox"] == .titleOnly)
+        #expect(AppCatalog.browsers["ai.perplexity.comet"] == .chromium)
+        #expect(AppCatalog.browsers["org.mozilla.firefox"] == .accessibility)
+    }
+
+    @Test func readsAnUnknownBrowsersTabsTheWayItsScriptingDictionarySays() {
+        let chromium = #"<class name="window"><property name="active tab" code="acTa" type="tab"/></class>"#
+        let safari = #"<class name="window"><property name="current tab" code="cTab" type="tab"/></class>"#
+        #expect(BrowserFamily.from(scriptingDefinition: chromium) == .chromium)
+        #expect(BrowserFamily.from(scriptingDefinition: safari) == .safari)
+        #expect(BrowserFamily.from(scriptingDefinition: #"<class name="document"/>"#) == .accessibility)
+        #expect(BrowserFamily.from(scriptingDefinition: nil) == .accessibility)
+    }
+
+    @Test func terminalsThatOpenWebLinksArentBrowsers() {
+        // iTerm opens web links and HTML files, and its dictionary has a "current tab".
+        #expect(!AppCatalog.isBrowser("com.googlecode.iterm2"))
+        #expect(AppCatalog.isBrowser("com.google.Chrome"))
     }
 }

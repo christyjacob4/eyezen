@@ -111,8 +111,9 @@ final class SmartPauseMonitor {
     }
 
     func isOutsideSchedule(_ date: Date, calendar: Calendar = .current) -> Bool {
-        if prefs.skipWeekends, calendar.isDateInWeekend(date) { return true }
-        if prefs.workingHoursEnabled {
+        // The schedule is part of Eyezen Pro.
+        if prefs.skipWeekendsActive, calendar.isDateInWeekend(date) { return true }
+        if prefs.workingHoursActive {
             let hour = calendar.component(.hour, from: date)
             let start = prefs.workStartHour, end = prefs.workEndHour
             let inside = start <= end ? (hour >= start && hour < end) : (hour >= start || hour < end)

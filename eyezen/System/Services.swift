@@ -107,6 +107,14 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "test", content: content, trigger: nil))
     }
 
+    /// "New award: Week of rest". Shows only if notifications are allowed.
+    func postAward(_ award: Award) {
+        let content = UNMutableNotificationContent()
+        content.title = "New award: \(award.title)"
+        content.body = award.description
+        center.add(UNNotificationRequest(identifier: "award-\(award.id)", content: content, trigger: nil))
+    }
+
     func clearPreBreak() {
         center.removeDeliveredNotifications(withIdentifiers: ["pre-break"])
     }

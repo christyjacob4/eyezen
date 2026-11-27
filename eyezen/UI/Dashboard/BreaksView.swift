@@ -31,10 +31,12 @@ struct BreaksView: View {
                         tint: .blue, caption: "Across active days")
             }
 
-            heatmapCard
+            // Earlier weeks and the year's heatmap are part of Pro; this week stays free.
+            ProLocked(feature: .history) { heatmapCard }
             weekChart(days)
-            history
+            ProLocked(feature: .history) { history }
         }
+        .task(id: model.license.isUnlocked) { if !model.license.isUnlocked { weekOffset = 0 } }
     }
 
     private var heatmapCard: some View {
@@ -64,7 +66,11 @@ struct BreaksView: View {
                 Text(weekTitle(days)).font(.system(size: 12, weight: .semibold))
                 Spacer()
                 ControlGroup {
-                    Button { weekOffset += 1 } label: { Image(systemName: "chevron.left") }
+                    let locked = !model.license.isUnlocked
+                    Button { locked ? model.openSettings(.pro) : (weekOffset += 1) } label: {
+                        Image(systemName: locked ? "lock.fill" : "chevron.left")
+                    }
+                    .help(locked ? "Earlier weeks are part of Eyezen Pro" : "Previous week")
                     Button { weekOffset -= 1 } label: { Image(systemName: "chevron.right") }
                         .disabled(weekOffset == 0)
                 }

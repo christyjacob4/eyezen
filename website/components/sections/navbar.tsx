@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cancel01Icon, GithubIcon, Menu01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -10,7 +10,11 @@ import { container } from "@/components/ui/section";
 import { navLinks, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-export function Navbar() {
+/**
+ * The site header. Its links point at sections of the homepage, so pages other
+ * than "/" pass `base="/"` to send them there.
+ */
+export function Navbar({ base = "" }: { base?: "" | "/" }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -38,7 +42,7 @@ export function Navbar() {
       )}
     >
       <div className={cn(container, "flex h-16 items-center justify-between gap-6")}>
-        <a href="#top" className="rounded-md" aria-label="Eyezen home">
+        <a href={`${base}#top`} className="rounded-md" aria-label="Eyezen home">
           <Logo />
         </a>
 
@@ -47,7 +51,7 @@ export function Navbar() {
             {navLinks.map((link) => (
               <li key={link.href}>
                 <a
-                  href={link.href}
+                  href={`${base}${link.href}`}
                   className="rounded-[8px] px-3 py-2 text-[14px] text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {link.label}
@@ -59,15 +63,6 @@ export function Navbar() {
 
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <a
-            href={site.repo}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Eyezen on GitHub"
-            className="hidden size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground sm:grid"
-          >
-            <Icon icon={GithubIcon} size={18} />
-          </a>
           <Button asChild size="sm" className="ml-2 hidden sm:inline-flex">
             <a href={site.dmg}>Download</a>
           </Button>
@@ -90,7 +85,7 @@ export function Navbar() {
             {navLinks.map((link) => (
               <li key={link.href}>
                 <a
-                  href={link.href}
+                  href={`${base}${link.href}`}
                   onClick={() => setOpen(false)}
                   className="block rounded-[8px] py-3 text-[16px] text-foreground"
                 >
@@ -98,14 +93,9 @@ export function Navbar() {
                 </a>
               </li>
             ))}
-            <li className="mt-2 flex gap-2 pb-2">
+            <li className="mt-2 flex pb-2">
               <Button asChild className="flex-1">
                 <a href={site.dmg}>Download for Mac</a>
-              </Button>
-              <Button asChild variant="secondary" className="flex-1">
-                <a href={site.repo} target="_blank" rel="noreferrer">
-                  GitHub
-                </a>
               </Button>
             </li>
           </ul>

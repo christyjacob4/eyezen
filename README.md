@@ -20,7 +20,7 @@ Eyezen is a menu bar app for macOS. It reminds you to look away from the screen,
 brew install --cask christyjacob4/eyezen/eyezen
 ```
 
-Or download `Eyezen.dmg` from the [latest release](https://github.com/christyjacob4/eyezen/releases/latest) and drag Eyezen into Applications. Requires macOS 26 Tahoe or later.
+Or download `Eyezen.dmg` from the [latest release](https://github.com/christyjacob4/eyezen-releases/releases/latest) and drag Eyezen into Applications. Requires macOS 26 Tahoe or later.
 
 Builds aren't notarized yet. The first time you open Eyezen, go to System Settings › Privacy & Security and click **Open Anyway**.
 

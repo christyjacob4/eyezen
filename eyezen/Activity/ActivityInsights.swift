@@ -28,10 +28,18 @@ struct SegmentRecord: Hashable, Sendable {
         self.category = category
     }
 
-    init(_ segment: ActivitySegment) {
+    /// The category is worked out again from what was recorded, so a better catalog, or your
+    /// own choice for an app or site, applies to past days too. An app nothing knows about any
+    /// more (say it's been deleted) keeps what it was filed under at the time.
+    init(_ segment: ActivitySegment, overrides: CategoryOverrides = .none) {
+        var category = AppCatalog.category(bundleID: segment.bundleID, domain: segment.domain, context: segment.context,
+                                           declaredType: AppCatalog.declaredCategoryType(segment.bundleID),
+                                           overrides: overrides)
+        if category == .other, overrides.chosen(bundleID: segment.bundleID, domain: segment.domain) == nil {
+            category = ActivityCategory(rawValue: segment.category) ?? .other
+        }
         self.init(start: segment.start, end: segment.end, bundleID: segment.bundleID, appName: segment.appName,
-                  title: segment.title, domain: segment.domain, context: segment.context,
-                  category: ActivityCategory(rawValue: segment.category) ?? .other)
+                  title: segment.title, domain: segment.domain, context: segment.context, category: category)
     }
 }
 

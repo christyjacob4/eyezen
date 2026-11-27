@@ -7,7 +7,7 @@ set -euo pipefail
 VERSION="${1:?usage: Config/make_cask.sh <version> <sha256> [url] [notarized]}"
 SHA256="${2:?missing sha256}"
 # Single quotes: #{version} is Ruby interpolation for Homebrew, not bash.
-DEFAULT_URL='https://github.com/christyjacob4/eyezen/releases/download/v#{version}/Eyezen.dmg'
+DEFAULT_URL='https://github.com/christyjacob4/eyezen-releases/releases/download/v#{version}/Eyezen.dmg'
 URL="${3:-$DEFAULT_URL}"
 NOTARIZED="${4:-false}"
 
@@ -19,7 +19,7 @@ cask "eyezen" do
   url "${URL}"
   name "Eyezen"
   desc "Menu bar break reminders with guided eye exercises and activity insights"
-  homepage "https://github.com/christyjacob4/eyezen"
+  homepage "https://eyezen.dev"
 
   livecheck do
     url :url

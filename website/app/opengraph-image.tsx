@@ -16,7 +16,7 @@ import {
   topApps,
 } from "@/lib/sample-data";
 
-export const alt = `An Eyezen Focus Card with sample data: ${formatMinutes(dayStats.focus)} focused, ${dayStats.breaksTaken} breaks, ${dayStats.eyesRested}% eyes rested, a ${dayStats.streakDays}-day streak and the day's rhythm. Eyezen is a free menu bar app for macOS 26.`;
+export const alt = `An Eyezen Focus Card with sample data: ${formatMinutes(dayStats.focus)} focused, ${dayStats.breaksTaken} breaks, ${dayStats.eyesRested}% eyes rested, a ${dayStats.streakDays}-day streak and the day's rhythm. Eyezen is a menu bar app for macOS 26, free to use.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 // Rendered once at build time, as the static export requires.

@@ -15,6 +15,15 @@ final class Preferences {
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }
 
+    // MARK: Notch
+
+    /// Pointing at the notch opens Eyezen, for when the menu bar is too full to show its ring.
+    var notchIslandEnabled: Bool { didSet { set(notchIslandEnabled, .notchIslandEnabled) } }
+    /// A small ring and countdown on either side of the notch.
+    var notchIslandEars: Bool { didSet { set(notchIslandEars, .notchIslandEars) } }
+    /// On displays without a notch, an invisible strip at the top centre opens the same panel.
+    var notchIslandWithoutNotch: Bool { didSet { set(notchIslandWithoutNotch, .notchIslandWithoutNotch) } }
+
     // MARK: Timer
 
     var mode: FocusMode { didSet { set(mode.rawValue, .mode) } }
@@ -65,6 +74,13 @@ final class Preferences {
     var trackClaudeCode: Bool { didSet { set(trackClaudeCode, .trackClaudeCode) } }
     var storeFullURLs: Bool { didSet { set(storeFullURLs, .storeFullURLs) } }
     var excludedBundleIDs: [String] { didSet { set(excludedBundleIDs, .excludedBundleIDs) } }
+    /// What closes the Focus ring each day, in minutes.
+    var focusGoalMinutes: Int { didSet { set(focusGoalMinutes, .focusGoalMinutes) } }
+    /// What closes the Eyes ring each day: guided eye exercises finished.
+    var eyesGoal: Int { didSet { set(eyesGoal, .eyesGoal) } }
+    /// Your own categories (bundle ID or domain → category), which come before the catalog.
+    var appCategories: [String: String] { didSet { set(appCategories, .appCategories) } }
+    var siteCategories: [String: String] { didSet { set(siteCategories, .siteCategories) } }
     var retentionDays: Int { didSet { set(retentionDays, .retentionDays) } }
 
     init(defaults: UserDefaults = .standard) {
@@ -76,6 +92,10 @@ final class Preferences {
         showTimeInMenuBar = value(.showTimeInMenuBar, true)
         globalShortcutsEnabled = value(.globalShortcutsEnabled, true)
         dailyBreakGoal = value(.dailyBreakGoal, 12)
+
+        notchIslandEnabled = value(.notchIslandEnabled, true)
+        notchIslandEars = value(.notchIslandEars, true)
+        notchIslandWithoutNotch = value(.notchIslandWithoutNotch, false)
 
         mode = FocusMode(rawValue: value(.mode, "")) ?? .eyeCare
         modeBeforeFocusFilter = FocusMode(rawValue: value(.modeBeforeFocusFilter, ""))
@@ -96,8 +116,8 @@ final class Preferences {
         breakImagePath = value(.breakImagePath, "")
         customBreakMessage = value(.customBreakMessage, "")
         pauseMediaDuringBreaks = value(.pauseMediaDuringBreaks, false)
-        breakStartSound = value(.breakStartSound, "Glass")
-        breakEndSound = value(.breakEndSound, "Hero")
+        breakStartSound = value(.breakStartSound, Self.defaultBreakStartSound)
+        breakEndSound = value(.breakEndSound, Self.defaultBreakEndSound)
         soundVolume = value(.soundVolume, 0.5)
 
         pauseForCalls = value(.pauseForCalls, true)
@@ -118,6 +138,10 @@ final class Preferences {
         trackClaudeCode = value(.trackClaudeCode, true)
         storeFullURLs = value(.storeFullURLs, false)
         excludedBundleIDs = value(.excludedBundleIDs, [String]())
+        focusGoalMinutes = value(.focusGoalMinutes, 240)
+        eyesGoal = value(.eyesGoal, 6)
+        appCategories = value(.appCategories, [String: String]())
+        siteCategories = value(.siteCategories, [String: String]())
         retentionDays = value(.retentionDays, 90)
     }
 
@@ -127,7 +151,27 @@ final class Preferences {
 
     var needsOnboarding: Bool { onboardingVersion < Self.currentOnboardingVersion }
 
+    // MARK: Pro
+
+    /// False once the free week is over without a license. Set by `LicenseManager`, never saved:
+    /// Pro settings keep their values and come back as they were once Pro is unlocked.
+    var proUnlocked = true
+
+    /// The rhythm in use. Custom needs Pro; without it, Eye Care stands in.
+    var activeMode: FocusMode { mode == .custom && !proUnlocked ? .eyeCare : mode }
+    var strictModeActive: Bool { strictMode && proUnlocked }
+    var activeBackdrop: BreakBackdrop { proUnlocked || breakBackdrop.isFree ? breakBackdrop : .frosted }
+    var activeBreakMessage: String { proUnlocked ? customBreakMessage : "" }
+    var activeBreakStartSound: String { proUnlocked ? breakStartSound : Self.defaultBreakStartSound }
+    var activeBreakEndSound: String { proUnlocked ? breakEndSound : Self.defaultBreakEndSound }
+    var skipWeekendsActive: Bool { skipWeekends && proUnlocked }
+    var workingHoursActive: Bool { workingHoursEnabled && proUnlocked }
+
+    static let defaultBreakStartSound = "Glass"
+    static let defaultBreakEndSound = "Hero"
+
     var timerConfig: TimerConfig {
+        let mode = activeMode
         if let preset = TimerConfig.preset(mode) { return preset }
         return TimerConfig(
             focus: max(1, customFocusMinutes) * 60,
@@ -153,6 +197,9 @@ final class Preferences {
         showTimeInMenuBar = other.showTimeInMenuBar
         globalShortcutsEnabled = other.globalShortcutsEnabled
         dailyBreakGoal = other.dailyBreakGoal
+        notchIslandEnabled = other.notchIslandEnabled
+        notchIslandEars = other.notchIslandEars
+        notchIslandWithoutNotch = other.notchIslandWithoutNotch
         mode = other.mode
         customFocusMinutes = other.customFocusMinutes
         customBreakSeconds = other.customBreakSeconds
@@ -190,6 +237,10 @@ final class Preferences {
         trackClaudeCode = other.trackClaudeCode
         storeFullURLs = other.storeFullURLs
         excludedBundleIDs = other.excludedBundleIDs
+        focusGoalMinutes = other.focusGoalMinutes
+        eyesGoal = other.eyesGoal
+        appCategories = other.appCategories
+        siteCategories = other.siteCategories
         retentionDays = other.retentionDays
     }
 
@@ -199,6 +250,7 @@ final class Preferences {
 
     enum Key: String, CaseIterable {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
+        case notchIslandEnabled, notchIslandEars, notchIslandWithoutNotch
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
         case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds
@@ -209,7 +261,13 @@ final class Preferences {
         case focusAppBundleIDs, modeBeforeFocusFilter
         case skipWeekends, workingHoursEnabled, workStartHour, workEndHour
         case trackingEnabled, trackBrowserTabs, trackWindowTitles, trackClaudeCode, storeFullURLs
-        case excludedBundleIDs, retentionDays
+        case excludedBundleIDs, appCategories, siteCategories, retentionDays
+        case focusGoalMinutes, eyesGoal
+    }
+
+    var categoryOverrides: CategoryOverrides {
+        CategoryOverrides(apps: appCategories.compactMapValues(ActivityCategory.init(rawValue:)),
+                          sites: siteCategories.compactMapValues(ActivityCategory.init(rawValue:)))
     }
 }
 
@@ -218,6 +276,9 @@ enum BreakBackdrop: String, CaseIterable, Identifiable, Sendable {
     case frosted, midnight, forest, dusk, ocean, photo
 
     var id: String { rawValue }
+
+    /// The backdrops everyone has; the rest come with Eyezen Pro.
+    var isFree: Bool { self == .frosted || self == .midnight }
 
     var title: String {
         switch self {

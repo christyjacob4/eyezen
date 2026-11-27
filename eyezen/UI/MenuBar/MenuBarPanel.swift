@@ -43,18 +43,22 @@ struct MenuBarPanel: View {
     private var header: some View {
         HStack(spacing: 8) {
             Menu {
-                Picker("Mode", selection: Binding(get: { prefs.mode }, set: { model.setMode($0) })) {
+                // Custom needs Pro once the free week is over; choosing it then opens Eyezen Pro.
+                Picker("Mode", selection: Binding(get: { prefs.activeMode }, set: { mode in
+                    if mode == .custom && !prefs.proUnlocked { model.openSettings(.pro) } else { model.setMode(mode) }
+                })) {
                     ForEach(FocusMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.symbol).tag(mode)
+                        let locked = mode == .custom && !prefs.proUnlocked
+                        Label(locked ? "\(mode.title) (Pro)" : mode.title, systemImage: locked ? "lock.fill" : mode.symbol).tag(mode)
                     }
                 }
                 .pickerStyle(.inline)
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: prefs.mode.symbol)
+                    Image(systemName: prefs.activeMode.symbol)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.accent)
-                    Text("\(prefs.mode.title) · \(prefs.timerConfig.shortLabel)")
+                    Text("\(prefs.activeMode.title) · \(prefs.timerConfig.shortLabel)")
                         .font(.system(size: 12, weight: .medium))
                     Image(systemName: "chevron.down")
                         .font(.system(size: 8, weight: .bold))
@@ -75,8 +79,11 @@ struct MenuBarPanel: View {
             iconButton("chart.bar.xaxis", help: "Dashboard (\(HotKey.modifierSymbols)D)") { model.openDashboard() }
             iconButton("gearshape", help: "Settings") { model.openSettings() }
             Menu {
-                Button("Exercises…") { model.openDashboard() }
+                Button("Exercises…") { model.openDashboard(.exercises) }
                 Button("Welcome tour…") { model.openOnboarding() }
+                if model.license.access != .licensed {
+                    Button("Unlock Eyezen Pro…") { model.openSettings(.pro) }
+                }
                 Divider()
                 Button("Quit Eyezen") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
@@ -109,18 +116,19 @@ struct MenuBarPanel: View {
     // MARK: Timer
 
     private var timer: some View {
-        ZStack {
-            ProgressRing(progress: engine.progress, lineWidth: 9, tint: ringTint)
+        let status = TimerStatus(model: model)
+        return ZStack {
+            ProgressRing(progress: engine.progress, lineWidth: 9, tint: status.tint)
             VStack(spacing: 4) {
-                Label(statusTitle, systemImage: statusSymbol)
+                Label(status.title, systemImage: status.symbol)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(engine.isPaused ? Theme.warning : .secondary)
                     .labelStyle(.titleAndIcon)
-                Text(engine.phase == .idle ? Format.clock(prefs.timerConfig.focus) : Format.clock(engine.remaining))
+                Text(status.clock)
                     .font(Theme.countdown(40))
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.smooth, value: Int(engine.remaining))
-                Text(caption)
+                Text(status.caption)
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -131,102 +139,25 @@ struct MenuBarPanel: View {
         .padding(.top, 2)
     }
 
-    private var ringTint: Color {
-        if engine.isPaused { return Theme.warning }
-        if engine.isOnBreak { return Theme.calm }
-        return Theme.accent
-    }
-
-    private var statusTitle: String {
-        switch engine.phase {
-        case .idle: "Ready"
-        case .rest(let kind): kind.title
-        case .focus: engine.isPaused ? (engine.primaryPauseReason?.label ?? "Paused") : "Focusing"
-        }
-    }
-
-    private var statusSymbol: String {
-        switch engine.phase {
-        case .idle: "circle.dashed"
-        case .rest: "leaf"
-        case .focus: engine.isPaused ? (engine.primaryPauseReason?.symbol ?? "pause.fill") : "eye"
-        }
-    }
-
-    private var caption: String {
-        switch engine.phase {
-        case .idle:
-            return "until your first break"
-        case .rest:
-            let step = model.breakPlan?.step(at: engine.phaseDuration - engine.remaining)?.step
-            return step?.exercise.title ?? "Rest your eyes"
-        case .focus:
-            if engine.isPaused { return "Timer is on hold" }
-            let at = Format.time(engine.clock.addingTimeInterval(engine.remaining))
-            return engine.upcomingBreak == .long ? "long break at \(at)" : "break at \(at)"
-        }
-    }
-
     // MARK: Controls
 
     private var controls: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                switch engine.phase {
-                case .idle:
-                    Button { engine.start() } label: {
-                        Label("Start focusing", systemImage: "play.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.accent)
-
-                case .rest:
-                    Button { engine.snooze() } label: {
-                        Label("Snooze", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glass)
-                    .disabled(engine.snoozesLeft == 0)
-                    if !prefs.strictMode {
-                        Button { engine.skipBreak() } label: {
-                            Label("Skip", systemImage: "forward.end.fill").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.glass)
-                    }
-
-                case .focus:
-                    let manual = engine.pauseReasons.contains(.manual)
-                    Button { model.togglePause() } label: {
-                        Label(manual ? "Resume" : "Pause", systemImage: manual ? "play.fill" : "pause.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glass)
-                    .disabled(engine.isPaused && !manual)
-                    .help("\(HotKey.modifierSymbols)P")
-
-                    Button { engine.startBreak() } label: {
-                        Label("Break now", systemImage: "leaf.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.accent)
-                    .help("\(HotKey.modifierSymbols)B")
-
-                    Button { engine.snooze() } label: {
-                        Text("+\(prefs.snoozeMinutes)m").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glass)
-                    .disabled(engine.snoozesLeft == 0)
-                    .help(engine.snoozesLeft > 0 ? "Postpone the next break (\(engine.snoozesLeft) left)" : "No snoozes left this cycle")
-                }
-            }
-            .controlSize(.large)
-            .labelStyle(.titleAndIcon)
-            .font(.system(size: 12, weight: .medium))
-        }
+        TimerControls()
     }
 
     // MARK: Stats
 
+    @ViewBuilder
     private var stats: some View {
+        // With Pro, today's rings take the place of the three tiles.
+        if prefs.proUnlocked {
+            RingsCard()
+        } else {
+            tiles
+        }
+    }
+
+    private var tiles: some View {
         let _ = model.stats.revision
         let today = model.stats.today
         let focus = (today?.totalFocusTime ?? 0) + (engine.isFocusing ? engine.focusedSeconds : 0)
@@ -244,8 +175,26 @@ struct MenuBarPanel: View {
     @ViewBuilder
     private var topApps: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Top apps today", trailing: summary.total > 0 ? Format.duration(summary.total) : nil)
-            if !prefs.trackingEnabled {
+            SectionHeader(title: "Top apps today", trailing: summary.total > 0 && prefs.proUnlocked ? Format.duration(summary.total) : nil)
+            if !prefs.proUnlocked {
+                // Activity insights are part of Pro: a way in instead of the list.
+                Button { model.openSettings(.pro) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: ProFeature.activityInsights.symbol)
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 22, height: 22)
+                            .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("See where your time goes").font(.system(size: 12, weight: .medium))
+                            Text("Apps, sites and focus, with Eyezen Pro").font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else if !prefs.trackingEnabled {
                 Button("Turn on activity insights") { prefs.trackingEnabled = true }
                     .buttonStyle(.link)
                     .font(.system(size: 12))
@@ -298,6 +247,130 @@ struct MenuBarPanel: View {
             .foregroundStyle(Theme.accent)
         }
         .font(.system(size: 11, weight: .medium))
+    }
+}
+
+/// What the timer is doing, in words and colour, for the menu bar panel and the notch island.
+struct TimerStatus {
+    let model: AppModel
+
+    private var engine: FocusEngine { model.engine }
+
+    var title: String {
+        switch engine.phase {
+        case .idle: "Ready"
+        case .rest(let kind): kind.title
+        case .focus: engine.isPaused ? (engine.primaryPauseReason?.label ?? "Paused") : "Focusing"
+        }
+    }
+
+    var symbol: String {
+        switch engine.phase {
+        case .idle: "circle.dashed"
+        case .rest: "leaf"
+        case .focus: engine.isPaused ? (engine.primaryPauseReason?.symbol ?? "pause.fill") : "eye"
+        }
+    }
+
+    var caption: String {
+        switch engine.phase {
+        case .idle:
+            return "until your first break"
+        case .rest:
+            let step = model.breakPlan?.step(at: engine.phaseDuration - engine.remaining)?.step
+            return step?.exercise.title ?? "Rest your eyes"
+        case .focus:
+            if engine.isPaused { return "Timer is on hold" }
+            let at = Format.time(engine.clock.addingTimeInterval(engine.remaining))
+            return engine.upcomingBreak == .long ? "long break at \(at)" : "break at \(at)"
+        }
+    }
+
+    var tint: Color {
+        if engine.isPaused { return Theme.warning }
+        if engine.isOnBreak { return Theme.calm }
+        return Theme.accent
+    }
+
+    /// The countdown, or the length of a focus session before the first start.
+    var clock: String {
+        engine.phase == .idle ? Format.clock(model.prefs.timerConfig.focus) : Format.clock(engine.remaining)
+    }
+}
+
+/// Start, pause, break and snooze buttons for whatever the timer is doing.
+struct TimerControls: View {
+    @Environment(AppModel.self) private var model
+    var controlSize: ControlSize = .large
+
+    private var engine: FocusEngine { model.engine }
+    private var prefs: Preferences { model.prefs }
+
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                switch engine.phase {
+                case .idle:
+                    Button { engine.start() } label: {
+                        Label("Start focusing", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    }
+                    .timerButton(prominent: true)
+                    .help("Start focusing")
+
+                case .rest:
+                    Button { engine.snooze() } label: {
+                        Label("Snooze", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity)
+                    }
+                    .timerButton(prominent: false)
+                    .disabled(engine.snoozesLeft == 0)
+                    .help("Snooze")
+                    if !prefs.strictModeActive {
+                        Button { engine.skipBreak() } label: {
+                            Label("Skip", systemImage: "forward.end.fill").frame(maxWidth: .infinity)
+                        }
+                        .timerButton(prominent: false)
+                        .help("Skip the break")
+                    }
+
+                case .focus:
+                    let manual = engine.pauseReasons.contains(.manual)
+                    Button { model.togglePause() } label: {
+                        Label(manual ? "Resume" : "Pause", systemImage: manual ? "play.fill" : "pause.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .timerButton(prominent: false)
+                    .disabled(engine.isPaused && !manual)
+                    .help("\(manual ? "Resume" : "Pause") (\(HotKey.modifierSymbols)P)")
+
+                    Button { engine.startBreak() } label: {
+                        Label("Break now", systemImage: "leaf.fill").frame(maxWidth: .infinity)
+                    }
+                    .timerButton(prominent: true)
+                    .help("Break now (\(HotKey.modifierSymbols)B)")
+
+                    Button { engine.snooze() } label: {
+                        Text("+\(prefs.snoozeMinutes)m").frame(maxWidth: .infinity)
+                    }
+                    .timerButton(prominent: false)
+                    .disabled(engine.snoozesLeft == 0)
+                    .help(engine.snoozesLeft > 0 ? "Postpone the next break (\(engine.snoozesLeft) left)" : "No snoozes left this cycle")
+                }
+            }
+            .controlSize(controlSize)
+            .labelStyle(.titleAndIcon)
+            .font(.system(size: controlSize == .large ? 12 : 11, weight: .medium))
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func timerButton(prominent: Bool) -> some View {
+        if prominent {
+            buttonStyle(.glassProminent).tint(Theme.accent)
+        } else {
+            buttonStyle(.glass)
+        }
     }
 }
 

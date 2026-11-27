@@ -79,7 +79,10 @@ struct GameCategoryTests {
         #expect(AppCatalog.category(forCategoryType: "public.app-category.developer-tools") == .coding)
         #expect(AppCatalog.category(forCategoryType: "public.app-category.puzzle-games") == .entertainment)
         #expect(AppCatalog.category(forCategoryType: "public.app-category.graphics-design") == .design)
-        #expect(AppCatalog.category(forCategoryType: "public.app-category.finance") == nil)
+        // Every App Store category maps somewhere; only made-up ones don't.
+        #expect(AppCatalog.category(forCategoryType: "public.app-category.finance") == .planning)
+        #expect(AppCatalog.category(forCategoryType: "public.app-category.utilities") == .utilities)
+        #expect(AppCatalog.category(forCategoryType: "public.app-category.made-up") == nil)
         #expect(AppCatalog.category(forCategoryType: nil) == nil)
     }
 }

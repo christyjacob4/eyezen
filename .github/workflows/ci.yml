@@ -1,9 +1,24 @@
 name: CI
 
+# The repo is private, where macOS runners cost ten times the minutes, so this only runs
+# when something that goes into the app changes. The website is linted and built by
+# website.yml on every push.
 on:
   pull_request:
+    paths:
+      - "eyezen/**"
+      - "eyezenTests/**"
+      - "eyezen.xcodeproj/**"
+      - "Config/**"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
+    paths:
+      - "eyezen/**"
+      - "eyezenTests/**"
+      - "eyezen.xcodeproj/**"
+      - "Config/**"
+      - ".github/workflows/ci.yml"
 
 permissions:
   contents: read
@@ -43,25 +58,3 @@ jobs:
           Config/package.sh 0.0.0-ci "$GITHUB_RUN_NUMBER"
           hdiutil verify build/Eyezen.dmg
 
-  website:
-    name: Website (lint + build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: website/package.json
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: website/pnpm-lock.yaml
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm build
