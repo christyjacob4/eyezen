@@ -1,10 +1,11 @@
 import { container } from "@/components/ui/section";
+import { site } from "@/lib/site";
 
 const facts = [
   { value: "20 s every 20 min", label: "The 20-20-20 rule, out of the box" },
-  { value: "100% on-device", label: "No network access, no telemetry" },
+  { value: "100% on-device", label: "Your activity never leaves your Mac" },
   { value: "0 accounts", label: "Install it and you're done" },
-  { value: "Source available", label: "Read every line on GitHub" },
+  { value: "Free to use", label: `Pro is ${site.pro.price} once, after a free week` },
 ];
 
 export function Facts() {

@@ -5,7 +5,6 @@ import SwiftUI
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let engine = model.engine
@@ -17,7 +16,6 @@ struct MenuBarLabel: View {
         }
         .task {
             model.openWindowAction = openWindow
-            model.openSettingsAction = openSettings
             if !SharedModelContainer.isRunningTests { model.presentFirstRun() }
         }
     }

@@ -77,6 +77,8 @@ jobs:
           pnpm build
         env:
           NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+          # The live Dodo Payments checkout for Eyezen Pro. Unset, the buy buttons say "Available soon".
+          NEXT_PUBLIC_EYEZEN_CHECKOUT_URL: ${{ vars.EYEZEN_CHECKOUT_URL }}
 
       - name: Skip deploying
         if: env.HAS_CLOUDFLARE != 'true'

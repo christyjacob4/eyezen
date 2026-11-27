@@ -37,25 +37,43 @@ struct BreaksPane: View {
 
             Section("Break screen") {
                 Toggle("Show on all displays", isOn: $prefs.breakOnAllDisplays)
-                Toggle(isOn: $prefs.strictMode) {
-                    Text("Strict mode")
-                    Text("Hide the Skip button. Snoozes still apply.")
+                // Without Pro, it reads off and a click opens Eyezen Pro.
+                Toggle(isOn: Binding(get: { prefs.strictModeActive }, set: { on in
+                    if prefs.proUnlocked { prefs.strictMode = on } else { model.openSettings(.pro) }
+                })) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Strict mode")
+                            Text("Hide the Skip button. Snoozes still apply.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ProBadge()
+                    }
                 }
-                BackdropPicker(selection: $prefs.breakBackdrop, imagePath: $prefs.breakImagePath)
-                TextField("Message", text: $prefs.customBreakMessage, prompt: Text("Shown instead of the first instruction"))
+                BackdropPicker(selection: $prefs.breakBackdrop, imagePath: $prefs.breakImagePath,
+                               locked: !prefs.proUnlocked) { model.openSettings(.pro) }
+                HStack {
+                    TextField("Message", text: $prefs.customBreakMessage, prompt: Text("Shown instead of the first instruction"))
+                        .disabled(!prefs.proUnlocked)
+                    ProBadge()
+                }
             }
 
-            Section("Sound") {
+            Section {
                 Picker("Break starts", selection: $prefs.breakStartSound) {
                     Text("None").tag("")
                     ForEach(sounds, id: \.self) { Text($0).tag($0) }
                 }
                 .onChange(of: prefs.breakStartSound) { _, sound in SoundPlayer.play(sound, volume: prefs.soundVolume) }
+                .disabled(!prefs.proUnlocked)
                 Picker("Break ends", selection: $prefs.breakEndSound) {
                     Text("None").tag("")
                     ForEach(sounds, id: \.self) { Text($0).tag($0) }
                 }
                 .onChange(of: prefs.breakEndSound) { _, sound in SoundPlayer.play(sound, volume: prefs.soundVolume) }
+                .disabled(!prefs.proUnlocked)
                 HStack {
                     Image(systemName: "speaker.fill").foregroundStyle(.secondary)
                     Slider(value: $prefs.soundVolume, in: 0...1) { editing in
@@ -63,6 +81,10 @@ struct BreaksPane: View {
                     }
                     Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                 }
+            } header: {
+                ProSectionHeader(title: "Sound")
+            } footer: {
+                if !prefs.proUnlocked { Text("Without Pro, breaks use the standard sounds. The volume is yours either way.") }
             }
 
             Section {
@@ -80,13 +102,18 @@ struct BreaksPane: View {
 private struct BackdropPicker: View {
     @Binding var selection: BreakBackdrop
     @Binding var imagePath: String
+    /// Without Pro, only the free backdrops can be picked; the others open Eyezen Pro.
+    var locked = false
+    var unlock: () -> Void = {}
 
     var body: some View {
         LabeledContent("Backdrop") {
             HStack(spacing: 8) {
                 ForEach(BreakBackdrop.allCases) { backdrop in
                     Button {
-                        if backdrop == .photo, imagePath.isEmpty || selection == .photo {
+                        if locked, !backdrop.isFree {
+                            unlock()
+                        } else if backdrop == .photo, imagePath.isEmpty || selection == .photo {
                             choosePhoto()
                         } else {
                             selection = backdrop
@@ -102,7 +129,17 @@ private struct BackdropPicker: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .help(backdrop.title)
+                    .overlay(alignment: .bottomTrailing) {
+                        if locked, !backdrop.isFree {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 7, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(2.5)
+                                .background(.black.opacity(0.55), in: Circle())
+                                .offset(x: 3, y: 3)
+                        }
+                    }
+                    .help(locked && !backdrop.isFree ? "\(backdrop.title), with Eyezen Pro" : backdrop.title)
                 }
             }
         }
@@ -203,7 +240,9 @@ struct SmartPausePane: View {
                     Button("Open Focus Settings…") { Permissions.openFocusSettings() }
                 }
             } header: {
-                Text("Focus filters")
+                ProSectionHeader(title: "Focus filters")
+            } footer: {
+                if !prefs.proUnlocked { Text("Focus filters stay set up, and work again with Eyezen Pro.") }
             }
 
             Section {
@@ -214,20 +253,27 @@ struct SmartPausePane: View {
                 Text("Breaks wait while one of these apps is in front, such as Keynote.")
             }
 
-            Section("Schedule") {
-                Toggle("Pause on weekends", isOn: $prefs.skipWeekends)
-                Toggle("Only during working hours", isOn: $prefs.workingHoursEnabled)
-                if prefs.workingHoursEnabled {
-                    HStack {
-                        Picker("From", selection: $prefs.workStartHour) {
-                            ForEach(0..<24, id: \.self) { Text(hourLabel($0)).tag($0) }
+            Section {
+                Group {
+                    Toggle("Pause on weekends", isOn: $prefs.skipWeekends)
+                    Toggle("Only during working hours", isOn: $prefs.workingHoursEnabled)
+                    if prefs.workingHoursEnabled {
+                        HStack {
+                            Picker("From", selection: $prefs.workStartHour) {
+                                ForEach(0..<24, id: \.self) { Text(hourLabel($0)).tag($0) }
+                            }
+                            Picker("to", selection: $prefs.workEndHour) {
+                                ForEach(0..<24, id: \.self) { Text(hourLabel($0)).tag($0) }
+                            }
                         }
-                        Picker("to", selection: $prefs.workEndHour) {
-                            ForEach(0..<24, id: \.self) { Text(hourLabel($0)).tag($0) }
-                        }
+                        .padding(.leading, 12)
                     }
-                    .padding(.leading, 12)
                 }
+                .disabled(!prefs.proUnlocked)
+            } header: {
+                ProSectionHeader(title: "Schedule")
+            } footer: {
+                if !prefs.proUnlocked { Text("Your schedule is kept, and applies again with Eyezen Pro.") }
             }
         }
         .formStyle(.grouped)
@@ -264,7 +310,7 @@ struct ActivityPane: View {
             Section("Details") {
                 Toggle(isOn: $prefs.trackBrowserTabs) {
                     Text("Browser tabs")
-                    Text("The site you're on in Chrome, Safari, Arc, Brave, Edge, Vivaldi or Dia.")
+                    Text("The site you're on, in any browser: Safari, Chrome, Firefox, Arc, Brave, Comet and the rest.")
                 }
                 if prefs.trackBrowserTabs, !browserStatus.isEmpty {
                     ForEach(browserStatus, id: \.id) { browser in
@@ -315,7 +361,10 @@ struct ActivityPane: View {
                 }
                 HStack {
                     Button("Export CSV…") { exportCSV() }
+                        .disabled(!prefs.proUnlocked)
                     Button("Export JSON…") { exportJSON() }
+                        .disabled(!prefs.proUnlocked)
+                    ProBadge()
                     Spacer()
                     Button("Delete activity…", role: .destructive) { confirmDelete = true }
                 }
@@ -358,7 +407,7 @@ struct ActivityPane: View {
     private func refresh() {
         accessibility = Permissions.accessibilityGranted
         let running = NSWorkspace.shared.runningApplications.compactMap { app -> (String, String)? in
-            guard let id = app.bundleIdentifier, let family = AppCatalog.browsers[id], family != .titleOnly else { return nil }
+            guard let id = app.bundleIdentifier, let family = AppCatalog.browserFamily(id), family != .accessibility else { return nil }
             return (id, app.localizedName ?? id)
         }
         browserStatus = running.map { (id: $0.0, name: $0.1, status: BrowserTabReader.permission(for: $0.0, ask: false)) }

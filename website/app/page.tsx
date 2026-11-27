@@ -7,7 +7,7 @@ import { Footer } from "@/components/sections/footer";
 import { Hero } from "@/components/sections/hero";
 import { Insights } from "@/components/sections/insights";
 import { Navbar } from "@/components/sections/navbar";
-import { OpenSource } from "@/components/sections/open-source";
+import { Pricing } from "@/components/sections/pricing";
 import { Privacy } from "@/components/sections/privacy";
 import { Science } from "@/components/sections/science";
 import { ShareCard } from "@/components/sections/share-card";
@@ -34,7 +34,7 @@ export default function Home() {
         <SmartPause />
         <Science />
         <Privacy />
-        <OpenSource />
+        <Pricing />
         <FAQ />
         <FinalCTA />
       </main>

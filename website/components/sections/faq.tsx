@@ -2,10 +2,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Section } from "@/components/ui/section";
 import { site } from "@/lib/site";
 
-const faqs: { q: string; a: React.ReactNode }[] = [
+export type FAQItem = { q: string; a: React.ReactNode };
+
+const faqs: FAQItem[] = [
   {
     q: "Is Eyezen really free?",
-    a: "Yes. There's no paid tier, no trial and no account. The source code is on GitHub for anyone to read.",
+    a: `Yes. Eyezen is free to use, with no account and no time limit. Eyezen Pro is optional: ${site.pro.price}, once, with every future update included. Every download comes with a free week of Pro, so you can try all of it first.`,
   },
   {
     q: "Which Macs does it run on?",
@@ -31,7 +33,7 @@ const faqs: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Does Eyezen send my activity anywhere?",
-    a: "No. There's no account, no network access and no telemetry. Activity is stored locally with SwiftData, and you can export it as CSV or JSON whenever you want.",
+    a: "No. There's no account and no telemetry, and your activity is stored locally with SwiftData. The only thing Eyezen ever checks online is an Eyezen Pro license key. With Pro, you can export your activity as CSV or JSON whenever you want.",
   },
   {
     q: "How does it know about my Claude Code sessions?",
@@ -51,7 +53,8 @@ const faqs: { q: string; a: React.ReactNode }[] = [
   },
 ];
 
-export function FAQ() {
+/** The questions section. The homepage uses the general questions; /pro passes its own. */
+export function FAQ({ items = faqs }: { items?: FAQItem[] }) {
   return (
     <Section id="faq" labelledBy="faq-title" className="border-t border-border">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
@@ -71,7 +74,7 @@ export function FAQ() {
           </p>
         </div>
         <Accordion type="single" collapsible className="border-t border-border">
-          {faqs.map((item) => (
+          {items.map((item) => (
             <AccordionItem key={item.q} value={item.q}>
               <AccordionTrigger>{item.q}</AccordionTrigger>
               <AccordionContent>{item.a}</AccordionContent>

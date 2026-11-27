@@ -64,7 +64,7 @@ final class BreakOverlayController {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             switch event.keyCode {
-            case 53 where !self.model.prefs.strictMode: // Esc
+            case 53 where !self.model.prefs.strictModeActive: // Esc
                 self.model.engine.skipBreak()
                 return nil
             case 1 where self.model.engine.snoozesLeft > 0: // S

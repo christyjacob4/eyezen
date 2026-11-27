@@ -16,6 +16,8 @@ pnpm build    # static export to out/
 pnpm start    # serves out/ with Cloudflare's local runtime, http://localhost:8787
 ```
 
+The "Buy Eyezen Pro" buttons link to `NEXT_PUBLIC_EYEZEN_CHECKOUT_URL`, read at build time. Without it, `pnpm dev` uses the Dodo Payments test checkout and a production build shows the buttons as "Available soon".
+
 ## Deploy
 
 GitHub Actions builds the site and uploads the static files to Cloudflare, which only hosts them: a Worker with no script that serves `out/` (`wrangler.jsonc`). See `.github/workflows/website.yml`.

@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 struct TodayView: View {
-    let day: Date
+    @Binding var day: Date
 
     @Environment(AppModel.self) private var model
     @State private var report: DayReport = .empty
@@ -16,16 +16,27 @@ struct TodayView: View {
     var body: some View {
         DashboardPage(title: isToday ? "Today" : day.formatted(.dateTime.weekday(.wide).month().day()),
                       subtitle: headline) {
-            hero
-            if !report.insights.isEmpty { insights }
-            dayChart
-
-            HStack(alignment: .top, spacing: 12) {
-                appsCard
-                sitesCard
+            // With Pro, the day's rings lead the page; without it, the free hero.
+            if model.license.isUnlocked {
+                RingsHero(day: day) { sharing = true }
+                WeekRingsStrip(day: $day)
+            } else {
+                hero
             }
+            // Where the time went is Pro; the day's focus, breaks and streak above stay free.
+            ProLocked(feature: .activityInsights) {
+                VStack(alignment: .leading, spacing: 18) {
+                    if !report.insights.isEmpty { insights }
+                    dayChart
 
-            claudeCard
+                    HStack(alignment: .top, spacing: 12) {
+                        appsCard
+                        sitesCard
+                    }
+
+                    claudeCard
+                }
+            }
         }
         .sheet(isPresented: $sharing) { ShareCardSheet(report: report) }
         .task(id: "\(day.timeIntervalSince1970)-\(model.tracker.revision)-\(model.stats.revision)") {
@@ -42,6 +53,10 @@ struct TodayView: View {
     }
 
     private var headline: String {
+        if model.license.isUnlocked, isToday {
+            let date = day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+            return model.rings.today.allClosed ? "\(date). Every ring closed." : "\(date). Close all three rings to light up the eye."
+        }
         guard report.focus > 0 || summary.total > 0 else {
             return isToday ? "Your day will take shape here as you work." : "No activity recorded on this day."
         }
@@ -81,17 +96,19 @@ struct TodayView: View {
                     .frame(width: 68, height: 68)
                     .opacity(report.eyeScore == nil ? 0.45 : 1)
                     .help("Breaks you rested for, out of the breaks that came up")
+                // The Focus Card is part of Pro.
+                let canShare = model.license.isUnlocked
                 Button {
-                    sharing = true
+                    if canShare { sharing = true } else { model.openSettings(.pro) }
                 } label: {
-                    Label("Share", systemImage: "square.and.arrow.up")
+                    Label("Share", systemImage: canShare ? "square.and.arrow.up" : "lock.fill")
                 }
                 .buttonStyle(BrandButtonStyle())
                 .disabled(report.focus == 0 && summary.total == 0)
-                .help("Make a picture of your day to share")
+                .help(canShare ? "Make a picture of your day to share" : "Sharing your day is part of Eyezen Pro")
             }
 
-            if summary.total > 0 || !breakTimes.isEmpty {
+            if model.license.isUnlocked, summary.total > 0 || !breakTimes.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     RhythmRibbon(records: report.records, breaks: breakTimes, range: report.range, stripHeight: 30)
                     HStack(spacing: 16) {
@@ -177,6 +194,8 @@ struct TodayView: View {
                              duration: app.duration, fraction: app.duration / longest, tint: app.category.color) {
                         AppIcon(bundleID: app.bundleID, size: 24)
                     }
+                    .contentShape(Rectangle())
+                    .contextMenu { CategoryMenu(subject: .app(bundleID: app.bundleID, name: app.appName)) }
                 }
             }
         }
@@ -189,7 +208,7 @@ struct TodayView: View {
             SectionHeader(title: "Sites", trailing: summary.domains.isEmpty ? nil : "\(summary.domains.count) visited")
             if summary.domains.isEmpty {
                 EmptyHint(symbol: "globe", title: "No sites yet",
-                          message: "Browse in Chrome, Safari, Arc, Brave, Edge or Dia. Eyezen asks each browser once for permission.")
+                          message: "Sites you visit show up here, from any browser. Some browsers ask once before Eyezen can see the tab.")
             } else {
                 let top = summary.domains.prefix(7)
                 let longest = top.first?.duration ?? 1
@@ -202,6 +221,8 @@ struct TodayView: View {
                             .frame(width: 24, height: 24)
                             .background(site.category.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
+                    .contentShape(Rectangle())
+                    .contextMenu { CategoryMenu(subject: .site(site.domain)) }
                 }
             }
         }

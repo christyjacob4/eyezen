@@ -6,8 +6,13 @@ import UniformTypeIdentifiers
 
 /// Debug-only sample data and window presentation for screenshots and design work.
 ///
-/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install`.
+/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install|island`.
+/// `awards` opens the Awards page, `award` shows the new-award card, `awardshare` renders an award's pictures to `-EyezenSnapshot dir`.
+/// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
+/// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
+/// `island` runs the timer a few minutes in; add `-EyezenIslandExpanded YES` to keep the notch island open.
+/// `islandrender` draws the island closed (early, late, last minute), open and paused to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -55,9 +60,22 @@ enum DemoMode {
             let weekday = calendar.component(.weekday, from: date)
             let weekend = weekday == 1 || weekday == 7
             let away = (60...68).contains(offset) // a week off
-            let hours = away ? 0 : (weekend ? (random() < 0.55 ? 0 : random() * 2.2) : 1.5 + random() * 5.4)
+            var hours = away ? 0 : (weekend ? (random() < 0.55 ? 0 : random() * 2.2) : 1.5 + random() * 5.4)
+            // The last four days closed every ring, for the rings' streak.
+            if offset <= 4 { hours = 4.2 + random() * 1.4 }
             guard hours > 0 else { continue }
-            let completed = Int(hours * 2.1 + random() * 3)
+            var completed = Int(hours * 2.1 + random() * 3)
+            if offset <= 4 { completed = max(completed, 13) }
+            // Guided eye exercises over the last five weeks: enough most days to close the Eyes ring.
+            if offset <= 35 {
+                let eyes = offset <= 4 ? 7 : (offset == 5 ? 5 : 2 + Int(random() * 7))
+                for index in 0..<eyes {
+                    let time = calendar.date(bySettingHour: 10 + index, minute: 12, second: 0, of: date)!
+                    context.insert(Session(startTime: time, endTime: time + 20, type: "break", outcome: "completed",
+                                           breakKind: "short", exerciseIDs: index.isMultiple(of: 2) ? "far-focus" : "blink-reset",
+                                           mode: "eyeCare"))
+                }
+            }
             context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: Int(random() * 3),
                                          totalBreakTime: Double(completed) * 40, totalFocusTime: hours * 3600,
                                          longestFocusStreak: min(hours, 1.6) * 3600, goalTarget: 12,
@@ -65,7 +83,7 @@ enum DemoMode {
         }
 
         // Today's breaks, spread through the working day.
-        let routines = [["far-focus"], ["blink-reset"], ["far-focus"], ["eye-movements"], ["far-focus", "blink-reset", "stand-stretch", "hydrate"]]
+        let routines = [["far-focus"], [], [], [], ["stand-stretch", "hydrate"]]
         var breakTime = calendar.date(bySettingHour: 9, minute: 24, second: 0, of: today)!
         let breaksEnd = calendar.date(bySettingHour: 17, minute: 20, second: 0, of: today)!
         var breakIndex = 0
@@ -158,13 +176,20 @@ enum DemoMode {
             case "panel": showPanel(model)
             case "dashboard", "today", "share": model.openDashboard()
             case "sharecard": renderShareCards(model)
-            case "activity", "breaks", "exercises": model.openDashboard()
+            case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
+            case "award":
+                // The new-award card, as when one is earned.
+                model.rings.pending = [AwardCatalog.weekOfRest]
+                model.openDashboard()
+            case "awardshare": renderAwardShares(model)
             case "break": model.practice(ExerciseLibrary.eyeMovements)
             case "longbreak": model.engine.startBreak(kind: .long, duration: 300)
-            case "settings": model.openSettings()
+            case "settings": model.openSettings(initialSettingsPane)
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
+            case "island": fastForward(model, by: 460)
+            case "islandrender": renderIsland(model)
             default: break
             }
             let height = UserDefaults.standard.double(forKey: "EyezenWindowHeight")
@@ -185,6 +210,59 @@ enum DemoMode {
         }
     }
 
+    /// Moves the timer's clock forward, so the countdown and ring show a session in progress.
+    private static func fastForward(_ model: AppModel, by seconds: TimeInterval) {
+        let start = Date()
+        model.engine.now = { start.addingTimeInterval(seconds + Date().timeIntervalSince(start)) }
+        model.engine.tick()
+    }
+
+    /// Draws the notch island in each state over a stand-in menu bar, through `ImageRenderer`,
+    /// so it can be checked without a screen (or with the screen locked).
+    private static func renderIsland(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        fastForward(model, by: 460)
+        // A 14-inch MacBook Pro's notch.
+        let layout = IslandLayout(notch: CGRect(x: 771, y: 1085, width: 185, height: 32), hasNotch: true)
+
+        func render(_ name: String, expanded: Bool, hovering: Bool = false, celebrating: Bool = false) {
+            let state = IslandState()
+            state.layout = layout
+            state.expanded = expanded
+            state.hovering = hovering
+            state.celebrating = celebrating
+            let size = layout.panelFrame.size
+            let view = IslandRoot(state: state, model: model)
+                .frame(width: size.width, height: size.height)
+                .background(alignment: .top) {
+                    VStack(spacing: 0) {
+                        Color(hex: 0xC9D3DC).frame(height: layout.notch.height)
+                        Color(hex: 0xEEF1F4)
+                    }
+                }
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+        render("island-closed", expanded: false)
+        render("island-closed-hover", expanded: false, hovering: true)
+        render("island-open", expanded: true)
+        render("island-celebrating", expanded: true, celebrating: true)
+        // The badge warms up as the break nears: late in the session, then the last minute.
+        fastForward(model, by: 1_060)
+        render("island-closed-late", expanded: false)
+        fastForward(model, by: 1_170)
+        render("island-closed-last-minute", expanded: false)
+        model.togglePause()
+        render("island-closed-paused", expanded: false)
+        render("island-closed-paused-hover", expanded: false, hovering: true)
+        render("island-open-paused", expanded: true)
+    }
+
     /// Renders the share card in every layout and theme through the real renderer.
     private static func renderShareCards(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
@@ -197,6 +275,22 @@ enum DemoMode {
                       let data = FocusCardRenderer.png(image) else { continue }
                 try? data.write(to: url.appending(path: "card-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light").png"))
             }
+        }
+    }
+
+    /// Renders an award's story and post pictures through the real renderer.
+    private static func renderAwardShares(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let gallery = model.rings.gallery
+        for (award, layout) in [(AwardCatalog.weekOfRest, AwardShareLayout.story), (AwardCatalog.perfectDay, .post)] {
+            let progress = gallery.first { $0.award.id == award.id }
+                ?? AwardProgress(award: award, earned: true, fraction: 1, detail: "", remaining: "", earnedOn: .now)
+            let numbers = AwardShareNumbers.make(progress, rings: model.rings)
+            guard let image = AwardShareRenderer.image(award, numbers: numbers, layout: layout),
+                  let data = FocusCardRenderer.png(image) else { continue }
+            try? data.write(to: url.appending(path: "award-\(layout.rawValue).png"))
         }
     }
 
@@ -220,11 +314,26 @@ enum DemoMode {
         }
     }
 
+    /// `-EyezenProAccess free|trial|licensed` pins Eyezen Pro's state; otherwise demos are mid-trial.
+    static var proAccess: ProAccess {
+        switch UserDefaults.standard.string(forKey: "EyezenProAccess") {
+        case "free": .free
+        case "licensed": .licensed
+        default: .trial(daysLeft: 5)
+        }
+    }
+
+    /// `-EyezenSettingsPane timer` picks the settings pane for the `settings` target.
+    static var initialSettingsPane: SettingsPane {
+        UserDefaults.standard.string(forKey: "EyezenSettingsPane").flatMap(SettingsPane.init(rawValue:)) ?? .general
+    }
+
     static var initialDashboardPage: DashboardView.Page {
         switch target {
         case "activity": .activity
         case "breaks": .breaks
         case "exercises": .exercises
+        case "awards": .awards
         default: .today
         }
     }

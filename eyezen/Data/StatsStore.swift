@@ -151,6 +151,30 @@ final class StatsStore {
         return (try? context.fetch(descriptor)) ?? []
     }
 
+    /// Every day's numbers for the rings and awards: focus and breaks from the daily
+    /// rollups, and the guided eye exercises finished during completed breaks.
+    func ringDays() -> [RingDay] {
+        var days: [Date: RingDay] = [:]
+        for s in allSnapshots() {
+            days[s.date] = RingDay(date: s.date, focus: s.totalFocusTime,
+                                   rested: s.breaksCompleted + s.naturalBreaks, skipped: s.breaksSkipped)
+        }
+        let descriptor = FetchDescriptor<Session>(
+            predicate: #Predicate { $0.type != "focus" && $0.outcome == "completed" && $0.exerciseIDs != "" }
+        )
+        for session in (try? context.fetch(descriptor)) ?? [] {
+            let day = calendar.startOfDay(for: session.startTime)
+            var record = days[day] ?? RingDay(date: day)
+            for id in session.exerciseIDs.split(separator: ",") {
+                guard let exercise = ExerciseLibrary.exercise(id: String(id)), exercise.focus == .eyes else { continue }
+                record.eyeExercises += 1
+                if exercise.id == ExerciseLibrary.farFocus.id { record.farFocus += 1 }
+            }
+            days[day] = record
+        }
+        return days.values.sorted { $0.date < $1.date }
+    }
+
     func allSnapshots() -> [DailySnapshot] {
         (try? context.fetch(FetchDescriptor<DailySnapshot>(sortBy: [SortDescriptor(\.date)]))) ?? []
     }

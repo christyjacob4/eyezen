@@ -1,10 +1,11 @@
 import AppKit
 import ApplicationServices
 
-/// Reads the active tab's URL and title from scriptable browsers via Apple Events.
-/// Scripts run on the main actor (NSAppleScript isn't thread-safe) with a 1 s timeout,
-/// so a hung browser can't stall the app.
-/// Each browser asks the user once for permission (System Settings › Privacy › Automation).
+/// Reads the active tab's URL and title. Scriptable browsers (Chrome's family, Safari's)
+/// are asked over Apple Events: scripts run on the main actor (NSAppleScript isn't
+/// thread-safe) with a 1 s timeout, so a hung browser can't stall the app, and each browser
+/// asks the user once for permission (System Settings › Privacy › Automation). The rest,
+/// like Firefox, are read through Accessibility, off the main actor.
 final class BrowserTabReader {
     struct Tab: Equatable, Sendable {
         var url: String?
@@ -24,15 +25,25 @@ final class BrowserTabReader {
     ///   - windowTitle: the focused window's title from Accessibility, if available. When it
     ///     hasn't changed, the previous tab is reused instead of sending another Apple Event.
     ///   - force: query even if nothing seems to have changed (e.g. right after an app switch).
-    func activeTab(bundleID: String, windowTitle: String?, force: Bool) -> Tab? {
-        guard let family = AppCatalog.browsers[bundleID], family != .titleOnly,
-              !deniedBundleIDs.contains(bundleID), hasPermission(bundleID) else { return nil }
+    func activeTab(bundleID: String, pid: pid_t, windowTitle: String?, force: Bool) async -> Tab? {
+        guard let family = AppCatalog.browserFamily(bundleID) else { return nil }
+        if family != .accessibility {
+            guard !deniedBundleIDs.contains(bundleID), hasPermission(bundleID) else { return nil }
+        }
 
         if !force, let cached = cache[bundleID] {
             if let windowTitle, cached.windowTitle == windowTitle { return cached.tab }
             if windowTitle == nil, Date().timeIntervalSince(cached.at) < 15 { return cached.tab }
         }
-        guard let tab = query(bundleID: bundleID, family: family) else { return nil }
+        let tab: Tab?
+        if family == .accessibility {
+            // Walking another app's window is slow-ish, so it happens off the main actor.
+            let url = await Task.detached { WindowTitleReader.focusedPageURL(pid: pid) }.value
+            tab = url == nil && windowTitle == nil ? nil : Tab(url: url, title: windowTitle)
+        } else {
+            tab = query(bundleID: bundleID, family: family)
+        }
+        guard let tab else { return nil }
         cache[bundleID] = (windowTitle, tab, Date())
         return tab
     }
@@ -142,5 +153,66 @@ enum WindowTitleReader {
         guard AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title) == .success
         else { return nil }
         return title as? String
+    }
+
+    /// The address of the page in the focused window, from the web area that browsers show
+    /// Accessibility: the way in for browsers that can't be asked over Apple Events, like
+    /// Firefox. It looks a few levels down the window and gives up quickly; it never goes
+    /// inside the page itself.
+    nonisolated static func focusedPageURL(pid: pid_t) -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)
+        guard let window = element(app, kAXFocusedWindowAttribute) else { return nil }
+
+        var queue: [(element: AXUIElement, depth: Int)] = [(window, 0)]
+        var next = 0
+        while next < queue.count, next < 300 {
+            let (element, depth) = queue[next]
+            next += 1
+            AXUIElementSetMessagingTimeout(element, 0.25)
+            if string(element, kAXRoleAttribute) == "AXWebArea" {
+                if let url = url(element) { return url }
+                continue
+            }
+            guard depth < 10, let children = children(element) else { continue }
+            queue.append(contentsOf: children.map { ($0, depth + 1) })
+        }
+        return nil
+    }
+
+    private nonisolated static func element(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        // The type check above makes the cast safe.
+        return (value as! AXUIElement)
+    }
+
+    private nonisolated static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value as? String
+    }
+
+    private nonisolated static func children(_ element: AXUIElement) -> [AXUIElement]? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return nil }
+        return value as? [AXUIElement]
+    }
+
+    private nonisolated static func url(_ element: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXURLAttribute as CFString, &value) == .success,
+              let value else { return nil }
+        let url: String? = if CFGetTypeID(value) == CFURLGetTypeID() {
+            // The type check above makes the cast safe.
+            ((value as! CFURL) as URL).absoluteString
+        } else {
+            value as? String
+        }
+        // Only real pages: not about:blank, a new-tab page or a PDF viewer's internals.
+        guard let url, url.hasPrefix("http://") || url.hasPrefix("https://") || url.hasPrefix("file://") else { return nil }
+        return url
     }
 }

@@ -44,9 +44,7 @@ export function Hero() {
                 </a>
               </Button>
               <Button asChild size="lg" variant="secondary">
-                <a href={site.repo} target="_blank" rel="noreferrer">
-                  View source
-                </a>
+                <a href="#pricing">See pricing</a>
               </Button>
             </div>
             <CopyCommand className="max-w-[460px]" />
@@ -55,7 +53,7 @@ export function Hero() {
           <ul className={`${rise} mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground delay-300`}>
             <li className="inline-flex items-center gap-1.5">
               <Icon icon={LicenseIcon} size={15} />
-              Free, no account
+              Free to use, no account
             </li>
             <li className="inline-flex items-center gap-1.5">
               <Icon icon={ComputerIcon} size={15} />

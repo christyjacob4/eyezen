@@ -11,7 +11,7 @@ struct BreakOverlayView: View {
 
     var body: some View {
         ZStack {
-            BreakBackdropView(backdrop: prefs.breakBackdrop, imagePath: prefs.breakImagePath)
+            BreakBackdropView(backdrop: prefs.activeBackdrop, imagePath: prefs.breakImagePath)
             if isPrimary {
                 primary
             } else {
@@ -71,7 +71,7 @@ struct BreakOverlayView: View {
                         .buttonStyle(.glass)
                         .help("Postpone this break (S)")
                     }
-                    if !prefs.strictMode {
+                    if !prefs.strictModeActive {
                         Button {
                             engine.skipBreak()
                         } label: {
@@ -94,7 +94,7 @@ struct BreakOverlayView: View {
     private var hint: String {
         var parts: [String] = []
         if engine.snoozesLeft > 0 { parts.append("S to snooze (\(engine.snoozesLeft) left)") }
-        if !prefs.strictMode { parts.append("Esc to skip") }
+        if !prefs.strictModeActive { parts.append("Esc to skip") }
         return parts.isEmpty ? "Strict mode is on. Enjoy the rest." : parts.joined(separator: "  ·  ")
     }
 
@@ -155,8 +155,8 @@ private struct StepContent: View {
                     Text(step.exercise.title)
                         .font(.system(size: 38, weight: .medium))
                         .multilineTextAlignment(.center)
-                    Text(model.prefs.customBreakMessage.isEmpty || index > 0
-                         ? step.exercise.instruction : model.prefs.customBreakMessage)
+                    Text(model.prefs.activeBreakMessage.isEmpty || index > 0
+                         ? step.exercise.instruction : model.prefs.activeBreakMessage)
                         .font(.system(size: 17))
                         .foregroundStyle(.white.opacity(0.65))
                         .multilineTextAlignment(.center)

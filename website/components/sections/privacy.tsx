@@ -13,12 +13,12 @@ import { Section } from "@/components/ui/section";
 
 const points = [
   { icon: UserBlock01Icon, title: "No account", text: "Open it and start. There is nothing to sign up for." },
-  { icon: WifiDisconnected01Icon, title: "No network", text: "Eyezen doesn't connect to the internet at all." },
+  { icon: WifiDisconnected01Icon, title: "Nothing uploaded", text: "Your activity never leaves your Mac. Eyezen only goes online to check a Pro license key." },
   { icon: AnalyticsDownIcon, title: "No telemetry", text: "No analytics, no tracking, no usage pings." },
   { icon: DatabaseIcon, title: "Stored on your Mac", text: "History lives in a local SwiftData store." },
   { icon: GlobeIcon, title: "Domains only", text: "Only the site is saved, never the full address. Titles are optional too." },
   { icon: ViewOffIcon, title: "Per-app exclusions", text: "Leave any app out of tracking entirely." },
-  { icon: FileExportIcon, title: "Export anytime", text: "Take everything with you as CSV or JSON." },
+  { icon: FileExportIcon, title: "Export anytime", text: "Take everything with you as CSV or JSON, with Eyezen Pro." },
   { icon: Delete02Icon, title: "Delete in one click", text: "Wipe your activity history whenever you like." },
 ];
 
