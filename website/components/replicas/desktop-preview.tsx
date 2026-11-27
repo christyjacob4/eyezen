@@ -9,6 +9,7 @@ import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BreakCard } from "./break-card";
 import { FocusCard } from "./focus-card";
+import { BrandGlyph } from "@/components/brand/brand-glyph";
 import { MenubarPopover } from "./menubar-popover";
 
 const FOCUS_SECONDS = 20 * 60;
@@ -179,7 +180,7 @@ function MenuBar({ remaining, onBreak, paused }: { remaining: number; onBreak: b
       </div>
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1.5 rounded-[5px] bg-[var(--glass-strong)] px-1.5 py-0.5 ring-1 ring-[var(--glass-edge)]">
-          <Icon icon={ViewIcon} size={13} strokeWidth={1.9} className={paused ? "opacity-50" : "text-primary-ink"} />
+          <BrandGlyph size={13} className={paused ? "opacity-50" : "text-primary-ink"} fallback={<Icon icon={ViewIcon} size={13} strokeWidth={1.9} className={paused ? "opacity-50" : "text-primary-ink"} />} />
           <span className="tabular font-mono text-[11.5px]">{onBreak ? "Break" : formatClock(remaining)}</span>
         </span>
         <Icon icon={Wifi01Icon} size={14} className="hidden sm:block" />

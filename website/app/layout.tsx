@@ -1,17 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { BrandLab } from "@/components/brand/brand-lab";
 import { MotionProvider } from "@/components/motion-provider";
+import { brandCss } from "@/lib/brand/directions";
+import { brandFontVariables } from "@/lib/brand/fonts";
+import { brandScript } from "@/lib/brand/script";
 import { site, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
+  variable: "--font-geist-sans-base",
   subsets: ["latin"],
   display: "swap",
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-geist-mono-base",
   subsets: ["latin"],
   display: "swap",
 });
@@ -69,14 +73,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${brandFontVariables}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: brandScript() }} />
+        <style dangerouslySetInnerHTML={{ __html: brandCss() }} />
       </head>
       <body className="min-h-dvh overflow-x-clip bg-background font-sans text-foreground">
         <MotionProvider>{children}</MotionProvider>
+        <BrandLab />
       </body>
     </html>
   );
