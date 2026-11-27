@@ -40,6 +40,10 @@
 :root {
   color-scheme: light;
 
+  /* Type: Geist, unless the brand lab picks another face. */
+  --font-geist-sans: var(--font-geist-sans-base);
+  --font-geist-mono: var(--font-geist-mono-base);
+
   /* Surfaces: neutral, slightly warm */
   --background: #fafaf9;
   --surface: #ffffff;
