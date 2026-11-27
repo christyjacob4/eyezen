@@ -7,15 +7,31 @@ import SwiftUI
 final class IslandState {
     var layout: IslandLayout = .none
     var expanded = false
-    /// Show the ring and countdown beside the notch while collapsed.
+    /// The pointer is over the closed island's badge (or the bare notch), which lights up
+    /// to say a click opens it.
+    var hovering = false
+    /// Show the badge (the time left) left of the notch while collapsed, if the settings
+    /// allow it and the display has a notch.
     var showsEars = true
     /// Cross-fade instead of growing, for Reduce Motion.
     var reduceMotion = false
+    /// Open for a moment because the last of today's rings just closed.
+    var celebrating = false
+    /// Opens the island, when its badge (or the bare notch) is clicked.
+    @ObservationIgnored var open: () -> Void = {}
+    /// Closes the island after one of its buttons opens a window.
+    @ObservationIgnored var dismiss: () -> Void = {}
+
+    /// The badge only appears while the timer is running or paused.
+    static func earsVisible(setting: Bool, phase: Phase) -> Bool {
+        setting && phase != .idle
+    }
 }
 
-/// Eyezen in the notch: a black pill that blends into the camera housing and grows
-/// into a small control panel when the pointer reaches the notch. It's there for when
-/// the menu bar is too full for macOS to show Eyezen's status item.
+/// Eyezen in the notch: a black pill that blends into the camera housing, with a small
+/// badge to its left. The badge lights up under the pointer and a click grows the pill into
+/// a control panel, which closes again once the pointer leaves it. It's there for when the
+/// menu bar is too full for macOS to show Eyezen's status item.
 final class IslandController {
     private unowned let model: AppModel
     let state = IslandState()
@@ -24,17 +40,24 @@ final class IslandController {
     private var monitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
     private var collapseTask: Task<Void, Never>?
-    /// While open, the pointer is checked a few times a second: a panel that isn't key
-    /// doesn't reliably get mouse-moved events.
+    /// While the pointer is on the island, it's checked a few times a second: a panel that
+    /// isn't key doesn't reliably get mouse-moved events.
     private var poll: Timer?
     /// Debug only: keeps the island open for screenshots.
     private var pinnedOpen = false
+    private var celebrationTask: Task<Void, Never>?
+
+    /// How long the island stays open to celebrate closing every ring.
+    static let celebrationLength: Duration = .milliseconds(3500)
 
     /// How long the pointer can be away before the island closes.
     static let closeDelay: Duration = .milliseconds(300)
 
     init(model: AppModel) {
         self.model = model
+        state.open = { [weak self] in self?.open() }
+        state.dismiss = { [weak self] in self?.dismiss() }
+        model.rings.onAllClosed = { [weak self] in self?.celebrate() }
     }
 
     func start() {
@@ -106,6 +129,7 @@ final class IslandController {
         collapseTask?.cancel()
         collapseTask = nil
         state.expanded = false
+        state.hovering = false
         panel?.orderOut(nil)
     }
 
@@ -148,14 +172,17 @@ final class IslandController {
             panel?.ignoresMouseEvents = false
             return
         }
-        let decision = IslandHover.decide(pointer: NSEvent.mouseLocation, layout: state.layout, expanded: state.expanded)
+        let decision = IslandHover.decide(pointer: NSEvent.mouseLocation, layout: state.layout,
+                                          expanded: state.expanded, ears: earsVisible)
         panel?.ignoresMouseEvents = !decision.acceptsMouse
 
-        if decision.inside {
+        if !state.expanded {
+            // Closed, the pointer only lights the badge up; a click opens the island.
+            setHovering(decision.inside)
+        } else if decision.inside {
             collapseTask?.cancel()
             collapseTask = nil
-            if !state.expanded { setExpanded(true) }
-        } else if state.expanded, collapseTask == nil {
+        } else if collapseTask == nil, !state.celebrating {
             debugLog("pointer left, closing soon")
             collapseTask = Task { [weak self] in
                 try? await Task.sleep(for: Self.closeDelay)
@@ -166,23 +193,81 @@ final class IslandController {
         }
     }
 
+    /// Opens the island for a few seconds when the last of today's rings closes, then tucks
+    /// it back in, unless the pointer has moved onto it meanwhile.
+    private func celebrate() {
+        guard panel?.isVisible == true, !pinnedOpen, model.license.isUnlocked else { return }
+        celebrationTask?.cancel()
+        debugLog("celebrating")
+        withAnimation(.easeInOut(duration: 0.2)) { state.celebrating = true }
+        setExpanded(true)
+        celebrationTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.celebrationLength)
+            guard let self, !Task.isCancelled, self.state.celebrating else { return }
+            let inside = IslandHover.decide(pointer: NSEvent.mouseLocation, layout: self.state.layout,
+                                            expanded: true, ears: self.earsVisible).inside
+            if inside {
+                withAnimation(.easeInOut(duration: 0.25)) { self.state.celebrating = false }
+            } else {
+                self.setExpanded(false)
+            }
+        }
+    }
+
+    /// Opens the island, when its badge (or the bare notch) is clicked.
+    private func open() {
+        guard !state.expanded else { return }
+        debugLog("clicked")
+        setExpanded(true)
+    }
+
+    /// Closes the island right away, for when one of its buttons has opened a window.
+    private func dismiss() {
+        guard !pinnedOpen, state.expanded else { return }
+        collapseTask?.cancel()
+        collapseTask = nil
+        setExpanded(false)
+    }
+
+    /// Whether the closed island is showing its badge right now: it only does while the
+    /// timer is running or paused. The view draws from the same rule.
+    private var earsVisible: Bool {
+        IslandState.earsVisible(setting: state.showsEars, phase: model.engine.phase)
+    }
+
     private func setExpanded(_ expanded: Bool) {
         guard state.expanded != expanded else { return }
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         state.reduceMotion = reduceMotion
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.2)) {
+        // Opening has a touch of spring; closing settles without overshoot, so the pill
+        // doesn't wobble back into the notch.
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.2)
+            : expanded ? .spring(duration: 0.42, bounce: 0.16) : .spring(duration: 0.32, bounce: 0)
+        withAnimation(animation) {
             state.expanded = expanded
+            // The highlight goes with the badge; it comes back if the pointer is still there.
+            state.hovering = false
+            if !expanded { state.celebrating = false }
         }
         if expanded {
-            startPolling()
             // The pointer is already over the pill, so the next click should land.
             panel?.ignoresMouseEvents = !IslandHover.decide(pointer: NSEvent.mouseLocation, layout: state.layout,
-                                                            expanded: true).acceptsMouse
+                                                            expanded: true, ears: earsVisible).acceptsMouse
         } else {
-            stopPolling()
             panel?.ignoresMouseEvents = true
         }
+        updatePolling()
         debugLog(expanded ? "expanded" : "collapsed")
+    }
+
+    /// Lights the closed island up while the pointer is on it, to say it can be clicked.
+    private func setHovering(_ hovering: Bool) {
+        guard state.hovering != hovering else { return }
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.25, bounce: 0.2)) {
+            state.hovering = hovering
+        }
+        updatePolling()
     }
 
     /// Demo runs log what the island does, for scripted checks.
@@ -193,6 +278,11 @@ final class IslandController {
         let line = "[island] \(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(message) pointer=(\(Int(p.x)), \(Int(p.y))) expanded=\(state.expanded) ignoresMouse=\(panel?.ignoresMouseEvents ?? true)\n"
         FileHandle.standardError.write(Data(line.utf8))
         #endif
+    }
+
+    /// Polls only while the pointer is on the island: over the lit badge, or the open pill.
+    private func updatePolling() {
+        if state.expanded || state.hovering { startPolling() } else { stopPolling() }
     }
 
     private func startPolling() {

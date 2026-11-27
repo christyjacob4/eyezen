@@ -24,6 +24,13 @@ struct EyezenApp: App {
         .defaultSize(width: 1040, height: 720)
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.suppressed)
+        .commands {
+            // Settings live in the dashboard window, so ⌘, opens them there.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { model.openSettings() }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
 
         Window("Welcome to Eyezen", id: WindowID.onboarding) {
             OnboardingView(step: Self.initialOnboardingStep)
@@ -44,11 +51,6 @@ struct EyezenApp: App {
         .windowBackgroundDragBehavior(.enabled)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
-
-        Settings {
-            SettingsView()
-                .environment(model)
-        }
     }
 }
 
@@ -79,8 +81,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// Eyezen lives in the menu bar, but while the dashboard or settings are open
-    /// it appears in the Dock and app switcher like a normal app.
+    /// Eyezen is always running in the menu bar, so opening it again from Spotlight,
+    /// Launchpad, the Dock or Finder means "show me the app": bring up the dashboard.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !SharedModelContainer.isRunningTests else { return false }
+        AppModel.shared.showDashboard()
+        return false
+    }
+
+    /// Eyezen lives in the menu bar, but while the dashboard is open it appears in
+    /// the Dock and app switcher like a normal app.
     private func observeWindows() {
         let center = NotificationCenter.default
         let update: @Sendable (Notification) -> Void = { _ in

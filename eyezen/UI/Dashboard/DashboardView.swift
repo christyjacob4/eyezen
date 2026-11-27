@@ -1,8 +1,16 @@
 import SwiftUI
 
+/// Where the dashboard window is: one of its pages, or a settings pane.
+enum DashboardRoute: Hashable {
+    case page(DashboardView.Page)
+    case settings(SettingsPane)
+}
+
+/// The main window. The sidebar lists the pages, with Settings as its last item; opening
+/// Settings swaps the sidebar for the settings sections, with a way back at the top.
 struct DashboardView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case today, activity, breaks, exercises
+        case today, activity, breaks, awards, exercises
         var id: String { rawValue }
 
         var title: String {
@@ -10,6 +18,7 @@ struct DashboardView: View {
             case .today: "Today"
             case .activity: "Activity"
             case .breaks: "Breaks"
+            case .awards: "Awards"
             case .exercises: "Exercises"
             }
         }
@@ -19,62 +28,161 @@ struct DashboardView: View {
             case .today: "sun.max"
             case .activity: "chart.bar.xaxis"
             case .breaks: "leaf"
+            case .awards: "rosette"
             case .exercises: "eye"
             }
         }
     }
 
     @Environment(AppModel.self) private var model
-    @State private var page: Page? = {
-        #if DEBUG
-        return DemoMode.initialDashboardPage
-        #else
-        return .today
-        #endif
-    }()
     @State private var day = Calendar.current.startOfDay(for: .now)
+
+    private var inSettings: Bool {
+        if case .settings = model.dashboardRoute { return true }
+        return false
+    }
 
     var body: some View {
         NavigationSplitView {
-            List(Page.allCases, selection: $page) { page in
-                Label(page.title, systemImage: page.symbol).tag(page)
-            }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
-            .safeAreaInset(edge: .bottom) { SidebarTimer().padding(12) }
+            sidebar
+                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
         } detail: {
             Group {
-                switch page ?? .today {
-                case .today: TodayView(day: day)
-                case .activity: ActivityView(day: day)
-                case .breaks: BreaksView()
-                case .exercises: ExercisesView()
+                switch model.dashboardRoute {
+                case .page(.today): TodayView(day: $day)
+                case .page(.activity): ActivityView(day: day)
+                case .page(.breaks): BreaksView()
+                case .page(.awards): AwardsView()
+                case .page(.exercises): ExercisesView()
+                case .settings(let pane): SettingsPage(pane: pane)
                 }
             }
             .toolbar {
-                if page == .today || page == .activity {
+                if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
                     ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
                 }
             }
         }
         .frame(minWidth: 860, minHeight: 600)
+        // An award earned while Eyezen ran, shown once the dashboard is open.
+        .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
+                             set: { if $0 == nil, !model.rings.pending.isEmpty { model.rings.pending.removeFirst() } })) { award in
+            NewAwardSheet(award: award)
+        }
+        // Esc leaves Settings.
+        .onExitCommand { if inSettings { withAnimation(Self.swap) { model.closeSettings() } } }
+    }
+
+    /// The sidebar trades the dashboard pages for the settings sections and back.
+    static let swap: Animation = .smooth(duration: 0.28)
+
+    private var selection: Binding<DashboardRoute?> {
+        Binding(get: { model.dashboardRoute }, set: { if let route = $0 { model.dashboardRoute = route } })
+    }
+
+    private var sidebar: some View {
+        List(selection: selection) {
+            if inSettings {
+                Button {
+                    withAnimation(Self.swap) { model.closeSettings() }
+                } label: {
+                    Label("Dashboard", systemImage: "chevron.left")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Back to the dashboard (Esc)")
+                .transition(.move(edge: .leading).combined(with: .opacity))
+
+                Section("Settings") {
+                    ForEach(SettingsPane.allCases) { pane in
+                        Label(pane.title, systemImage: pane.symbol).tag(DashboardRoute.settings(pane))
+                    }
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                ForEach(Page.allCases) { page in
+                    HStack {
+                        Label(page.title, systemImage: page.symbol)
+                        Spacer(minLength: 0)
+                        if (page == .activity || page == .awards) && !model.license.isUnlocked {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                                .help("Part of Eyezen Pro")
+                        }
+                    }
+                    .tag(DashboardRoute.page(page))
+                }
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 6) {
+                if !inSettings {
+                    SidebarProButton()
+                        .transition(.opacity)
+                    SidebarSettingsButton {
+                        withAnimation(Self.swap) { model.dashboardRoute = .settings(.general) }
+                    }
+                    .transition(.opacity)
+                }
+                SidebarTimer()
+            }
+            .padding(12)
+        }
+    }
+}
+
+/// The last item in the sidebar, pinned above the timer: opens Settings in place.
+private struct SidebarSettingsButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label("Settings", systemImage: "gearshape")
+                .font(.system(size: 13))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(.primary.opacity(hovering ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .help("Settings (⌘,)")
     }
 }
 
 /// Previous / next day controls.
 struct DayNavigator: View {
+    @Environment(AppModel.self) private var model
     @Binding var day: Date
     private let calendar = Calendar.current
 
+    /// Without Pro, the dashboard goes back a week.
+    private var earliest: Date? {
+        model.license.isUnlocked ? nil : ProRules.earliestFreeDay(now: model.license.now)
+    }
+
     var body: some View {
         let isToday = calendar.isDateInToday(day)
+        let atLimit = earliest.map { day <= $0 } ?? false
         ControlGroup {
-            Button { shift(-1) } label: { Image(systemName: "chevron.left") }
-                .help("Previous day")
+            Button { atLimit ? model.openSettings(.pro) : shift(-1) } label: {
+                Image(systemName: atLimit ? "lock.fill" : "chevron.left")
+            }
+            .help(atLimit ? "Earlier days are part of Eyezen Pro" : "Previous day")
             Button { day = calendar.startOfDay(for: .now) } label: { Text("Today") }
                 .disabled(isToday)
             Button { shift(1) } label: { Image(systemName: "chevron.right") }
                 .disabled(isToday)
                 .help("Next day")
+        }
+        // Back inside the free week if Pro locks while an older day is open.
+        .task(id: model.license.isUnlocked) {
+            if let earliest, day < earliest { day = earliest }
         }
     }
 
@@ -120,7 +228,7 @@ private struct SidebarTimer: View {
     private var subtitle: String {
         let engine = model.engine
         switch engine.phase {
-        case .idle: return model.prefs.mode.title
+        case .idle: return model.prefs.activeMode.title
         case .rest(let kind): return kind.title
         case .focus: return engine.isPaused ? (engine.primaryPauseReason?.label ?? "Paused") : "until \(engine.upcomingBreak == .long ? "long break" : "break")"
         }

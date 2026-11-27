@@ -20,13 +20,23 @@ final class AppModel {
     let claude: ClaudeCodeMonitor
     let tracker: ActivityTracker
     let smartPause: SmartPauseMonitor
+    let license: LicenseManager
+    /// The day's three rings and the awards.
+    let rings: RingsModel
 
     @ObservationIgnored let notifications = NotificationService()
     @ObservationIgnored let media = MediaController()
     @ObservationIgnored private(set) lazy var overlay = BreakOverlayController(model: self)
     @ObservationIgnored private(set) lazy var island = IslandController(model: self)
     @ObservationIgnored var openWindowAction: OpenWindowAction?
-    @ObservationIgnored var openSettingsAction: OpenSettingsAction?
+
+    /// What the dashboard window shows: one of its pages or a settings pane. Kept here so
+    /// the menu bar, the notch, shortcuts and ⌘, can open the window at the right place.
+    var dashboardRoute: DashboardRoute = .page(.today) {
+        didSet { if case .page(let page) = dashboardRoute { lastDashboardPage = page } }
+    }
+    /// The page to go back to when leaving Settings.
+    private(set) var lastDashboardPage: DashboardView.Page = .today
 
     /// The routine for the break in progress.
     private(set) var breakPlan: BreakPlan?
@@ -42,7 +52,7 @@ final class AppModel {
          claudeRoot: URL = ClaudeCodeLog.defaultRoot) {
         let prefs = Preferences(defaults: defaults)
         self.prefs = prefs
-        self.engine = FocusEngine(
+        let engine = FocusEngine(
             config: { prefs.timerConfig },
             settings: {
                 EngineSettings(
@@ -52,11 +62,19 @@ final class AppModel {
                 )
             }
         )
-        self.stats = StatsStore(context: container.mainContext)
+        self.engine = engine
+        let stats = StatsStore(context: container.mainContext)
+        self.stats = stats
         self.claude = ClaudeCodeMonitor(root: claudeRoot)
         self.tracker = ActivityTracker(prefs: prefs, modelContext: container.mainContext, claude: claude)
         self.smartPause = SmartPauseMonitor(prefs: prefs)
+        self.license = LicenseManager(prefs: prefs, defaults: defaults)
+        self.rings = RingsModel(stats: stats, prefs: prefs, defaults: defaults,
+                                liveFocus: { engine.isFocusing ? engine.focusedSeconds : 0 })
         stats.goalProvider = { prefs.dailyBreakGoal }
+        #if DEBUG
+        if DemoMode.isOn { license.forcedAccess = DemoMode.proAccess }
+        #endif
     }
 
     /// Demo mode keeps the tracker off unless `-EyezenDemoTracking YES` is passed.
@@ -85,13 +103,17 @@ final class AppModel {
         smartPause.onChange = { [weak self] added, removed in self?.smartPauseChanged(added: added, removed: removed) }
 
         let ticker = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.engine.tick() }
+            MainActor.assumeIsolated {
+                self?.engine.tick()
+                self?.rings.tick()
+            }
         }
         ticker.tolerance = 0.15
         RunLoop.main.add(ticker, forMode: .common)
         self.ticker = ticker
 
         smartPause.start()
+        if !Self.isDemo { license.start() }
         if prefs.trackingEnabled, !Self.isDemo { tracker.start() }
         // The system is the source of truth: the user may have changed it in System Settings.
         prefs.launchAtLogin = LoginItem.isEnabled
@@ -101,6 +123,8 @@ final class AppModel {
         #if DEBUG
         if DemoMode.isOn { DemoMode.seed(stats.context) }
         #endif
+        rings.onAwardEarned = { [weak self] award in self?.notifications.postAward(award) }
+        rings.reload()
         engine.start()
 
         Task { await claude.refresh() }
@@ -120,7 +144,7 @@ final class AppModel {
         if engine.isFocusing {
             let t = Date()
             stats.recordFocus(start: engine.phaseStart ?? t, end: t, focused: engine.focusedSeconds,
-                              mode: prefs.mode.rawValue)
+                              mode: prefs.activeMode.rawValue)
         }
         for pause in openPauses.values { stats.endPause(pause, at: Date()) }
         tracker.flush()
@@ -162,6 +186,9 @@ final class AppModel {
 
     /// Applies a macOS Focus filter. Called with `false` and `nil` when the Focus turns off.
     func applyFocusFilter(pauseBreaks: Bool, mode: FocusMode?) {
+        // Focus filters are part of Pro; turning one off always goes through, to tidy up.
+        let turningOn = pauseBreaks || mode != nil
+        guard prefs.proUnlocked || !turningOn else { return }
         if let mode {
             if prefs.modeBeforeFocusFilter == nil { prefs.modeBeforeFocusFilter = prefs.mode }
             if prefs.mode != mode { prefs.mode = mode }
@@ -177,14 +204,36 @@ final class AppModel {
         }
     }
 
-    func openDashboard() {
+    /// Opens the dashboard at `page`, or where it was last (leaving Settings if it was there).
+    func openDashboard(_ page: DashboardView.Page? = nil) {
+        if let page {
+            dashboardRoute = .page(page)
+        } else if case .settings = dashboardRoute {
+            dashboardRoute = .page(lastDashboardPage)
+        }
+        showDashboard()
+    }
+
+    /// Brings the dashboard window forward as it was left, page or settings.
+    func showDashboard() {
         openWindowAction?(id: WindowID.dashboard)
         NSApp.activate()
     }
 
-    func openSettings() {
-        openSettingsAction?()
+    /// Opens Settings, which live in the dashboard window, at `pane` or the one shown last.
+    func openSettings(_ pane: SettingsPane? = nil) {
+        if let pane {
+            dashboardRoute = .settings(pane)
+        } else if case .page = dashboardRoute {
+            dashboardRoute = .settings(.general)
+        }
+        openWindowAction?(id: WindowID.dashboard)
         NSApp.activate()
+    }
+
+    /// Back from Settings to the dashboard page that was open before.
+    func closeSettings() {
+        dashboardRoute = .page(lastDashboardPage)
     }
 
     func openOnboarding() {
@@ -216,7 +265,7 @@ final class AppModel {
 
         case .focusEnded(let focused, let startedAt, let endedAt):
             closeOpenPauses(at: t)
-            stats.recordFocus(start: startedAt, end: endedAt, focused: focused, mode: prefs.mode.rawValue)
+            stats.recordFocus(start: startedAt, end: endedAt, focused: focused, mode: prefs.activeMode.rawValue)
 
         case .breakStarted(let kind, let duration):
             breakRotation += 1
@@ -227,15 +276,15 @@ final class AppModel {
             forcedPlan = nil
             breakPlan = plan
             notifications.clearPreBreak()
-            SoundPlayer.play(prefs.breakStartSound, volume: prefs.soundVolume)
+            SoundPlayer.play(prefs.activeBreakStartSound, volume: prefs.soundVolume)
             if prefs.pauseMediaDuringBreaks { media.pauseIfPlaying() }
             overlay.show()
 
         case .breakEnded(let kind, let outcome, let rested, let startedAt):
             stats.recordBreak(kind: kind, outcome: outcome, start: startedAt, end: t, rested: rested,
-                              exerciseIDs: breakPlan?.steps.map(\.exercise.id) ?? [], mode: prefs.mode.rawValue)
+                              exerciseIDs: breakPlan?.steps.map(\.exercise.id) ?? [], mode: prefs.activeMode.rawValue)
             overlay.hide()
-            if outcome == .completed { SoundPlayer.play(prefs.breakEndSound, volume: prefs.soundVolume) }
+            if outcome == .completed { SoundPlayer.play(prefs.activeBreakEndSound, volume: prefs.soundVolume) }
             media.resumeIfPaused()
             breakPlan = nil
 
@@ -292,7 +341,7 @@ final class AppModel {
     private func watchPreferences() {
         let prefs = self.prefs
 
-        watchers.append(PreferenceWatch({ Rhythm(mode: prefs.mode, config: prefs.timerConfig) }) { [weak self] old, new in
+        watchers.append(PreferenceWatch({ Rhythm(mode: prefs.activeMode, config: prefs.timerConfig) }) { [weak self] old, new in
             self?.engine.reconfigure(restart: new.mode != old.mode)
         })
 
@@ -310,6 +359,12 @@ final class AppModel {
             LoginItem.set(enabled)
         })
 
+        // The rings follow every break and focus session recorded, and the goals.
+        let stats = self.stats
+        watchers.append(PreferenceWatch({ [stats.revision, prefs.focusGoalMinutes, prefs.dailyBreakGoal, prefs.eyesGoal] }) { [weak self] _, _ in
+            self?.rings.reload()
+        })
+
         watchers.append(PreferenceWatch({ prefs.trackingEnabled }) { [weak self] _, enabled in
             guard let self, !Self.isDemo else { return }
             enabled ? self.tracker.start() : self.tracker.stop()
@@ -318,7 +373,7 @@ final class AppModel {
         // Smart Pause settings take effect immediately.
         watchers.append(PreferenceWatch({
             [prefs.pauseForCalls, prefs.pauseWhenIdle, prefs.pauseWhenLocked, prefs.pauseForFullscreen,
-             prefs.pauseForGames, prefs.skipWeekends, prefs.workingHoursEnabled]
+             prefs.pauseForGames, prefs.skipWeekendsActive, prefs.workingHoursActive]
                 .map { $0 ? "1" : "0" }.joined()
                 + "\(prefs.idleMinutes)-\(prefs.workStartHour)-\(prefs.workEndHour)-\(prefs.focusAppBundleIDs)"
         }) { [weak self] _, _ in

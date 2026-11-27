@@ -2,17 +2,77 @@ import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
 
-struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralPane() }
-            Tab("Timer", systemImage: "timer") { TimerPane() }
-            Tab("Breaks", systemImage: "leaf") { BreaksPane() }
-            Tab("Smart Pause", systemImage: "pause.circle") { SmartPausePane() }
-            Tab("Activity", systemImage: "chart.bar.xaxis") { ActivityPane() }
-            Tab("About", systemImage: "info.circle") { AboutPane() }
+/// The settings sections, shown in the dashboard's sidebar once you open Settings.
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case general, timer, breaks, smartPause, activity, pro, about
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .timer: "Timer"
+        case .breaks: "Breaks"
+        case .smartPause: "Smart Pause"
+        case .activity: "Activity"
+        case .pro: "Eyezen Pro"
+        case .about: "About"
         }
-        .frame(width: 640, height: 620)
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .timer: "timer"
+        case .breaks: "leaf"
+        case .smartPause: "pause.circle"
+        case .activity: "chart.bar.xaxis"
+        case .pro: "star.circle"
+        case .about: "info.circle"
+        }
+    }
+}
+
+/// A settings pane in the dashboard's detail column: a large title like the other pages,
+/// over the pane's form at a readable width.
+struct SettingsPage: View {
+    let pane: SettingsPane
+    /// Side margin that keeps the form at a readable width while the scroll view (and its
+    /// scroll bar) still spans the whole column.
+    @State private var margin: CGFloat = 0
+
+    private static let readableWidth: CGFloat = 720
+
+    var body: some View {
+        content
+            .scrollContentBackground(.hidden)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Text(pane.title)
+                    .font(.system(size: 26, weight: .semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, margin + 28)
+                    .padding(.top, 20)
+                    .padding(.bottom, 2)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                margin = max(0, (width - Self.readableWidth) / 2)
+            }
+            // Each pane keeps its own scroll position and state.
+            .id(pane)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch pane {
+        case .general: GeneralPane()
+        case .timer: TimerPane()
+        case .breaks: BreaksPane()
+        case .smartPause: SmartPausePane()
+        case .activity: ActivityPane()
+        case .pro: ProPane()
+        case .about: AboutPane()
+        }
     }
 }
 
@@ -30,7 +90,20 @@ private struct GeneralPane: View {
             Section {
                 Toggle("Open Eyezen at login", isOn: $prefs.launchAtLogin)
                 Toggle("Show countdown in the menu bar", isOn: $prefs.showTimeInMenuBar)
-                StepperRow(title: "Daily break goal", value: $prefs.dailyBreakGoal, range: 2...40) { "\($0) breaks" }
+            }
+
+            Section {
+                StepperRow(title: "Focus", value: $prefs.focusGoalMinutes, range: 30...600, step: 30) {
+                    Format.duration(TimeInterval($0) * 60)
+                }
+                StepperRow(title: "Rest", value: $prefs.dailyBreakGoal, range: 2...40) { "\($0) breaks" }
+                StepperRow(title: "Eyes", value: $prefs.eyesGoal, range: 1...30) { $0 == 1 ? "1 eye exercise" : "\($0) eye exercises" }
+            } header: {
+                ProSectionHeader(title: "Daily goals")
+            } footer: {
+                Text(prefs.proUnlocked
+                     ? "Close all three rings each day: time focused, breaks taken, and guided eye exercises finished during breaks."
+                     : "The break goal counts towards your day. The rings, with all three goals, come with Eyezen Pro.")
             }
 
             Section {
@@ -151,13 +224,16 @@ private struct TimerPane: View {
             Section("Rhythm") {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(FocusMode.allCases) { mode in
-                        ModeCard(mode: mode, selected: prefs.mode == mode) { prefs.mode = mode }
+                        let locked = mode == .custom && !prefs.proUnlocked
+                        ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked) {
+                            if locked { model.openSettings(.pro) } else { prefs.mode = mode }
+                        }
                     }
                 }
                 .padding(.vertical, 4)
             }
 
-            if prefs.mode == .custom {
+            if prefs.mode == .custom && prefs.proUnlocked {
                 Section("Custom rhythm") {
                     SliderRow(title: "Focus", value: $prefs.customFocusMinutes, range: 5...120, step: 5) {
                         "\(Int($0)) min"
@@ -211,6 +287,8 @@ private struct TimerPane: View {
 struct ModeCard: View {
     let mode: FocusMode
     let selected: Bool
+    /// Custom needs Eyezen Pro once the free week is over.
+    var locked = false
     let action: () -> Void
 
     var body: some View {
@@ -221,7 +299,11 @@ struct ModeCard: View {
                         .foregroundStyle(selected ? Theme.accent : .secondary)
                     Text(mode.title).font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    if let config = TimerConfig.preset(mode) {
+                    if locked {
+                        Label("Pro", systemImage: "lock.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                    } else if let config = TimerConfig.preset(mode) {
                         Text(config.shortLabel).font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
@@ -250,13 +332,14 @@ struct StepperRow: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
+    var step = 1
     let format: (Int) -> String
 
     var body: some View {
         LabeledContent(title) {
             HStack(spacing: 8) {
                 Text(format(value)).foregroundStyle(.secondary).monospacedDigit()
-                Stepper(title, value: $value, in: range).labelsHidden()
+                Stepper(title, value: $value, in: range, step: step).labelsHidden()
             }
         }
     }
@@ -303,9 +386,11 @@ private struct AboutPane: View {
             }
 
             Section("Privacy") {
-                Label("Everything stays on your Mac. No accounts, no analytics, no network requests.",
+                Label("Everything you record stays on your Mac. No accounts, no analytics.",
                       systemImage: "lock.shield")
-                Label("Activity is stored locally with SwiftData and can be exported or deleted any time.",
+                Label("Eyezen only goes online to check an Eyezen Pro license key with Dodo Payments.",
+                      systemImage: "network")
+                Label("Activity is stored locally with SwiftData and can be deleted any time.",
                       systemImage: "externaldrive")
             }
 
@@ -316,10 +401,10 @@ private struct AboutPane: View {
             }
 
             Section {
-                Link("Source code on GitHub", destination: URL(string: "https://github.com/christyjacob4/eyezen")!)
-                Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen/issues")!)
+                Link("eyezen.dev", destination: URL(string: "https://eyezen.dev")!)
+                Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen-releases/issues")!)
             } footer: {
-                Text("Free to use. The source is on GitHub to read; see the license there.")
+                Text("Free to use, with Eyezen Pro for more.")
             }
         }
         .formStyle(.grouped)

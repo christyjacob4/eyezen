@@ -39,7 +39,7 @@ struct DayInsight: Identifiable, Hashable, Sendable {
 /// Turns a day's activity into insights. Pure, so it's unit-tested directly.
 enum DayInsights {
     /// Categories that count as focused work.
-    static let focusCategories: Set<ActivityCategory> = [.coding, .writing, .design, .research]
+    static let focusCategories: Set<ActivityCategory> = [.coding, .writing, .design, .ai, .research]
     /// Work in one stretch at least this long counts as deep work.
     static let deepWorkThreshold: TimeInterval = 25 * 60
 

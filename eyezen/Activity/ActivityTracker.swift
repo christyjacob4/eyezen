@@ -122,11 +122,26 @@ final class ActivityTracker {
 
     func records(on day: Date) -> [SegmentRecord] {
         let t = now()
+        let overrides = prefs.categoryOverrides
         return segments(on: day).map { segment in
-            var record = SegmentRecord(segment)
+            var record = SegmentRecord(segment, overrides: overrides)
             if segment === self.segment { record.end = max(record.end, t) }
             return record
         }
+    }
+
+    /// Files an app under a category of your choosing, or back under the catalog's with nil.
+    /// It applies to every day, so the dashboards redraw.
+    func setCategory(_ category: ActivityCategory?, forApp bundleID: String) {
+        prefs.appCategories[bundleID] = category?.rawValue
+        revision += 1
+    }
+
+    /// Files a site (and its subdomains) under a category of your choosing, or back under
+    /// the catalog's with nil.
+    func setCategory(_ category: ActivityCategory?, forSite domain: String) {
+        prefs.siteCategories[domain] = category?.rawValue
+        revision += 1
     }
 
     func deleteAll() {
@@ -200,14 +215,15 @@ final class ActivityTracker {
         var domain: String?
         var extra: String?
 
-        let isBrowser = AppCatalog.browsers[bundleID] != nil
+        let isBrowser = AppCatalog.isBrowser(bundleID)
         // Cheap (Accessibility, 0.25 s cap). For browsers it doubles as a change signal,
         // so the slower Apple Event only runs when the tab actually changed.
         let windowTitle = (isBrowser || (prefs.trackWindowTitles && AppCatalog.wantsTitle(bundleID)))
             ? WindowTitleReader.focusedWindowTitle(pid: app.processIdentifier) : nil
 
         if prefs.trackBrowserTabs, isBrowser,
-           let tab = browser.activeTab(bundleID: bundleID, windowTitle: windowTitle, force: appSwitched) {
+           let tab = await browser.activeTab(bundleID: bundleID, pid: app.processIdentifier,
+                                             windowTitle: windowTitle, force: appSwitched) {
             url = tab.url
             domain = AppCatalog.domain(from: tab.url)
             title = tab.title
@@ -220,11 +236,9 @@ final class ActivityTracker {
             title = live.title
         }
 
-        var category = AppCatalog.category(bundleID: bundleID, domain: domain)
-        if category == .other, let declared = AppCatalog.category(forCategoryType: SystemActivity.categoryType(of: app)) {
-            category = declared
-        }
-        if extra != nil { category = .coding }
+        let category = AppCatalog.category(bundleID: bundleID, domain: domain, context: extra,
+                                           declaredType: SystemActivity.categoryType(of: app),
+                                           overrides: prefs.categoryOverrides)
 
         return Context(
             bundleID: bundleID,

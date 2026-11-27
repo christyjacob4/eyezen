@@ -12,10 +12,12 @@ struct ActivityView: View {
 
     var body: some View {
         DashboardPage(title: "Activity", subtitle: subtitle) {
-            HStack(alignment: .top, spacing: 12) {
-                categoriesCard
-                    .frame(width: 300)
-                timelineCard
+            ProLocked(feature: .activityInsights) {
+                HStack(alignment: .top, spacing: 12) {
+                    categoriesCard
+                        .frame(width: 300)
+                    timelineCard
+                }
             }
         }
         .searchable(text: $search, placement: .toolbar, prompt: "Search apps, sites, titles")
@@ -88,6 +90,10 @@ struct ActivityView: View {
                         .buttonStyle(.link)
                         .font(.system(size: 11))
                 }
+                Text("Something in the wrong place? Right-click it in the timeline to choose its category.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .card(padding: 16)
@@ -169,5 +175,13 @@ private struct TimelineRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 7)
+        .contentShape(Rectangle())
+        .contextMenu {
+            // A Claude Code session counts as coding whatever the terminal is filed under.
+            if let domain = record.domain, record.context == nil {
+                CategoryMenu(subject: .site(domain))
+            }
+            CategoryMenu(subject: .app(bundleID: record.bundleID, name: record.appName))
+        }
     }
 }

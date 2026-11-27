@@ -46,15 +46,22 @@ struct IslandTests {
         #expect(NotchGeometry.strip(screenFrame: display, menuBarHeight: 0).height == 24)
     }
 
-    @Test func pillHangsFromTheTopOfTheScreenCentredOnTheNotch() {
+    @Test func closedPillIsTheNotchWithTheBadgeOnTheLeftOnly() {
         let collapsed = layout.pillRect(expanded: false, ears: false)
         #expect(collapsed == layout.notch)
+        #expect(layout.collapsedOffset(ears: false) == 0)
 
-        let withEars = layout.pillRect(expanded: false, ears: true)
-        #expect(withEars.width == 185 + 2 * IslandLayout.earWidth)
-        #expect(withEars.midX == layout.notch.midX)
-        #expect(withEars.maxY == 1117)
+        let withBadge = layout.pillRect(expanded: false, ears: true)
+        #expect(withBadge.width == 185 + IslandLayout.earWidth)
+        #expect(withBadge.minX == layout.notch.minX - IslandLayout.earWidth)
+        // Nothing right of the notch: that's where the status items are.
+        #expect(withBadge.maxX == layout.notch.maxX)
+        #expect(withBadge.maxY == 1117)
+        // The view draws it by shifting the centred pill left by this much.
+        #expect(withBadge.midX == layout.notch.midX + layout.collapsedOffset(ears: true))
+    }
 
+    @Test func openPillHangsFromTheTopOfTheScreenCentredOnTheNotch() {
         let open = layout.pillRect(expanded: true, ears: true)
         #expect(open.size == CGSize(width: IslandLayout.expandedWidth, height: 32 + IslandLayout.expandedBodyHeight))
         #expect(open.midX == layout.notch.midX)
@@ -71,24 +78,38 @@ struct IslandTests {
         #expect(panel.width == open.width + 2 * IslandLayout.shadowPadding)
     }
 
-    @Test func onlyTheNotchOpensTheIsland() {
+    @Test func onlyTheBadgeRespondsOnTheClosedIsland() {
         let notch = layout.notch
-        let decide = { (point: CGPoint) in IslandHover.decide(pointer: point, layout: layout, expanded: false) }
+        let decide = { (point: CGPoint, ears: Bool) in
+            IslandHover.decide(pointer: point, layout: layout, expanded: false, ears: ears)
+        }
 
-        #expect(decide(CGPoint(x: notch.midX, y: notch.midY)).inside)
-        // The very top row of the screen counts.
-        #expect(decide(CGPoint(x: notch.midX, y: 1117)).inside)
-        // Over an ear: that's a menu bar item, so it doesn't open the island.
-        #expect(!decide(CGPoint(x: notch.minX - 20, y: notch.midY)).inside)
-        // Just below the notch doesn't either.
-        #expect(!decide(CGPoint(x: notch.midX, y: notch.minY - 4)).inside)
-        // Collapsed, the window never takes clicks.
-        #expect(!decide(CGPoint(x: notch.midX, y: notch.midY)).acceptsMouse)
+        // Over the badge, all the way to its outer edge, and on the very top row.
+        #expect(decide(CGPoint(x: notch.minX - 20, y: notch.midY), true).inside)
+        #expect(decide(CGPoint(x: notch.minX - IslandLayout.earWidth + 1, y: notch.midY), true).inside)
+        #expect(decide(CGPoint(x: notch.minX - 20, y: 1117), true).inside)
+        // Passing over the notch itself doesn't open it while the badge is there.
+        #expect(!decide(CGPoint(x: notch.midX, y: notch.midY), true).inside)
+        // Past the badge, or right of the notch, is the menu bar.
+        #expect(!decide(CGPoint(x: notch.minX - IslandLayout.earWidth - 10, y: notch.midY), true).inside)
+        #expect(!decide(CGPoint(x: notch.maxX + 20, y: notch.midY), true).inside)
+        // Just below the badge doesn't open it.
+        #expect(!decide(CGPoint(x: notch.minX - 20, y: notch.minY - 4), true).inside)
+
+        // With no badge (the timer is off), the notch opens it instead.
+        #expect(decide(CGPoint(x: notch.midX, y: notch.midY), false).inside)
+        #expect(!decide(CGPoint(x: notch.minX - 20, y: notch.midY), false).inside)
+
+        // Closed, the window takes the click that opens it on the badge, and nowhere else.
+        #expect(decide(CGPoint(x: notch.minX - 20, y: notch.midY), true).acceptsMouse)
+        #expect(!decide(CGPoint(x: notch.midX, y: notch.midY), true).acceptsMouse)
+        #expect(!decide(CGPoint(x: notch.maxX + 20, y: notch.midY), true).acceptsMouse)
+        #expect(decide(CGPoint(x: notch.midX, y: notch.midY), false).acceptsMouse)
     }
 
     @Test func openIslandTakesClicksOnlyOnThePill() {
         let open = layout.pillRect(expanded: true, ears: true)
-        let decide = { (point: CGPoint) in IslandHover.decide(pointer: point, layout: layout, expanded: true) }
+        let decide = { (point: CGPoint) in IslandHover.decide(pointer: point, layout: layout, expanded: true, ears: true) }
 
         let onPill = decide(CGPoint(x: open.midX, y: open.minY + 10))
         #expect(onPill.inside && onPill.acceptsMouse)
@@ -100,6 +121,32 @@ struct IslandTests {
         // Beside the pill, still inside the panel.
         let beside = decide(CGPoint(x: open.maxX + 10, y: open.midY))
         #expect(!beside.inside && !beside.acceptsMouse)
+    }
+
+    @Test func badgeShowsOnlyWhileTheTimerIsOn() {
+        #expect(IslandState.earsVisible(setting: true, phase: .focus))
+        #expect(!IslandState.earsVisible(setting: true, phase: .idle))
+        #expect(!IslandState.earsVisible(setting: false, phase: .focus))
+    }
+
+    @Test func badgeStartsQuietAndWarmsUpAsTheBreakNears() {
+        let tone = { (remaining: TimeInterval) in
+            BadgeTone.make(phase: .focus, paused: false, remaining: remaining, duration: 1200)
+        }
+        // Plenty of time: faint green, all through the first half.
+        #expect(tone(1200) == BadgeTone(hue: .focus(warmth: 0), opacity: BadgeTone.quiet))
+        #expect(tone(600) == BadgeTone(hue: .focus(warmth: 0), opacity: BadgeTone.quiet))
+        // Three quarters in: halfway to amber, still faint.
+        #expect(tone(300).hue == .focus(warmth: 0.5))
+        #expect(tone(300).opacity < 0.6)
+        // The last minute brightens it; at zero it's amber at full strength.
+        #expect(tone(30).opacity > BadgeTone.quiet && tone(30).opacity < BadgeTone.bright)
+        #expect(tone(0) == BadgeTone(hue: .focus(warmth: 1), opacity: BadgeTone.bright))
+    }
+
+    @Test func badgeIsGreyWhilePausedAndTealOnABreak() {
+        #expect(BadgeTone.make(phase: .focus, paused: true, remaining: 30, duration: 1200).hue == .paused)
+        #expect(BadgeTone.make(phase: .rest(.micro), paused: false, remaining: 10, duration: 20).hue == .rest)
     }
 
     @Test func notchSettingsDefaultOnAndPersist() {
