@@ -1,63 +1,30 @@
 import SwiftUI
 
-/// The Awards page: every award, earned or on its way, and one in detail with a way to share it.
+/// The Awards page: the whole collection in its five families, each medal with what earns
+/// it and where it stands. A medal opens its detail, with a way to share it.
 struct AwardsView: View {
-    enum Filter: String, CaseIterable, Identifiable {
-        case all, earned, progress
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .all: "All"
-            case .earned: "Earned"
-            case .progress: "In progress"
-            }
-        }
-    }
-
     @Environment(AppModel.self) private var model
-    @State private var filter: Filter = .all
-    @State private var selectedID: String?
-    @State private var sharing: AwardProgress?
+    @State private var detail: AwardProgress?
 
     var body: some View {
         let gallery = model.rings.gallery
-        let earnedCount = gallery.filter(\.earned).count
-        DashboardPage(title: "Awards", subtitle: "\(earnedCount) earned. Rings and streaks unlock new ones as you go.") {
+        let collected = gallery.filter(\.earned).count
+        let total = gallery.reduce(0) { $0 + $1.count }
+        DashboardPage(title: "Awards",
+                      subtitle: "\(collected) of \(gallery.count) in your collection, \(total) earned in all.") {
             ProLocked(feature: .ringsAndAwards) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker("Show", selection: $filter) {
-                        ForEach(Filter.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-
-                    let shown = gallery.filter { progress in
-                        switch filter {
-                        case .all: true
-                        case .earned: progress.earned
-                        case .progress: !progress.earned
-                        }
-                    }
-                    let selected = gallery.first { $0.award.id == selectedID } ?? shown.first ?? gallery.first
-                    HStack(alignment: .top, spacing: 16) {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                            ForEach(shown, id: \.award.id) { progress in
-                                AwardCard(progress: progress, selected: progress.award.id == selected?.award.id) {
-                                    selectedID = progress.award.id
-                                }
-                            }
-                        }
-                        if let selected {
-                            AwardDetail(progress: selected) { sharing = selected }
-                                .frame(width: 300)
+                VStack(alignment: .leading, spacing: 30) {
+                    ForEach(Award.Family.allCases, id: \.self) { family in
+                        let items = gallery.filter { $0.award.family == family }
+                        if !items.isEmpty {
+                            AwardSection(family: family, items: items) { detail = $0 }
                         }
                     }
                 }
             }
         }
-        .sheet(item: Binding(get: { sharing.map(SharedAward.init) }, set: { if $0 == nil { sharing = nil } })) { item in
-            AwardShareSheet(progress: item.progress)
+        .sheet(item: Binding(get: { detail.map(SharedAward.init) }, set: { if $0 == nil { detail = nil } })) { item in
+            AwardDetailSheet(progress: item.progress)
         }
     }
 }
@@ -68,107 +35,283 @@ struct SharedAward: Identifiable {
     var id: String { progress.award.id }
 }
 
-private struct AwardCard: View {
-    let progress: AwardProgress
-    let selected: Bool
-    let action: () -> Void
+private struct AwardSection: View {
+    let family: Award.Family
+    let items: [AwardProgress]
+    let open: (AwardProgress) -> Void
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                MedalView(award: progress.award, earned: progress.earned)
-                    .frame(width: 80, height: 80)
-                    .opacity(progress.earned ? 1 : 0.85)
-                Text(progress.award.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                Text(AwardText.short(progress))
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(family.title).font(.system(size: 17, weight: .semibold))
+                Text(family.blurb).font(.system(size: 13)).foregroundStyle(.secondary)
             }
-            .minimumScaleFactor(0.85)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .padding(.horizontal, 10)
-            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(selected ? Theme.accent : Theme.cardStroke, lineWidth: selected ? 2 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Divider()
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 136, maximum: 190), spacing: 10, alignment: .top)], spacing: 14) {
+                ForEach(items, id: \.award.id) { progress in
+                    AwardTile(progress: progress) { open(progress) }
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(progress.award.title), \(AwardText.status(progress))")
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-private struct AwardDetail: View {
+private struct AwardTile: View {
     let progress: AwardProgress
-    let share: () -> Void
+    let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
-        VStack(spacing: 12) {
-            MedalView(award: progress.award, earned: progress.earned)
-                .frame(width: 150, height: 150)
-                .opacity(progress.earned ? 1 : 0.85)
-            Text(progress.award.title)
-                .font(.system(size: 21, weight: .semibold))
-                .multilineTextAlignment(.center)
-            Text(progress.award.description)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if progress.earned {
-                Text(AwardText.status(progress))
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Theme.accent)
-                Button(action: share) { Label("Share", systemImage: "square.and.arrow.up") }
-                    .buttonStyle(BrandButtonStyle())
-                    .padding(.top, 4)
-            } else {
-                VStack(spacing: 6) {
-                    ProgressView(value: progress.fraction)
-                        .tint(MedalView.colors(progress.award.palette).stroke)
-                    Text(progress.detail)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        Button(action: action) {
+            VStack(spacing: 5) {
+                PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count)
+                    .frame(width: 120, height: 133)
+                    .scaleEffect(hovering ? 1.04 : 1)
+                Text(progress.award.title)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .lineLimit(1)
+                Text(progress.award.rule)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(AwardText.short(progress))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(progress.earned ? Theme.accent : Color.secondary)
+                    .lineLimit(1)
+                if !progress.earned, progress.fraction > 0 {
+                    ProgressView(value: min(1, progress.fraction))
+                        .progressViewStyle(.linear)
+                        .tint(Color.secondary)
+                        .frame(width: 84)
+                        .scaleEffect(y: 0.7)
+                }
+            }
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { over in withAnimation(.spring(duration: 0.3, bounce: 0.3)) { hovering = over } }
+        .accessibilityLabel("\(progress.award.title), \(AwardText.status(progress))")
+        .accessibilityHint("Shows the award")
+    }
+}
+
+// MARK: - Detail
+
+/// One award up close, on a dark stage: the medal tilts and catches the light under the
+/// pointer, with how many times it's been earned, progress to the next, each time it was
+/// earned, and a way to share it.
+struct AwardDetailSheet: View {
+    let progress: AwardProgress
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var tilt = CGPoint.zero
+    @State private var sharing = false
+
+    var body: some View {
+        if sharing {
+            AwardShareSheet(progress: progress)
+        } else {
+            stage
+        }
+    }
+
+    private var stage: some View {
+        let award = progress.award
+        let accent = MedalStyle.accent(award, dark: true)
+        return HStack(alignment: .center, spacing: 44) {
+            medal
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(award.family.singular)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(accent)
+                    Text(award.title)
+                        .font(.system(size: 34, weight: .semibold))
+                        .tracking(-0.6)
+                    Text(award.description)
+                        .font(.system(size: 14.5))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if progress.earned {
+                    if award.repeats {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("×\(progress.count)")
+                                .font(.system(size: 50, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                            Text(progress.summary.isEmpty ? (progress.count == 1 ? "earned once" : "earned") : "earned, \(progress.summary)")
+                                .font(.system(size: 14))
+                                .foregroundStyle(.white.opacity(0.7))
+                        }
+                    } else {
+                        Text(AwardText.status(progress))
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(accent)
+                    }
+                }
+
+                if award.repeats || !progress.earned {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(progress.earned ? "Toward the \(AwardText.ordinal(progress.count + 1))" : "Toward the first")
+                                .font(.system(size: 13, weight: .medium))
+                            Spacer()
+                            Text(progress.detail.replacingOccurrences(of: " towards the next", with: ""))
+                                .font(.system(size: 13))
+                                .foregroundStyle(.white.opacity(0.65))
+                                .lineLimit(1)
+                        }
+                        MetalBar(fraction: progress.fraction, metal: award.metal)
+                    }
+                }
+
+                if award.repeats, !progress.instances.isEmpty {
+                    history
+                }
+
+                HStack(spacing: 10) {
+                    if progress.earned {
+                        Button { sharing = true } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(BrandButtonStyle())
+                    }
+                    Button("Done") { dismiss() }
+                        .controlSize(.large)
+                        .keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 4)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity)
-        .card(padding: 0)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 48)
+        .padding(.vertical, 40)
+        .frame(width: 820, height: 500)
+        .background(
+            RadialGradient(colors: [Color(hex: 0x2A2F3B), Color(hex: 0x171A21), Color(hex: 0x0F1116)],
+                           center: UnitPoint(x: 0.27, y: 0.5), startRadius: 0, endRadius: 560)
+        )
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// The medal, tilting toward the pointer with a highlight that follows it.
+    private var medal: some View {
+        ZStack {
+            PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count, shine: true)
+                .frame(width: 290, height: 322)
+            if progress.earned {
+                Circle()
+                    .fill(RadialGradient(colors: [.white.opacity(0.32), .white.opacity(0)],
+                                         center: UnitPoint(x: 0.5 + tilt.x * 0.7, y: 0.42 + tilt.y * 0.7),
+                                         startRadius: 0, endRadius: 120))
+                    .frame(width: 262, height: 262)
+                    .offset(y: -14)
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+            }
+        }
+        .rotation3DEffect(.degrees(Double(-tilt.y) * 18), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+        .rotation3DEffect(.degrees(Double(tilt.x) * 22), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+        .frame(width: 320, height: 380)
+        .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let location):
+                withAnimation(.easeOut(duration: 0.12)) {
+                    tilt = CGPoint(x: location.x / 320 - 0.5, y: location.y / 380 - 0.5)
+                }
+            case .ended:
+                withAnimation(.spring(duration: 0.6, bounce: 0.35)) { tilt = .zero }
+            }
+        }
+    }
+
+    /// The last few times it was earned, numbered.
+    private var history: some View {
+        let shown = Array(progress.instances.suffix(7))
+        let firstNumber = progress.count - shown.count + 1
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Each time you earned it")
+                .font(.system(size: 13, weight: .semibold))
+            HStack(spacing: 8) {
+                ForEach(Array(shown.enumerated()), id: \.offset) { index, date in
+                    VStack(spacing: 3) {
+                        Text(AwardText.ordinal(firstNumber + index))
+                            .font(.system(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(date.formatted(.dateTime.day().month(.abbreviated)))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(.white.opacity(0.08)))
+                }
+            }
+        }
+    }
+}
+
+/// A progress bar in the award's metal.
+struct MetalBar: View {
+    let fraction: Double
+    let metal: Award.Metal
+
+    var body: some View {
+        let colors = MedalStyle.metal(metal)
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.1))
+                Capsule()
+                    .fill(LinearGradient(colors: [colors[1], colors[2], colors[3]], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(8, geometry.size.width * min(1, max(0, fraction))))
+            }
+        }
+        .frame(height: 8)
+        .accessibilityElement()
+        .accessibilityValue("\(Int((min(1, fraction) * 100).rounded())) percent")
     }
 }
 
 /// Words about an award's state.
 enum AwardText {
-    /// "Earned on 3 November", "Last earned yesterday", "5 of 7 days".
+    /// "Earned on 3 November", "Earned 7 times, last on 26 November", "5 of 7 days".
     static func status(_ progress: AwardProgress) -> String {
         guard progress.earned else { return progress.detail }
-        if progress.award.repeats, let last = progress.lastEarnedOn {
-            return "Last earned \(relative(last))"
+        if progress.award.repeats, progress.count > 1, let last = progress.lastEarnedOn {
+            return "Earned \(progress.count) times, last \(relative(last, prefix: "on "))"
         }
         guard let date = progress.earnedOn else { return "Earned" }
         return "Earned \(relative(date, prefix: "on "))"
     }
 
-    /// The same, short enough for a card: "Earned 3 May", "Earned 12 times", "14 of 20 days".
+    /// The same, short enough for a tile: "140 hours so far", "Earned 38 times", "Earned 3 May", "14 of 20 days".
     static func short(_ progress: AwardProgress) -> String {
         guard progress.earned else {
             return progress.detail.split(separator: ",").first.map(String.init) ?? progress.detail
         }
+        if progress.award.family == .milestone, !progress.summary.isEmpty { return progress.summary }
         if progress.award.repeats, progress.count > 1 { return "Earned \(progress.count) times" }
         guard let date = progress.earnedOn else { return "Earned" }
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return "Earned today" }
         if calendar.isDateInYesterday(date) { return "Earned yesterday" }
         return "Earned \(date.formatted(.dateTime.day().month(.abbreviated)))"
+    }
+
+    /// "1st", "2nd", "8th".
+    static func ordinal(_ number: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 
     private static func relative(_ date: Date, prefix: String = "") -> String {
@@ -181,8 +324,8 @@ enum AwardText {
 
 // MARK: - New award
 
-/// The moment an award is earned, shown over the dashboard: the medal, what it's for, and a
-/// way to share it.
+/// The moment an award is earned, shown over the dashboard: the medal catching the light,
+/// what it's for, how many times now, and a way to share it.
 struct NewAwardSheet: View {
     let award: Award
 
@@ -191,20 +334,20 @@ struct NewAwardSheet: View {
     @State private var sharing = false
 
     var body: some View {
-        let progress = model.rings.gallery.first { $0.award.id == award.id }
-            ?? AwardProgress(award: award, earned: true, fraction: 1, detail: "", remaining: "", earnedOn: .now)
+        let progress = model.rings.progress(for: award.id)
+            ?? AwardProgress(award: award, instances: [.now], fraction: 1, detail: "", remaining: "")
         if sharing {
             AwardShareSheet(progress: progress)
         } else {
-            HStack(alignment: .center, spacing: 22) {
-                MedalView(award: award)
-                    .frame(width: 104, height: 104)
+            HStack(alignment: .center, spacing: 24) {
+                PremiumMedal(award: award, count: progress.count, shine: true)
+                    .frame(width: 128, height: 142)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("New award")
+                    Text(progress.count > 1 ? "Earned again" : "New award")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(MedalView.colors(award.palette).stroke)
-                    Text(award.title)
-                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(MedalStyle.accent(award, dark: false))
+                    Text(progress.count > 1 ? "\(award.title) ×\(progress.count)" : award.title)
+                        .font(.system(size: 21, weight: .semibold))
                     Text(award.description)
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
@@ -222,7 +365,7 @@ struct NewAwardSheet: View {
                 }
             }
             .padding(28)
-            .frame(width: 440)
+            .frame(width: 480)
         }
     }
 }

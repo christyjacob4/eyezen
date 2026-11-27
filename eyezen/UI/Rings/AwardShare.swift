@@ -23,6 +23,8 @@ struct AwardShareNumbers {
     /// The day it was earned, for the post.
     var day: RingDay
     var goals: RingGoals
+    /// Times the award has been earned, shown on the medal and after its name.
+    var count = 1
 
     @MainActor
     static func make(_ progress: AwardProgress, rings: RingsModel) -> AwardShareNumbers {
@@ -38,7 +40,8 @@ struct AwardShareNumbers {
             focus: week.reduce(0) { $0 + $1.focus },
             eyeScore: rested + skipped > 0 ? Int((Double(rested) / Double(rested + skipped) * 100).rounded()) : nil,
             day: rings.record(on: earnedDay) ?? RingDay(date: calendar.startOfDay(for: earnedDay)),
-            goals: rings.goals
+            goals: rings.goals,
+            count: max(1, progress.count)
         )
     }
 }
@@ -64,13 +67,13 @@ struct AwardStoryView: View {
             .offset(y: 110)
 
             VStack(spacing: 0) {
-                Text("New award")
+                Text(numbers.count > 1 ? "Earned \(numbers.count) times" : "New award")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(MedalView.colors(award.palette).soft)
-                MedalView(award: award)
-                    .frame(width: 210, height: 210)
-                    .padding(.top, 52)
-                Text(award.title)
+                    .foregroundStyle(MedalStyle.accent(award, dark: true))
+                PremiumMedal(award: award, count: numbers.count)
+                    .frame(width: 224, height: 249)
+                    .padding(.top, 38)
+                Text(numbers.count > 1 ? "\(award.title) ×\(numbers.count)" : award.title)
                     .font(.system(size: 38, weight: .semibold))
                     .tracking(-0.7)
                     .padding(.top, 48)

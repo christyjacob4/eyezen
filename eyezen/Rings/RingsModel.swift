@@ -6,6 +6,11 @@ nonisolated struct EarnedAward: Codable, Equatable, Sendable {
     var firstEarned: Date
     var lastEarned: Date
     var count: Int
+    /// The day of each time, oldest first, for the most recent ones. Older saves don't have it.
+    var dates: [Date]?
+
+    /// How many dates are kept per award.
+    static let datesKept = 400
 }
 
 /// The day's three rings and the awards, kept current while Eyezen runs.
@@ -40,6 +45,10 @@ final class RingsModel {
     @ObservationIgnored private var loaded = false
 
     private static let earnedKey = "earnedAwards"
+    /// Which set of award rules last ran. A new set records what the history already earns
+    /// quietly, instead of announcing it all at once.
+    private static let catalogKey = "awardsCatalogVersion"
+    static let catalogVersion = 2
 
     init(stats: StatsStore, prefs: Preferences, defaults: UserDefaults = .standard,
          liveFocus: @escaping () -> TimeInterval = { 0 }) {
@@ -49,8 +58,29 @@ final class RingsModel {
         self.liveFocus = liveFocus
         if let data = defaults.data(forKey: Self.earnedKey),
            let saved = try? JSONDecoder().decode([String: EarnedAward].self, from: data) {
-            earned = saved
+            earned = Self.migrated(saved)
         }
+    }
+
+    /// Awards renamed since they were saved move to their new IDs, merged with any already there.
+    static func migrated(_ saved: [String: EarnedAward]) -> [String: EarnedAward] {
+        var result = saved
+        for (old, new) in AwardCatalog.renamed {
+            guard let moved = result.removeValue(forKey: old) else { continue }
+            if let existing = result[new] {
+                result[new] = EarnedAward(firstEarned: min(existing.firstEarned, moved.firstEarned),
+                                          lastEarned: max(existing.lastEarned, moved.lastEarned),
+                                          count: max(existing.count, moved.count),
+                                          dates: merge(existing.dates ?? [], moved.dates ?? []))
+            } else {
+                result[new] = moved
+            }
+        }
+        return result
+    }
+
+    private static func merge(_ a: [Date], _ b: [Date]) -> [Date] {
+        Array(Set(a + b).sorted().suffix(EarnedAward.datesKept))
     }
 
     var goals: RingGoals {
@@ -102,35 +132,45 @@ final class RingsModel {
         loaded = true
     }
 
-    /// Keeps every award the rules say is earned. The first time ever, awards the history
-    /// already earns are kept quietly instead of announced all at once.
+    /// Keeps every award the rules say is earned, and every time it's earned again. The first
+    /// time a set of rules runs, what the history already earns is kept quietly instead of
+    /// announced all at once.
     private func record(announce: Bool, now: Date) {
-        let firstEver = defaults.object(forKey: Self.earnedKey) == nil
+        let quiet = defaults.integer(forKey: Self.catalogKey) < Self.catalogVersion
         var changed = false
         for progress in awards where progress.earned {
             let id = progress.award.id
             let first = progress.earnedOn ?? now
             let last = progress.lastEarnedOn ?? first
+            var isNew = false
             if var existing = earned[id] {
                 let count = max(existing.count, progress.count)
-                if count != existing.count || last > existing.lastEarned {
+                // Saves from before dates were kept still know the first and last.
+                let dates = Self.merge(existing.dates ?? [existing.firstEarned, existing.lastEarned], progress.instances)
+                if count != existing.count || last > existing.lastEarned || dates != (existing.dates ?? []) {
+                    isNew = count > existing.count
                     existing.count = count
+                    existing.firstEarned = min(existing.firstEarned, first)
                     existing.lastEarned = max(existing.lastEarned, last)
+                    existing.dates = dates
                     earned[id] = existing
                     changed = true
                 }
             } else {
-                earned[id] = EarnedAward(firstEarned: first, lastEarned: last, count: max(1, progress.count))
+                earned[id] = EarnedAward(firstEarned: first, lastEarned: last, count: max(1, progress.count),
+                                         dates: Array(progress.instances.suffix(EarnedAward.datesKept)))
                 changed = true
-                if announce, !firstEver, prefs.proUnlocked {
-                    pending.append(progress.award)
-                    onAwardEarned?(progress.award)
-                }
+                isNew = true
+            }
+            if isNew, announce, !quiet, prefs.proUnlocked {
+                pending.append(progress.award)
+                onAwardEarned?(progress.award)
             }
         }
-        if changed || firstEver, let data = try? JSONEncoder().encode(earned) {
+        if changed || quiet, let data = try? JSONEncoder().encode(earned) {
             defaults.set(data, forKey: Self.earnedKey)
         }
+        if quiet { defaults.set(Self.catalogVersion, forKey: Self.catalogKey) }
     }
 
     // MARK: Reading
@@ -154,30 +194,41 @@ final class RingsModel {
 
     /// The award to go for next.
     var nextAward: AwardProgress? {
-        AwardCatalog.next(in: awards.filter { earned[$0.award.id] == nil })
+        AwardCatalog.next(in: gallery)
     }
 
-    /// The gallery: every award, earned or in progress. An award stays earned once it has
-    /// been, even if the history behind it has since been trimmed.
+    /// The gallery: every award, earned or in progress, with every time it was earned. What
+    /// was earned stays earned, even if the history behind it has since been trimmed.
     var gallery: [AwardProgress] {
         var list = awards.map { progress -> AwardProgress in
-            guard !progress.earned, let kept = earned[progress.award.id] else { return progress }
-            var earnedProgress = progress
-            earnedProgress.earned = true
-            earnedProgress.fraction = 1
-            earnedProgress.earnedOn = kept.firstEarned
-            earnedProgress.lastEarnedOn = kept.lastEarned
-            earnedProgress.count = kept.count
-            return earnedProgress
+            guard let kept = earned[progress.award.id] else { return progress }
+            var merged = progress
+            merged.instances = Self.merge(kept.dates ?? [kept.firstEarned, kept.lastEarned], progress.instances)
+            merged.count = max(kept.count, progress.count, merged.instances.isEmpty ? 0 : 1)
+            if !progress.award.repeats {
+                merged.instances = Array(merged.instances.prefix(1))
+                merged.count = min(1, merged.count)
+                merged.fraction = 1
+            }
+            return merged
         }
+        // Months earned whose days are no longer in the history, in order with the others.
         let shown = Set(list.map(\.award.id))
-        for (id, kept) in earned where id.hasPrefix("month-") && !shown.contains(id) {
+        let missing = earned.filter { $0.key.hasPrefix("month-") && !shown.contains($0.key) }
+        for (id, kept) in missing.sorted(by: { $0.key < $1.key }) {
             guard let date = Self.monthDate(id) else { continue }
-            list.append(AwardProgress(award: AwardCatalog.month(date, calendar: calendar), earned: true, fraction: 1,
-                                      detail: "\(AwardCatalog.monthTarget) of \(AwardCatalog.monthTarget) days",
-                                      remaining: "", earnedOn: kept.firstEarned))
+            var progress = AwardProgress(award: AwardCatalog.month(date, calendar: calendar), instances: [kept.firstEarned],
+                                         fraction: 1, detail: "Earned", remaining: "")
+            progress.count = 1
+            let firstMonth = list.firstIndex { $0.award.family == .limited && $0.award.id > id } ?? list.firstIndex { $0.award.family == .special }
+            list.insert(progress, at: firstMonth ?? list.endIndex)
         }
         return list
+    }
+
+    /// One award's progress, from the gallery.
+    func progress(for id: String) -> AwardProgress? {
+        gallery.first { $0.award.id == id }
     }
 
     /// "month-2026-11" → 1 November 2026.

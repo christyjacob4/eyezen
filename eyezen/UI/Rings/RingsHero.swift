@@ -83,8 +83,8 @@ struct RingsHero: View {
             if let next = model.rings.nextAward {
                 Button { model.openDashboard(.awards) } label: {
                     HStack(spacing: 10) {
-                        MedalView(award: next.award, earned: true)
-                            .frame(width: 30, height: 30)
+                        PremiumMedal(award: next.award, reservesCountSpace: false)
+                            .frame(width: 36, height: 36)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(next.award.title).font(.system(size: 12, weight: .semibold))
                             Text(next.remaining).font(.system(size: 11)).foregroundStyle(.secondary)

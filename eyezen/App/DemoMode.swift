@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 ///
 /// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install|island`.
 /// `awards` opens the Awards page, `award` shows the new-award card, `awardshare` renders an award's pictures to `-EyezenSnapshot dir`.
+/// `medalrender` draws every medal (light and dark), the showcase lineup and an award's detail to PNGs there.
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
@@ -61,22 +62,29 @@ enum DemoMode {
             let weekend = weekday == 1 || weekday == 7
             let away = (60...68).contains(offset) // a week off
             var hours = away ? 0 : (weekend ? (random() < 0.55 ? 0 : random() * 2.2) : 1.5 + random() * 5.4)
-            // The last four days closed every ring, for the rings' streak.
-            if offset <= 4 { hours = 4.2 + random() * 1.4 }
+            // The last ten weeks, a week off aside, close every ring nearly every day, so the
+            // awards have streaks, perfect weeks and a month to show. Two days fall short.
+            let recent = offset <= 70 && !away
+            let shortDay = offset == 23 || offset == 41
+            if recent {
+                hours = shortDay ? 2.5 : (weekend ? 4.1 + random() * 1.2 : 4.3 + random() * 2.4)
+                if offset.isMultiple(of: 17) { hours = 8.4 }
+            }
             guard hours > 0 else { continue }
             var completed = Int(hours * 2.1 + random() * 3)
-            if offset <= 4 { completed = max(completed, 13) }
-            // Guided eye exercises over the last five weeks: enough most days to close the Eyes ring.
-            if offset <= 35 {
-                let eyes = offset <= 4 ? 7 : (offset == 5 ? 5 : 2 + Int(random() * 7))
+            if recent { completed = offset.isMultiple(of: 11) ? 25 : max(completed, 13) }
+            let skipped = recent ? (random() < 0.15 ? 1 : 0) : Int(random() * 3)
+            // Guided eye exercises over the last four months: enough most recent days to close the Eyes ring.
+            if offset <= 120 {
+                let eyes = recent ? (shortDay ? 3 : (offset.isMultiple(of: 19) ? 13 : 6 + Int(random() * 3))) : 2 + Int(random() * 7)
                 for index in 0..<eyes {
-                    let time = calendar.date(bySettingHour: 10 + index, minute: 12, second: 0, of: date)!
+                    let time = calendar.date(bySettingHour: 8 + index % 12, minute: 12 + index / 12, second: 0, of: date)!
+                    let ids = ["far-focus", "blink-reset", "far-focus", "far-focus,hydrate"][index % 4]
                     context.insert(Session(startTime: time, endTime: time + 20, type: "break", outcome: "completed",
-                                           breakKind: "short", exerciseIDs: index.isMultiple(of: 2) ? "far-focus" : "blink-reset",
-                                           mode: "eyeCare"))
+                                           breakKind: "short", exerciseIDs: ids, mode: "eyeCare"))
                 }
             }
-            context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: Int(random() * 3),
+            context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: skipped,
                                          totalBreakTime: Double(completed) * 40, totalFocusTime: hours * 3600,
                                          longestFocusStreak: min(hours, 1.6) * 3600, goalTarget: 12,
                                          naturalBreaks: Int(random() * 3)))
@@ -179,9 +187,10 @@ enum DemoMode {
             case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
             case "award":
                 // The new-award card, as when one is earned.
-                model.rings.pending = [AwardCatalog.weekOfRest]
+                model.rings.pending = [AwardCatalog.focusHours]
                 model.openDashboard()
             case "awardshare": renderAwardShares(model)
+            case "medalrender": renderMedals(model)
             case "break": model.practice(ExerciseLibrary.eyeMovements)
             case "longbreak": model.engine.startBreak(kind: .long, duration: 300)
             case "settings": model.openSettings(initialSettingsPane)
@@ -278,15 +287,71 @@ enum DemoMode {
         }
     }
 
+    /// Renders every medal, light and dark, the showcase lineup large, and one award's detail,
+    /// to PNGs in `-EyezenSnapshot dir`, for checking the medals without the dashboard.
+    private static func renderMedals(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let gallery = model.rings.gallery
+
+        func write<V: View>(_ name: String, _ view: V) {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+
+        for dark in [false, true] {
+            let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 12), count: 7), spacing: 18) {
+                ForEach(gallery, id: \.award.id) { progress in
+                    VStack(spacing: 4) {
+                        PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count)
+                            .frame(width: 140, height: 155)
+                        Text(progress.award.title).font(.system(size: 12, weight: .semibold))
+                        Text(AwardText.short(progress)).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(32)
+            .background(dark ? Color(hex: 0x1C1D21) : Color(hex: 0xF6F5F3))
+            .environment(\.colorScheme, dark ? .dark : .light)
+            write(dark ? "medals-dark" : "medals-light", grid)
+        }
+
+        let lineup = ["perfect-day", "focus-hours", "perfect-week", "deep-dive", "first-look"]
+            .compactMap { id in gallery.first { $0.award.id == id } }
+            + gallery.filter { $0.award.family == .limited && $0.earned }.suffix(1)
+        let showcase = HStack(alignment: .bottom, spacing: 18) {
+            ForEach(lineup, id: \.award.id) { progress in
+                VStack(spacing: 12) {
+                    PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count)
+                        .frame(width: 200, height: 222)
+                    Text(progress.award.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                }
+            }
+        }
+        .padding(48)
+        .background(RadialGradient(colors: [Color(hex: 0x252A35), Color(hex: 0x161920), Color(hex: 0x0E1015)],
+                                   center: .center, startRadius: 0, endRadius: 700))
+        .environment(\.colorScheme, .dark)
+        write("medals-showcase", showcase)
+
+        if let focus = gallery.first(where: { $0.award.id == AwardCatalog.focusHours.id }) {
+            write("medal-detail", AwardDetailSheet(progress: focus).environment(model))
+        }
+    }
+
     /// Renders an award's story and post pictures through the real renderer.
     private static func renderAwardShares(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let gallery = model.rings.gallery
-        for (award, layout) in [(AwardCatalog.weekOfRest, AwardShareLayout.story), (AwardCatalog.perfectDay, .post)] {
+        for (award, layout) in [(AwardCatalog.focusHours, AwardShareLayout.story), (AwardCatalog.perfectDay, .post)] {
             let progress = gallery.first { $0.award.id == award.id }
-                ?? AwardProgress(award: award, earned: true, fraction: 1, detail: "", remaining: "", earnedOn: .now)
+                ?? AwardProgress(award: award, instances: [.now], fraction: 1, detail: "", remaining: "")
             let numbers = AwardShareNumbers.make(progress, rings: model.rings)
             guard let image = AwardShareRenderer.image(award, numbers: numbers, layout: layout),
                   let data = FocusCardRenderer.png(image) else { continue }
