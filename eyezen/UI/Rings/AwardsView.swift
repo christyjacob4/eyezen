@@ -133,7 +133,7 @@ struct AwardDetailSheet: View {
                     Text(award.title)
                         .font(.system(size: 34, weight: .semibold))
                         .tracking(-0.6)
-                    Text(award.description)
+                    Text(award.sentence(earned: progress.earned))
                         .font(.system(size: 14.5))
                         .foregroundStyle(.white.opacity(0.7))
                         .fixedSize(horizontal: false, vertical: true)
@@ -199,20 +199,30 @@ struct AwardDetailSheet: View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// The medal, tilting toward the pointer with a highlight that follows it.
+    /// The medal, tilting toward the pointer with a highlight that follows it. It's always in
+    /// colour here, even before it's earned: the Awards page keeps the silhouette, and this
+    /// is the preview of what you're working toward.
     private var medal: some View {
         ZStack {
-            PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count, shine: true)
+            PremiumMedal(award: progress.award, earned: true, count: progress.earned ? progress.count : 0, shine: true)
                 .frame(width: 290, height: 322)
-            if progress.earned {
-                Circle()
-                    .fill(RadialGradient(colors: [.white.opacity(0.32), .white.opacity(0)],
-                                         center: UnitPoint(x: 0.5 + tilt.x * 0.7, y: 0.42 + tilt.y * 0.7),
-                                         startRadius: 0, endRadius: 120))
-                    .frame(width: 262, height: 262)
-                    .offset(y: -14)
-                    .blendMode(.screen)
-                    .allowsHitTesting(false)
+            Circle()
+                .fill(RadialGradient(colors: [.white.opacity(0.32), .white.opacity(0)],
+                                     center: UnitPoint(x: 0.5 + tilt.x * 0.7, y: 0.42 + tilt.y * 0.7),
+                                     startRadius: 0, endRadius: 120))
+                .frame(width: 262, height: 262)
+                .offset(y: -14)
+                .blendMode(.screen)
+                .allowsHitTesting(false)
+            if !progress.earned {
+                Text("Not earned yet")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                    .offset(y: 150)
             }
         }
         .rotation3DEffect(.degrees(Double(-tilt.y) * 18), axis: (x: 1, y: 0, z: 0), perspective: 0.45)

@@ -55,8 +55,11 @@ nonisolated struct Award: Identifiable, Equatable, Hashable, Sendable {
     let title: String
     /// What earns it, short enough for a card: "Every 20 hours of focus".
     let rule: String
-    /// A sentence for the detail view and the share picture.
+    /// A sentence for the detail view and the share picture, once it's earned.
     let description: String
+    /// How to earn it, for the detail view before it's earned. Nil when the description
+    /// already reads either way ("You earn this every 20 hours of focus.").
+    var goal: String? = nil
     let family: Family
     let shape: Shape
     let metal: Metal
@@ -67,6 +70,9 @@ nonisolated struct Award: Identifiable, Equatable, Hashable, Sendable {
     var arcBottom: String?
     /// Earned again and again, with a count on the medal; the rest are earned once.
     var repeats = true
+
+    /// The sentence to show: what you did once it's earned, how to earn it before.
+    func sentence(earned: Bool) -> String { earned ? description : goal ?? description }
 }
 
 /// Where an award stands.
@@ -127,59 +133,59 @@ enum AwardCatalog {
     // MARK: Daily feats: hexagons, earned on every day that qualifies
 
     static let perfectDay = Award(id: "perfect-day", title: "Perfect Day", rule: "Every ring closed in a day",
-                                  description: "You closed all three rings in one day.",
+                                  description: "You closed all three rings in one day.", goal: "Close all three rings in one day.",
                                   family: .daily, shape: .hexagon, metal: .gold, enamel: .midnight, emblem: .rings)
     static let doubleFocus = Award(id: "double-focus", title: "Double Focus", rule: "Twice your focus goal",
-                                   description: "You focused for twice your daily goal.",
+                                   description: "You focused for twice your daily goal.", goal: "Focus for twice your daily goal in one day.",
                                    family: .daily, shape: .hexagon, metal: .gold, enamel: .green, emblem: .text("2×"))
     static let doubleRest = Award(id: "double-rest", title: "Double Rest", rule: "Twice your break goal",
-                                  description: "You took twice as many breaks as your daily goal.",
+                                  description: "You took twice as many breaks as your daily goal.", goal: "Take twice as many breaks as your daily goal in one day.",
                                   family: .daily, shape: .hexagon, metal: .silver, enamel: .blue, emblem: .text("2×"))
     static let doubleEyes = Award(id: "double-eyes", title: "Double Eyes", rule: "Twice your exercise goal",
-                                  description: "You did twice your daily eye exercises.",
+                                  description: "You did twice your daily eye exercises.", goal: "Do twice your daily eye exercises in one day.",
                                   family: .daily, shape: .hexagon, metal: .gold, enamel: .amber, emblem: .text("2×"))
     static let deepDive = Award(id: "deep-dive", title: "Deep Dive", rule: "Two hours, no break skipped",
                                 description: "Two hours of focus in a day without skipping a single break.",
                                 family: .daily, shape: .hexagon, metal: .platinum, enamel: .teal, emblem: .symbol("scope"))
     static let clearEyes = Award(id: "clear-eyes", title: "Clear Eyes", rule: "Rested through every break",
-                                 description: "You rested through every break that came up, at least six of them.",
+                                 description: "You rested through every break that came up, at least six of them.", goal: "Rest through every break that comes up in a day, at least six of them.",
                                  family: .daily, shape: .hexagon, metal: .silver, enamel: .ice, emblem: .symbol("eye.fill"))
     static let twenty = Award(id: "twenty", title: "20·20·20", rule: "Twenty look-aways in a day",
-                              description: "You looked away from the screen twenty times in one day.",
+                              description: "You looked away from the screen twenty times in one day.", goal: "Look away from the screen twenty times in one day.",
                               family: .daily, shape: .hexagon, metal: .gold, enamel: .violet, emblem: .text("20"))
 
     // MARK: Streaks: crests, earned again with every run
 
     static let perfectWeek = Award(id: "perfect-week", title: "Perfect Week", rule: "Every ring, seven days running",
-                                   description: "You closed every ring every day of a week.",
+                                   description: "You closed every ring every day of a week.", goal: "Close every ring every day of a week.",
                                    family: .streak, shape: .shield, metal: .gold, enamel: .forest, emblem: .text("7"))
     static let restStreak = Award(id: "rest-streak", title: "Rest Streak", rule: "Rest ring 30 days running",
-                                  description: "You closed your Rest ring thirty days in a row.",
+                                  description: "You closed your Rest ring thirty days in a row.", goal: "Close your Rest ring thirty days in a row.",
                                   family: .streak, shape: .shield, metal: .silver, enamel: .blue, emblem: .text("30"))
     static let newRecord = Award(id: "new-record", title: "New Record", rule: "Beat your longest streak",
-                                 description: "You beat your longest run of days with every ring closed.",
+                                 description: "You beat your longest run of days with every ring closed.", goal: "Beat your longest run of days with every ring closed.",
                                  family: .streak, shape: .shield, metal: .platinum, enamel: .ruby, emblem: .symbol("crown.fill"))
     static let focusStreak = Award(id: "focus-streak", title: "Focus Streak", rule: "Focus ring 30 days running",
-                                   description: "You closed your Focus ring thirty days in a row.",
+                                   description: "You closed your Focus ring thirty days in a row.", goal: "Close your Focus ring thirty days in a row.",
                                    family: .streak, shape: .shield, metal: .gold, enamel: .green, emblem: .text("30"))
     static let perfectMonth = Award(id: "perfect-month", title: "Perfect Month", rule: "Every ring, every day of a month",
-                                    description: "You closed every ring on every day of a month.",
+                                    description: "You closed every ring on every day of a month.", goal: "Close every ring on every day of a month.",
                                     family: .streak, shape: .shield, metal: .gold, enamel: .midnight, emblem: .symbol("flame.fill"))
 
     // MARK: Specials
 
     static let firstLook = Award(id: "first-look", title: "First Look", rule: "Your first break",
-                                 description: "You took your first break and looked away from the screen.",
+                                 description: "You took your first break and looked away from the screen.", goal: "Take your first break and look away from the screen.",
                                  family: .special, shape: .rosette, metal: .gold, enamel: .green, emblem: .symbol("eye.fill"),
                                  repeats: false)
     static let weekendRest = Award(id: "weekend-rest", title: "Weekend Rest", rule: "Rest ring on Saturday and Sunday",
-                                   description: "You closed your Rest ring on both days of a weekend.",
+                                   description: "You closed your Rest ring on both days of a weekend.", goal: "Close your Rest ring on both days of a weekend.",
                                    family: .special, shape: .octagon, metal: .silver, enamel: .teal, emblem: .symbol("sun.max.fill"))
     static let wellWatered = Award(id: "well-watered", title: "Well Watered", rule: "Twenty water breaks",
                                    description: "You earn this every twenty times you drink water on a break.",
                                    family: .special, shape: .octagon, metal: .rose, enamel: .blue, emblem: .symbol("drop.fill"))
     static let oneYear = Award(id: "one-year", title: "One Year", rule: "A year with Eyezen",
-                               description: "A whole year of looking after your eyes with Eyezen.",
+                               description: "A whole year of looking after your eyes with Eyezen.", goal: "Look after your eyes with Eyezen for a whole year.",
                                family: .special, shape: .rosette, metal: .platinum, enamel: .violet, emblem: .symbol("infinity"),
                                repeats: false)
 
@@ -212,6 +218,7 @@ enum AwardCatalog {
         let look = monthLooks[max(0, min(11, (components.month ?? 1) - 1))]
         return Award(id: monthID(components), title: "\(name) Rings", rule: "Every ring on \(monthTarget) days",
                      description: "You closed every ring on \(monthTarget) days in \(name). Only that month.",
+                     goal: "Close every ring on \(monthTarget) days in \(name). It's only around that month.",
                      family: .limited, shape: .burst, metal: look.0, enamel: look.1,
                      emblem: .text(start.formatted(.dateTime.month(.abbreviated)).uppercased()), repeats: false)
     }

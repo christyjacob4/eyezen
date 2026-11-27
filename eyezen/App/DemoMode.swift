@@ -341,6 +341,11 @@ enum DemoMode {
         if let focus = gallery.first(where: { $0.award.id == AwardCatalog.focusHours.id }) {
             write("medal-detail", AwardDetailSheet(progress: focus).environment(model))
         }
+        // Before it's earned, the detail shows the medal in colour as a preview.
+        if let unearned = gallery.first(where: { !$0.earned && $0.award.family == .daily })
+            ?? gallery.first(where: { !$0.earned }) {
+            write("medal-detail-unearned", AwardDetailSheet(progress: unearned).environment(model))
+        }
     }
 
     /// Renders an award's story and post pictures through the real renderer.
