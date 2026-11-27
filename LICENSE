@@ -10,7 +10,7 @@ below.
 
    a. Read the source code in this repository.
    b. Download the official Eyezen releases that the copyright holder publishes
-      at https://github.com/christyjacob4/eyezen/releases or through the
+      at https://github.com/christyjacob4/eyezen-releases/releases or through the
       christyjacob4/homebrew-eyezen Homebrew tap, and use them, free of
       charge, for personal or work purposes on devices you own or control.
    c. Open issues and submit pull requests to this repository, and build the
@@ -78,4 +78,4 @@ below.
    SOFTWARE.
 
 For permission to do anything this license does not allow, open an issue at
-https://github.com/christyjacob4/eyezen/issues.
+https://github.com/christyjacob4/eyezen-releases/issues.
