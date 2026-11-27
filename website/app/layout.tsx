@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     "time tracking",
     "free",
   ],
-  authors: [{ name: "Eyezen contributors", url: site.repo }],
+  authors: [{ name: "Eyezen contributors" }],
   openGraph: {
     type: "website",
     siteName: site.name,
