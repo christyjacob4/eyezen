@@ -170,13 +170,13 @@ struct UsageRow<Leading: View>: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
+                // The line is kept even when empty, so every row is the same height.
+                Text(subtitle ?? " ")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityHidden(subtitle == nil)
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.primary.opacity(0.06))

@@ -29,10 +29,12 @@ struct TodayView: View {
                     if !report.insights.isEmpty { insights }
                     dayChart
 
+                    // Both cards as tall as the taller one.
                     HStack(alignment: .top, spacing: 12) {
                         appsCard
                         sitesCard
                     }
+                    .fixedSize(horizontal: false, vertical: true)
 
                     claudeCard
                 }
@@ -199,8 +201,8 @@ struct TodayView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card(padding: 16)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var sitesCard: some View {
@@ -226,8 +228,8 @@ struct TodayView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card(padding: 16)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     // MARK: Claude Code
@@ -263,6 +265,13 @@ private struct DayChart: View {
     let breakHours: [Double]
     let range: ClosedRange<Int>
 
+    /// The top of the scale: just over an hour, or more if an hour somehow holds more, so a
+    /// bar never draws outside the card.
+    private var top: Double {
+        let peak = Dictionary(grouping: hours, by: \.hour).values.map { $0.reduce(0) { $0 + $1.duration } }.max() ?? 0
+        return max(66, peak / 60 * 1.08)
+    }
+
     private static let categoryNames = ActivityCategory.allCases.map(\.title)
     private static let categoryColors = ActivityCategory.allCases.map(\.color)
 
@@ -275,14 +284,14 @@ private struct DayChart: View {
                     .cornerRadius(3)
             }
             ForEach(breakHours, id: \.self) { hour in
-                PointMark(x: .value("Hour", hour - 0.5), y: .value("Minutes", 62.0))
+                PointMark(x: .value("Hour", hour - 0.5), y: .value("Minutes", top - 4))
                     .symbolSize(18)
                     .foregroundStyle(Theme.calm)
             }
         }
         .chartForegroundStyleScale(domain: Self.categoryNames, range: Self.categoryColors)
         .chartXScale(domain: Double(range.lowerBound) - 0.5...Double(range.upperBound) + 0.5)
-        .chartYScale(domain: 0...66)
+        .chartYScale(domain: 0...top)
         .chartXAxis {
             AxisMarks(values: Array(stride(from: range.lowerBound, through: range.upperBound, by: range.count > 12 ? 2 : 1))) { value in
                 AxisValueLabel {

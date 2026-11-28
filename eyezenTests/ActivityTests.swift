@@ -156,4 +156,21 @@ struct AppCatalogTests {
         #expect(!AppCatalog.isBrowser("com.googlecode.iterm2"))
         #expect(AppCatalog.isBrowser("com.google.Chrome"))
     }
+
+    @Test func overlappingStretchesAreCountedOnce() {
+        let at = { (minute: Int) in Date(timeIntervalSinceReferenceDate: TimeInterval(minute * 60)) }
+        let record = { (start: Int, end: Int, app: String) in
+            SegmentRecord(start: at(start), end: at(end), bundleID: app, appName: app, category: .coding)
+        }
+        let cleaned = SegmentRecord.withoutOverlaps([
+            record(0, 30, "A"),
+            record(0, 30, "A"),   // the same stretch twice, from two copies recording
+            record(20, 50, "B"),  // overlaps the end of the first
+            record(35, 45, "C"),  // inside B
+            record(60, 70, "D"),
+        ])
+        #expect(cleaned.map(\.bundleID) == ["A", "B", "D"])
+        #expect(cleaned[1].start == at(30) && cleaned[1].end == at(50))
+        #expect(cleaned.reduce(0) { $0 + $1.duration } == 60 * 60)
+    }
 }

@@ -123,11 +123,11 @@ final class ActivityTracker {
     func records(on day: Date) -> [SegmentRecord] {
         let t = now()
         let overrides = prefs.categoryOverrides
-        return segments(on: day).map { segment in
+        return SegmentRecord.withoutOverlaps(segments(on: day).map { segment in
             var record = SegmentRecord(segment, overrides: overrides)
             if segment === self.segment { record.end = max(record.end, t) }
             return record
-        }
+        })
     }
 
     /// Files an app under a category of your choosing, or back under the catalog's with nil.
