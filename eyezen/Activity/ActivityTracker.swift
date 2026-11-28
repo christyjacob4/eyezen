@@ -72,7 +72,10 @@ final class ActivityTracker {
         }
         observe(workspace, NSWorkspace.screensDidSleepNotification) { $0.suspend("display") }
         observe(workspace, NSWorkspace.screensDidWakeNotification) { $0.unsuspend("display") }
-        observe(workspace, NSWorkspace.willSleepNotification) { $0.suspend("system") }
+        observe(workspace, NSWorkspace.willSleepNotification) { tracker in
+            tracker.sleptAt = tracker.now()
+            tracker.suspend("system")
+        }
         observe(workspace, NSWorkspace.didWakeNotification) { $0.unsuspend("system") }
         observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { $0.suspend("session") }
         observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { $0.unsuspend("session") }
@@ -156,7 +159,17 @@ final class ActivityTracker {
     // MARK: Sampling
 
     private func sample() {
-        guard isRunning, !suspended else { return }
+        guard isRunning else { return }
+        if suspended {
+            // The notification that ends a pause doesn't always come: waking from sleep can
+            // leave "the display slept" unanswered, which once stopped recording for hours.
+            // So check what's actually true, and pick up again once nothing holds.
+            suspendReasons = Self.reasonsStillHolding(suspendReasons, away: SystemActivity.awayState(),
+                                                      sleptAt: sleptAt, now: now())
+            guard !suspended else { return }
+            refresh(app: NSWorkspace.shared.frontmostApplication, appSwitched: true)
+            return
+        }
         let t = now()
         let idle = SystemActivity.idleSeconds()
 
@@ -312,6 +325,25 @@ final class ActivityTracker {
         currentStart = nil
         save()
         revision += 1
+    }
+
+    /// When the Mac last said it was going to sleep.
+    @ObservationIgnored private var sleptAt: Date?
+
+    /// The pause reasons that still hold, given what's true now. Going to sleep holds for a
+    /// minute after the Mac said so (it may not be asleep yet); any later, the Mac is clearly
+    /// awake and running this.
+    nonisolated static func reasonsStillHolding(_ reasons: Set<String>, away: SystemActivity.AwayState,
+                                                sleptAt: Date?, now: Date) -> Set<String> {
+        reasons.filter { reason in
+            switch reason {
+            case "display": away.displaysAsleep
+            case "lock": away.screenLocked
+            case "session": away.sessionInactive
+            case "system": sleptAt.map { now.timeIntervalSince($0) < 60 } ?? false
+            default: false
+            }
+        }
     }
 
     private func suspend(_ reason: String) {

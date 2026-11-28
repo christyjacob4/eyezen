@@ -173,4 +173,19 @@ struct AppCatalogTests {
         #expect(cleaned[1].start == at(30) && cleaned[1].end == at(50))
         #expect(cleaned.reduce(0) { $0 + $1.duration } == 60 * 60)
     }
+
+    @Test func recordingPicksUpAgainWhenAPauseNoLongerHolds() {
+        let now = Date(timeIntervalSinceReferenceDate: 10_000)
+        let awake = SystemActivity.AwayState()
+        // Woke from sleep, but "the display woke" never came: nothing holds any more.
+        #expect(ActivityTracker.reasonsStillHolding(["display", "system"], away: awake,
+                                                    sleptAt: now.addingTimeInterval(-4 * 3600), now: now).isEmpty)
+        // Still locked: that one holds.
+        var locked = awake
+        locked.screenLocked = true
+        #expect(ActivityTracker.reasonsStillHolding(["lock", "display"], away: locked, sleptAt: nil, now: now) == ["lock"])
+        // Just told it's going to sleep: hold on, it may not be asleep yet.
+        #expect(ActivityTracker.reasonsStillHolding(["system"], away: awake,
+                                                    sleptAt: now.addingTimeInterval(-5), now: now) == ["system"])
+    }
 }

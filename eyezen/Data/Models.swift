@@ -174,7 +174,14 @@ enum SharedModelContainer {
 
     static let shared: ModelContainer = {
         #if DEBUG
-        if DemoMode.isOn { return make(inMemory: true) }
+        if DemoMode.isOn {
+            // `-EyezenDemoStore path` opens a copy of a real store instead of sample data.
+            if let path = DemoMode.storePath {
+                return (try? ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: URL(fileURLWithPath: path))))
+                    ?? make(inMemory: true)
+            }
+            return make(inMemory: true)
+        }
         #endif
         return make(inMemory: isRunningTests)
     }()

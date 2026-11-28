@@ -18,6 +18,9 @@ import UniformTypeIdentifiers
 /// transcripts, so real data is never touched.
 enum DemoMode {
     static let target: String? = UserDefaults.standard.string(forKey: "EyezenDemo")
+    /// `-EyezenDemoStore path`: show a COPY of a real store (never the live one) instead of
+    /// sample data, to look into a bug someone sees in their own data.
+    static let storePath: String? = UserDefaults.standard.string(forKey: "EyezenDemoStore")
     static var isOn: Bool { target != nil }
 
     static let defaults: UserDefaults = {

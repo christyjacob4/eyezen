@@ -125,7 +125,7 @@ final class AppModel {
         watchPreferences()
         island.start()
         #if DEBUG
-        if DemoMode.isOn { DemoMode.seed(stats.context) }
+        if DemoMode.isOn, DemoMode.storePath == nil { DemoMode.seed(stats.context) }
         #endif
         rings.onAwardEarned = { [weak self] award in self?.notifications.postAward(award) }
         rings.reload()
