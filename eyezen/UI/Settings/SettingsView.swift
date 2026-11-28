@@ -89,7 +89,19 @@ private struct GeneralPane: View {
         Form {
             Section {
                 Toggle("Open Eyezen at login", isOn: $prefs.launchAtLogin)
-                Toggle("Show countdown in the menu bar", isOn: $prefs.showTimeInMenuBar)
+            }
+
+            Section {
+                Picker("Show the time in", selection: $prefs.timerPlacement) {
+                    ForEach(TimerPlacement.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Timer")
+            } footer: {
+                Text(prefs.timerPlacement == .notch
+                     ? "The time sits beside the notch, and the menu bar keeps just the ring. Without a notch display, or with the notch turned off below, the time moves back to the menu bar."
+                     : "The time sits in the menu bar. The notch still opens Eyezen when you click it.")
             }
 
             Section {
@@ -108,8 +120,6 @@ private struct GeneralPane: View {
 
             Section {
                 Toggle("Show Eyezen in the notch", isOn: $prefs.notchIslandEnabled)
-                Toggle("Show the timer beside the notch", isOn: $prefs.notchIslandEars)
-                    .disabled(!prefs.notchIslandEnabled)
                 Toggle("On displays without a notch, open it from the top edge", isOn: $prefs.notchIslandWithoutNotch)
                     .disabled(!prefs.notchIslandEnabled)
             } header: {

@@ -6,6 +6,11 @@ struct EyezenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let model = AppModel.shared
 
+    init() {
+        // Before the menu bar item is created, so it lands next to the system icons.
+        if !SharedModelContainer.isRunningTests { StatusItemPosition.apply() }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuBarPanel()

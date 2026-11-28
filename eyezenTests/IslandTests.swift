@@ -154,17 +154,43 @@ struct IslandTests {
         defaults.removePersistentDomain(forName: "eyezen.tests.island")
         let prefs = Preferences(defaults: defaults)
         #expect(prefs.notchIslandEnabled)
-        #expect(prefs.notchIslandEars)
+        #expect(prefs.timerPlacement == .notch)
         #expect(!prefs.notchIslandWithoutNotch)
 
-        prefs.notchIslandEars = false
+        prefs.timerPlacement = .menuBar
         prefs.notchIslandWithoutNotch = true
         let reloaded = Preferences(defaults: defaults)
-        #expect(!reloaded.notchIslandEars)
+        #expect(reloaded.timerPlacement == .menuBar)
         #expect(reloaded.notchIslandWithoutNotch)
 
         reloaded.resetToDefaults()
-        #expect(reloaded.notchIslandEars)
+        #expect(reloaded.timerPlacement == .notch)
         #expect(!reloaded.notchIslandWithoutNotch)
+    }
+
+    @Test func theTimeShowsInOnePlaceCarriedOverFromTheOldToggles() {
+        let name = "eyezen.tests.placement"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        // Someone who had turned the timer beside the notch off keeps it in the menu bar.
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(false, forKey: Preferences.Key.notchIslandEars.rawValue)
+        #expect(Preferences(defaults: defaults).timerPlacement == .menuBar)
+        // With the island off altogether, the menu bar too.
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(false, forKey: Preferences.Key.notchIslandEnabled.rawValue)
+        #expect(Preferences(defaults: defaults).timerPlacement == .menuBar)
+        // Both on (the old default): the notch.
+        defaults.removePersistentDomain(forName: name)
+        #expect(Preferences(defaults: defaults).timerPlacement == .notch)
+    }
+
+    @Test func theMenuBarItemStaysNextToTheSystemIcons() {
+        // Never placed, or pushed far to the left where macOS hides it first: next to the system icons.
+        #expect(StatusItemPosition.adjusted(nil) == StatusItemPosition.preferred)
+        #expect(StatusItemPosition.adjusted(900) == StatusItemPosition.preferred)
+        // Somewhere near the right edge that the person chose: left alone.
+        #expect(StatusItemPosition.adjusted(300) == nil)
+        #expect(StatusItemPosition.adjusted(StatusItemPosition.keepWithin) == nil)
     }
 }

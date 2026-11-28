@@ -29,6 +29,10 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var overlay = BreakOverlayController(model: self)
     @ObservationIgnored private(set) lazy var island = IslandController(model: self)
     @ObservationIgnored var openWindowAction: OpenWindowAction?
+    #if DEBUG
+    /// Demo renders draw the break screen offscreen instead of covering the displays.
+    @ObservationIgnored var suppressesBreakOverlay = false
+    #endif
 
     /// What the dashboard window shows: one of its pages or a settings pane. Kept here so
     /// the menu bar, the notch, shortcuts and ⌘, can open the window at the right place.
@@ -278,7 +282,11 @@ final class AppModel {
             notifications.clearPreBreak()
             SoundPlayer.play(prefs.activeBreakStartSound, volume: prefs.soundVolume)
             if prefs.pauseMediaDuringBreaks { media.pauseIfPlaying() }
+            #if DEBUG
+            if !suppressesBreakOverlay { overlay.show() }
+            #else
             overlay.show()
+            #endif
 
         case .breakEnded(let kind, let outcome, let rested, let startedAt):
             stats.recordBreak(kind: kind, outcome: outcome, start: startedAt, end: t, rested: rested,
@@ -350,7 +358,7 @@ final class AppModel {
         })
 
         watchers.append(PreferenceWatch({
-            [prefs.notchIslandEnabled, prefs.notchIslandEars, prefs.notchIslandWithoutNotch]
+            "\(prefs.notchIslandEnabled)-\(prefs.notchIslandWithoutNotch)-\(prefs.timerPlacement.rawValue)"
         }) { [weak self] _, _ in
             self?.island.update()
         })

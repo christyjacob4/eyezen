@@ -230,6 +230,7 @@ enum DemoMode {
             case "install": showInstallPreview()
             case "island": fastForward(model, by: 460)
             case "islandrender": renderIsland(model)
+            case "breakrender": renderBreak(model)
             default: break
             }
             // `-EyezenWindowHeight 1400` and `-EyezenWindowWidth 900` resize the main window for snapshots.
@@ -264,6 +265,30 @@ enum DemoMode {
 
     /// Draws the notch island in each state over a stand-in menu bar, through `ImageRenderer`,
     /// so it can be checked without a screen (or with the screen locked).
+    /// Draws a long break's screen offscreen: on a laptop, on a short screen and, calmer, on a
+    /// second display.
+    private static func renderBreak(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        model.prefs.breakBackdrop = .midnight
+        model.suppressesBreakOverlay = true
+        model.engine.startBreak(kind: .long, duration: 300)
+        func write(_ name: String, primary: Bool, size: CGSize) {
+            let view = BreakOverlayView(isPrimary: primary)
+                .environment(model)
+                .frame(width: size.width, height: size.height)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+        write("break-laptop", primary: true, size: CGSize(width: 1728, height: 1117))
+        write("break-short", primary: true, size: CGSize(width: 1280, height: 720))
+        write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
+    }
+
     private static func renderIsland(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)

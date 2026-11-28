@@ -39,6 +39,11 @@ final class BreakOverlayController {
             let isPrimary = screen == main
             let root = BreakOverlayView(isPrimary: isPrimary).environment(model)
             let hosting = NSHostingView(rootView: root)
+            // The window is the screen, whatever the content would like. Left to size itself,
+            // the hosting view grew the window to the content's minimum height (wrapping text
+            // measured at zero width is very tall), pushing the break below the middle of the
+            // screen and its buttons off the bottom.
+            hosting.sizingOptions = []
             hosting.frame = NSRect(origin: .zero, size: screen.frame.size)
             hosting.autoresizingMask = [.width, .height]
             window.contentView = hosting

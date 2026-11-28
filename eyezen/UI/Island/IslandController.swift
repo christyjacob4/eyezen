@@ -86,7 +86,7 @@ final class IslandController {
             return
         }
         state.layout = layout
-        state.showsEars = prefs.notchIslandEars && layout.hasNotch
+        state.showsEars = prefs.timerPlacement == .notch && layout.hasNotch
         show()
     }
 
@@ -130,6 +130,8 @@ final class IslandController {
         collapseTask = nil
         state.expanded = false
         state.hovering = false
+        // Hidden, it shows no time, so the menu bar does.
+        state.showsEars = false
         panel?.orderOut(nil)
     }
 

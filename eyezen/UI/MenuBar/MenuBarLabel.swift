@@ -10,7 +10,8 @@ struct MenuBarLabel: View {
         let engine = model.engine
         HStack(spacing: 4) {
             Image(nsImage: MenuBarIcon.image(for: iconState, progress: engine.progress))
-            if model.prefs.showTimeInMenuBar, let text = timeText {
+            // The time shows in one place: here, unless it's beside the notch.
+            if !model.island.state.showsEars, let text = timeText {
                 Text(text).monospacedDigit()
             }
         }
@@ -29,13 +30,10 @@ struct MenuBarLabel: View {
         }
     }
 
+    /// The same time, in the same states, as the badge beside the notch.
     private var timeText: String? {
         let engine = model.engine
-        switch engine.phase {
-        case .idle: return nil
-        case .rest: return Format.menuBar(engine.remaining)
-        case .focus: return engine.isPaused ? nil : Format.menuBar(engine.remaining)
-        }
+        return engine.phase == .idle ? nil : Format.clock(engine.remaining)
     }
 }
 

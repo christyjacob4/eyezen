@@ -24,19 +24,27 @@ struct BreakOverlayView: View {
 
     // MARK: Primary display
 
+    /// The routine, centred between the clock at the top and the buttons at the bottom. On
+    /// shorter screens the guide gets smaller and "Why this helps" makes way, so it all fits.
     private var primary: some View {
-        VStack(spacing: 0) {
-            topBar
-            Spacer(minLength: 24)
-            if let plan = model.breakPlan {
-                StepContent(plan: plan, showWhy: $showWhy)
+        GeometryReader { geometry in
+            let height = geometry.size.height
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 16)
+                if let plan = model.breakPlan {
+                    StepContent(plan: plan, showWhy: $showWhy,
+                                guideSize: min(240, max(140, height * 0.24)),
+                                showsWhy: height >= 760)
+                }
+                Spacer(minLength: 16)
+                controls
             }
-            Spacer(minLength: 24)
-            controls
+            .padding(.horizontal, 56)
+            .padding(.top, 40)
+            .padding(.bottom, 48)
+            .frame(width: geometry.size.width, height: height)
         }
-        .padding(.horizontal, 56)
-        .padding(.top, 40)
-        .padding(.bottom, 52)
     }
 
     private var topBar: some View {
@@ -100,26 +108,21 @@ struct BreakOverlayView: View {
 
     // MARK: Secondary displays
 
+    /// Other displays stay out of the way: dimmer than the main one, with a quiet line and
+    /// nothing that moves or counts down, so the eyes can rest instead of reading.
     private var secondary: some View {
-        VStack(spacing: 14) {
-            if let step = currentStep {
-                Image(systemName: step.exercise.symbol)
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(Theme.glow)
-                Text(step.exercise.title)
-                    .font(.system(size: 30, weight: .medium))
+        ZStack {
+            Color.black.opacity(0.4)
+            VStack(spacing: 10) {
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Theme.glow.opacity(0.55))
+                Text("Resting your eyes")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.4))
             }
-            Text(Format.clock(engine.remaining))
-                .font(Theme.countdown(64))
-                .contentTransition(.numericText(countsDown: true))
-                .animation(.smooth, value: Int(engine.remaining))
+            .accessibilityElement(children: .combine)
         }
-        .foregroundStyle(.white.opacity(0.85))
-    }
-
-    private var currentStep: BreakStep? {
-        guard let plan = model.breakPlan else { return nil }
-        return plan.step(at: engine.phaseDuration - engine.remaining)?.step
     }
 }
 
@@ -128,6 +131,8 @@ struct BreakOverlayView: View {
 private struct StepContent: View {
     let plan: BreakPlan
     @Binding var showWhy: Bool
+    var guideSize: CGFloat = 240
+    var showsWhy = true
 
     @Environment(AppModel.self) private var model
 
@@ -146,7 +151,7 @@ private struct StepContent: View {
 
             if let step {
                 guide(for: step)
-                    .frame(width: 240, height: 240)
+                    .frame(width: guideSize, height: guideSize)
                     .glassEffect(.regular.tint(.black.opacity(0.15)), in: .circle)
                     .id(step.id)
                     .transition(.blurReplace)
@@ -176,7 +181,7 @@ private struct StepContent: View {
                     .frame(width: 280)
             }
 
-            if let step {
+            if let step, showsWhy {
                 whyThisHelps(step.exercise)
             }
         }

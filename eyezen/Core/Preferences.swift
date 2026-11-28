@@ -11,7 +11,9 @@ final class Preferences {
 
     var onboardingVersion: Int { didSet { set(onboardingVersion, .onboardingVersion) } }
     var launchAtLogin: Bool { didSet { set(launchAtLogin, .launchAtLogin) } }
-    var showTimeInMenuBar: Bool { didSet { set(showTimeInMenuBar, .showTimeInMenuBar) } }
+    /// Where the time left shows: the menu bar or beside the notch. One place, not both; when
+    /// the notch can't show it (no notch, or the island is off) the menu bar does.
+    var timerPlacement: TimerPlacement { didSet { set(timerPlacement.rawValue, .timerPlacement) } }
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }
 
@@ -19,8 +21,6 @@ final class Preferences {
 
     /// Pointing at the notch opens Eyezen, for when the menu bar is too full to show its ring.
     var notchIslandEnabled: Bool { didSet { set(notchIslandEnabled, .notchIslandEnabled) } }
-    /// A small ring and countdown on either side of the notch.
-    var notchIslandEars: Bool { didSet { set(notchIslandEars, .notchIslandEars) } }
     /// On displays without a notch, an invisible strip at the top centre opens the same panel.
     var notchIslandWithoutNotch: Bool { didSet { set(notchIslandWithoutNotch, .notchIslandWithoutNotch) } }
 
@@ -89,12 +89,16 @@ final class Preferences {
 
         onboardingVersion = value(.onboardingVersion, 0)
         launchAtLogin = value(.launchAtLogin, false)
-        showTimeInMenuBar = value(.showTimeInMenuBar, true)
+        // Earlier versions had a toggle for each place; the notch wins if both were on.
+        timerPlacement = TimerPlacement(rawValue: value(.timerPlacement, "")) ?? {
+            let notch = (defaults.object(forKey: Key.notchIslandEars.rawValue) as? Bool ?? true)
+                && (defaults.object(forKey: Key.notchIslandEnabled.rawValue) as? Bool ?? true)
+            return notch ? .notch : .menuBar
+        }()
         globalShortcutsEnabled = value(.globalShortcutsEnabled, true)
         dailyBreakGoal = value(.dailyBreakGoal, 12)
 
         notchIslandEnabled = value(.notchIslandEnabled, true)
-        notchIslandEars = value(.notchIslandEars, true)
         notchIslandWithoutNotch = value(.notchIslandWithoutNotch, false)
 
         mode = FocusMode(rawValue: value(.mode, "")) ?? .eyeCare
@@ -194,11 +198,10 @@ final class Preferences {
 
     private func copy(from other: Preferences) {
         launchAtLogin = other.launchAtLogin
-        showTimeInMenuBar = other.showTimeInMenuBar
+        timerPlacement = other.timerPlacement
         globalShortcutsEnabled = other.globalShortcutsEnabled
         dailyBreakGoal = other.dailyBreakGoal
         notchIslandEnabled = other.notchIslandEnabled
-        notchIslandEars = other.notchIslandEars
         notchIslandWithoutNotch = other.notchIslandWithoutNotch
         mode = other.mode
         customFocusMinutes = other.customFocusMinutes
@@ -250,6 +253,7 @@ final class Preferences {
 
     enum Key: String, CaseIterable {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
+        case timerPlacement
         case notchIslandEnabled, notchIslandEars, notchIslandWithoutNotch
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
@@ -268,6 +272,20 @@ final class Preferences {
     var categoryOverrides: CategoryOverrides {
         CategoryOverrides(apps: appCategories.compactMapValues(ActivityCategory.init(rawValue:)),
                           sites: siteCategories.compactMapValues(ActivityCategory.init(rawValue:)))
+    }
+}
+
+/// Where the time left shows.
+enum TimerPlacement: String, CaseIterable, Identifiable, Sendable {
+    case menuBar, notch
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .menuBar: "Menu bar"
+        case .notch: "Notch"
+        }
     }
 }
 
