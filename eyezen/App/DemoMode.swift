@@ -126,15 +126,46 @@ enum DemoMode {
             ("com.google.Chrome", "Google Chrome", "Talens-Estarelles 2023 · PubMed", "pubmed.ncbi.nlm.nih.gov", nil, .research, 9),
             ("com.apple.dt.Xcode", "Xcode", "ActivityTracker.swift — eyezen", nil, nil, .coding, 37),
         ]
+        // A busy day has plenty of noise: a glance at Slack in the middle of a task, and bursts
+        // of quick switches between tasks. The Activity page folds those into what matters.
+        let glances: [(String, String, String?, String?, String?, ActivityCategory)] = [
+            ("com.tinyspeck.slackmacgap", "Slack", "#eyezen-launch", nil, nil, .communication),
+            ("ai.perplexity.comet", "Comet", "Inbox (3)", "mail.google.com", nil, .communication),
+            ("com.openai.chat", "ChatGPT", "SwiftUI Layout protocol", nil, nil, .ai),
+            ("com.apple.finder", "Finder", "Downloads", nil, nil, .utilities),
+            ("com.tinyspeck.slackmacgap", "Slack", "Direct message", nil, nil, .communication),
+        ]
         var cursor = calendar.date(bySettingHour: 9, minute: 2, second: 0, of: today)!
         let limit = max(Date.now, calendar.date(bySettingHour: 17, minute: 30, second: 0, of: today)!)
+        func record(_ p: (String, String, String?, String?, String?, ActivityCategory), seconds: TimeInterval) {
+            guard cursor < limit else { return }
+            let end = min(limit, cursor.addingTimeInterval(seconds))
+            context.insert(ActivitySegment(start: cursor, end: end, bundleID: p.0, appName: p.1, title: p.2,
+                                           domain: p.3, context: p.4, category: p.5.rawValue))
+            cursor = end.addingTimeInterval(2)
+        }
         var index = 0
         while cursor < limit, index < plan.count * 2 {
             let p = plan[index % plan.count]
-            let end = min(limit, cursor.addingTimeInterval(p.6 * 60))
-            context.insert(ActivitySegment(start: cursor, end: end, bundleID: p.0, appName: p.1, title: p.2,
-                                           domain: p.3, context: p.4, category: p.5.rawValue))
-            cursor = end.addingTimeInterval(TimeInterval([40, 90, 25, 300, 60][index % 5]))
+            let task = (p.0, p.1, p.2, p.3, p.4, p.5)
+            let total = p.6 * 60
+            if total >= 20 * 60 {
+                // Two quick glances elsewhere in the middle of the task.
+                record(task, seconds: total * 0.4)
+                record(glances[index % glances.count], seconds: TimeInterval(12 + index % 4 * 7))
+                record(task, seconds: total * 0.35)
+                record(glances[(index + 2) % glances.count], seconds: TimeInterval(9 + index % 3 * 11))
+                record(task, seconds: total * 0.25)
+            } else {
+                record(task, seconds: total)
+            }
+            // Between tasks, now and then a burst of quick switches.
+            if index % 3 != 2 {
+                for k in 0..<(3 + index % 3) {
+                    record(glances[(index + k) % glances.count], seconds: TimeInterval(8 + (index * 7 + k * 13) % 40))
+                }
+            }
+            cursor = cursor.addingTimeInterval(TimeInterval([40, 90, 25, 300, 60][index % 5]))
             index += 1
         }
         try? context.save()
@@ -201,13 +232,18 @@ enum DemoMode {
             case "islandrender": renderIsland(model)
             default: break
             }
+            // `-EyezenWindowHeight 1400` and `-EyezenWindowWidth 900` resize the main window for snapshots.
             let height = UserDefaults.standard.double(forKey: "EyezenWindowHeight")
-            if height > 0 {
+            let width = UserDefaults.standard.double(forKey: "EyezenWindowWidth")
+            if height > 0 || width > 0 {
                 try? await Task.sleep(for: .milliseconds(400))
                 for window in NSApp.windows where window.isVisible && window.styleMask.contains(.titled) && window.frame.width > 500 {
                     var frame = window.frame
-                    frame.origin.y -= height - frame.height
-                    frame.size.height = height
+                    if height > 0 {
+                        frame.origin.y -= height - frame.height
+                        frame.size.height = height
+                    }
+                    if width > 0 { frame.size.width = width }
                     window.setFrame(frame, display: true)
                 }
             }

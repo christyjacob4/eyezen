@@ -23,6 +23,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo dashboard            # also: activity, breaks, exercises, panel, break, longbreak, settings, onboarding, move
 "$APP" -EyezenDemo settings -EyezenSettingsPane timer  # Settings open in the dashboard, at a pane
 "$APP" -EyezenDemo panel -EyezenAppearance dark
+"$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
 "$APP" -EyezenDemo onboarding -EyezenOnboardingStep 3      # open onboarding at a step (0–6)
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
 "$APP" -EyezenDemo island -EyezenIslandExpanded YES        # the notch island, kept open, mid-countdown
