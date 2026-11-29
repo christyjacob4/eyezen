@@ -13,7 +13,7 @@ enum RingPalette {
 }
 
 /// The day's three rings around a pupil: Focus outside, Rest in the middle, Eyes inside.
-/// The pupil lights up once all three close. Draws at any size, from the notch to the dashboard.
+/// The pupil lights up once all three close. Draws at any size, from the menu bar island to the dashboard.
 struct RingsView: View {
     var rings: DayRings
     var lineWidth: CGFloat

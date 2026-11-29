@@ -180,8 +180,9 @@ struct AwardDetailSheet: View {
                         Button { sharing = true } label: { Label("Share", systemImage: "square.and.arrow.up") }
                             .buttonStyle(BrandButtonStyle())
                     }
+                    // Same height and corners as Share, so the pair reads as one row.
                     Button("Done") { dismiss() }
-                        .controlSize(.large)
+                        .buttonStyle(QuietButtonStyle())
                         .keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 4)
@@ -369,7 +370,7 @@ struct NewAwardSheet: View {
                             model.openDashboard(.awards)
                             dismiss()
                         }
-                        .controlSize(.large)
+                        .buttonStyle(QuietButtonStyle())
                     }
                     .padding(.top, 8)
                 }

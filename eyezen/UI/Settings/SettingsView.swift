@@ -92,16 +92,11 @@ private struct GeneralPane: View {
             }
 
             Section {
-                Picker("Show the time in", selection: $prefs.timerPlacement) {
-                    ForEach(TimerPlacement.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                Toggle("Show the time left", isOn: $prefs.menuBarShowsTime)
             } header: {
-                Text("Timer")
+                Text("Menu bar")
             } footer: {
-                Text(prefs.timerPlacement == .notch
-                     ? "The time sits beside the notch, and the menu bar keeps just the ring. Without a notch display, or with the notch turned off below, the time moves back to the menu bar."
-                     : "The time sits in the menu bar. The notch still opens Eyezen when you click it.")
+                Text("Eyezen sits beside the system icons, where it stays in view. Without the time, the ring in its eye still shows how long is left.")
             }
 
             Section {
@@ -116,16 +111,6 @@ private struct GeneralPane: View {
                 Text(prefs.proUnlocked
                      ? "Close all three rings each day: time focused, breaks taken, and guided eye exercises finished during breaks."
                      : "The break goal counts towards your day. The rings, with all three goals, come with Eyezen Pro.")
-            }
-
-            Section {
-                Toggle("Show Eyezen in the notch", isOn: $prefs.notchIslandEnabled)
-                Toggle("On displays without a notch, open it from the top edge", isOn: $prefs.notchIslandWithoutNotch)
-                    .disabled(!prefs.notchIslandEnabled)
-            } header: {
-                Text("Notch")
-            } footer: {
-                Text("Point at the notch to see your timer and controls, even when the menu bar is too full for macOS to show Eyezen.")
             }
 
             Section {

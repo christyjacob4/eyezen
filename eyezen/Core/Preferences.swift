@@ -11,18 +11,10 @@ final class Preferences {
 
     var onboardingVersion: Int { didSet { set(onboardingVersion, .onboardingVersion) } }
     var launchAtLogin: Bool { didSet { set(launchAtLogin, .launchAtLogin) } }
-    /// Where the time left shows: the menu bar or beside the notch. One place, not both; when
-    /// the notch can't show it (no notch, or the island is off) the menu bar does.
-    var timerPlacement: TimerPlacement { didSet { set(timerPlacement.rawValue, .timerPlacement) } }
+    /// The time left beside the eye in the menu bar. Off, the eye's ring still shows it.
+    var menuBarShowsTime: Bool { didSet { set(menuBarShowsTime, .showTimeInMenuBar) } }
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }
-
-    // MARK: Notch
-
-    /// Pointing at the notch opens Eyezen, for when the menu bar is too full to show its ring.
-    var notchIslandEnabled: Bool { didSet { set(notchIslandEnabled, .notchIslandEnabled) } }
-    /// On displays without a notch, an invisible strip at the top centre opens the same panel.
-    var notchIslandWithoutNotch: Bool { didSet { set(notchIslandWithoutNotch, .notchIslandWithoutNotch) } }
 
     // MARK: Timer
 
@@ -89,17 +81,9 @@ final class Preferences {
 
         onboardingVersion = value(.onboardingVersion, 0)
         launchAtLogin = value(.launchAtLogin, false)
-        // Earlier versions had a toggle for each place; the notch wins if both were on.
-        timerPlacement = TimerPlacement(rawValue: value(.timerPlacement, "")) ?? {
-            let notch = (defaults.object(forKey: Key.notchIslandEars.rawValue) as? Bool ?? true)
-                && (defaults.object(forKey: Key.notchIslandEnabled.rawValue) as? Bool ?? true)
-            return notch ? .notch : .menuBar
-        }()
+        menuBarShowsTime = value(.showTimeInMenuBar, true)
         globalShortcutsEnabled = value(.globalShortcutsEnabled, true)
         dailyBreakGoal = value(.dailyBreakGoal, 12)
-
-        notchIslandEnabled = value(.notchIslandEnabled, true)
-        notchIslandWithoutNotch = value(.notchIslandWithoutNotch, false)
 
         mode = FocusMode(rawValue: value(.mode, "")) ?? .eyeCare
         modeBeforeFocusFilter = FocusMode(rawValue: value(.modeBeforeFocusFilter, ""))
@@ -198,11 +182,9 @@ final class Preferences {
 
     private func copy(from other: Preferences) {
         launchAtLogin = other.launchAtLogin
-        timerPlacement = other.timerPlacement
+        menuBarShowsTime = other.menuBarShowsTime
         globalShortcutsEnabled = other.globalShortcutsEnabled
         dailyBreakGoal = other.dailyBreakGoal
-        notchIslandEnabled = other.notchIslandEnabled
-        notchIslandWithoutNotch = other.notchIslandWithoutNotch
         mode = other.mode
         customFocusMinutes = other.customFocusMinutes
         customBreakSeconds = other.customBreakSeconds
@@ -253,8 +235,6 @@ final class Preferences {
 
     enum Key: String, CaseIterable {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
-        case timerPlacement
-        case notchIslandEnabled, notchIslandEars, notchIslandWithoutNotch
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
         case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds
@@ -272,20 +252,6 @@ final class Preferences {
     var categoryOverrides: CategoryOverrides {
         CategoryOverrides(apps: appCategories.compactMapValues(ActivityCategory.init(rawValue:)),
                           sites: siteCategories.compactMapValues(ActivityCategory.init(rawValue:)))
-    }
-}
-
-/// Where the time left shows.
-enum TimerPlacement: String, CaseIterable, Identifiable, Sendable {
-    case menuBar, notch
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .menuBar: "Menu bar"
-        case .notch: "Notch"
-        }
     }
 }
 

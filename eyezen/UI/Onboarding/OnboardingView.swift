@@ -195,7 +195,7 @@ private struct MenuBarStep: View {
     var body: some View {
         StepLayout(
             title: "Eyezen lives in your menu bar",
-            subtitle: "Click the ring to see your timer, pause, or take a break early. Or use the shortcuts from anywhere."
+            subtitle: "Click the eye to see your timer, pause, or take a break early. Or use the shortcuts from anywhere."
         ) {
             VStack(spacing: 26) {
                 MenuBarMock()
@@ -206,9 +206,6 @@ private struct MenuBarStep: View {
             }
         } footer: {
             VStack(spacing: 6) {
-                Text("On a Mac with a notch, point at the notch to open Eyezen, even when the menu bar is full.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
                 Button {
                     Permissions.openMenuBarSettings()
                 } label: {
@@ -242,19 +239,15 @@ private struct MenuBarMock: View {
                 Text("File").font(.system(size: 12))
                 Text("Edit").font(.system(size: 12))
                 Spacer()
-                HStack(spacing: 5) {
-                    Image(nsImage: MenuBarIcon.image(for: .focusing, progress: 0.38))
-                        .renderingMode(.template)
-                    Text("12:24").font(.system(size: 12)).monospacedDigit()
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Theme.accent.opacity(0.18), in: Capsule())
-                .overlay(
-                    Capsule()
-                        .strokeBorder(Theme.accent.opacity(pulse ? 0 : 0.7), lineWidth: 1.5)
-                        .scaleEffect(pulse ? 1.35 : 1)
-                )
+                StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 744, duration: 1200), time: "12:24")
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 3)
+                    .background(Theme.accent.opacity(0.18), in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Theme.accent.opacity(pulse ? 0 : 0.7), lineWidth: 1.5)
+                            .scaleEffect(pulse ? 1.35 : 1)
+                    )
                 Image(systemName: "wifi").font(.system(size: 12))
                 Image(systemName: "battery.75percent").font(.system(size: 13))
                 Image(systemName: "switch.2").font(.system(size: 12))
@@ -265,7 +258,7 @@ private struct MenuBarMock: View {
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             PopoverMock()
-                .padding(.trailing, 148)
+                .padding(.trailing, 128)
         }
         .frame(width: 600)
         .foregroundStyle(.primary.opacity(0.85))
@@ -276,36 +269,42 @@ private struct MenuBarMock: View {
     }
 }
 
+/// The island that grows out of the item, in miniature.
 private struct PopoverMock: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                ProgressRing(progress: 0.62, lineWidth: 5)
-                VStack(spacing: 0) {
-                    Text("12:24").font(Theme.countdown(15))
-                    Text("to break").font(.system(size: 8)).foregroundStyle(.secondary)
-                }
+                ProgressRing(progress: 0.38, lineWidth: 5, track: .white.opacity(0.12))
+                Text("12:24").font(Theme.countdown(15)).foregroundStyle(.white)
             }
-            .frame(width: 64, height: 64)
+            .frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Eye Care · 20m/20s").font(.system(size: 11, weight: .semibold))
+                Text("Break at 2:14 PM").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                 HStack(spacing: 6) {
-                    mini("pause.fill", "Pause")
-                    mini("leaf.fill", "Break")
+                    mini("pause.fill", "Pause", prominent: false)
+                    mini("leaf.fill", "Break now", prominent: true)
                 }
-                Text("3h 12m focused · 7 breaks").font(.system(size: 10)).foregroundStyle(.secondary)
+                HStack(spacing: 5) {
+                    RingsView(rings: DayRings(focus: 0.7, rest: 0.55, eyes: 0.4), lineWidth: 1.8, trackOpacity: 0.25)
+                        .frame(width: 13, height: 13)
+                    Text("3h 12m focused · 7 breaks").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                }
             }
         }
-        .padding(14)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 18)
+        .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous))
+        .environment(\.colorScheme, .dark)
     }
 
-    private func mini(_ symbol: String, _ title: String) -> some View {
+    private func mini(_ symbol: String, _ title: String, prominent: Bool) -> some View {
         Label(title, systemImage: symbol)
-            .font(.system(size: 10, weight: .medium))
-            .padding(.horizontal, 8)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(prominent ? Color.black : Color.white)
+            .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Color.primary.opacity(0.07), in: Capsule())
+            .background(prominent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.12)), in: Capsule())
     }
 }
 

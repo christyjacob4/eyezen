@@ -6,7 +6,7 @@ export const freeFeatures = [
   "Timer and breaks: Eye Care (20-20-20), Pomodoro and Deep Work",
   "Guided eye exercises",
   "Smart Pause",
-  "The menu bar and the notch island",
+  "The timer in your menu bar, with your day a click away",
   "Today's focus time, breaks and streak",
   "Your last 7 days",
 ];

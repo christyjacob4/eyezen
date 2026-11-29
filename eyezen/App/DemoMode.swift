@@ -6,14 +6,15 @@ import UniformTypeIdentifiers
 
 /// Debug-only sample data and window presentation for screenshots and design work.
 ///
-/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install|island`.
+/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install`.
 /// `awards` opens the Awards page, `award` shows the new-award card, `awardshare` renders an award's pictures to `-EyezenSnapshot dir`.
 /// `medalrender` draws every medal (light and dark), the showcase lineup and an award's detail to PNGs there.
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
-/// `island` runs the timer a few minutes in; add `-EyezenIslandExpanded YES` to keep the notch island open.
-/// `islandrender` draws the island closed (early, late, last minute), open and paused to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `panel` runs the timer a few minutes in and opens the island from the menu bar item, kept open.
+/// `islandrender` draws the menu bar item in each state and the island closed, open, celebrating, paused and on a
+/// break to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -215,7 +216,9 @@ enum DemoMode {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(600))
             switch target {
-            case "panel": showPanel(model)
+            case "panel":
+                fastForward(model, by: 460)
+                model.statusBar.pinOpen()
             case "dashboard", "today", "share": model.openDashboard()
             case "sharecard": renderShareCards(model)
             case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
@@ -231,8 +234,10 @@ enum DemoMode {
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
-            case "island": fastForward(model, by: 460)
-            case "islandrender": renderIsland(model)
+            case "island":
+                fastForward(model, by: 460)
+                model.statusBar.pinOpen()
+            case "islandrender": await renderStatus(model)
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -266,8 +271,9 @@ enum DemoMode {
         model.engine.tick()
     }
 
-    /// Draws the notch island in each state over a stand-in menu bar, through `ImageRenderer`,
-    /// so it can be checked without a screen (or with the screen locked).
+    /// Draws the menu bar item in each state, and the island that grows out of it (closed, open,
+    /// celebrating, paused and on a break) over a stand-in menu bar, through `ImageRenderer`, so
+    /// they can be checked without a screen (or with the screen locked).
     /// Draws a long break's screen offscreen: on a laptop, on a short screen and, calmer, on a
     /// second display.
     private static func renderBreak(_ model: AppModel) {
@@ -292,48 +298,74 @@ enum DemoMode {
         write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
     }
 
-    private static func renderIsland(_ model: AppModel) {
+    private static func renderStatus(_ model: AppModel) async {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         fastForward(model, by: 460)
-        // A 14-inch MacBook Pro's notch.
-        let layout = IslandLayout(notch: CGRect(x: 771, y: 1085, width: 185, height: 32), hasNotch: true)
+        model.suppressesBreakOverlay = true
 
-        func render(_ name: String, expanded: Bool, hovering: Bool = false, celebrating: Bool = false) {
-            let state = IslandState()
-            state.layout = layout
-            state.expanded = expanded
-            state.hovering = hovering
-            state.celebrating = celebrating
-            let size = layout.panelFrame.size
-            let view = IslandRoot(state: state, model: model)
-                .frame(width: size.width, height: size.height)
-                .background(alignment: .top) {
-                    VStack(spacing: 0) {
-                        Color(hex: 0xC9D3DC).frame(height: layout.notch.height)
-                        Color(hex: 0xEEF1F4)
-                    }
-                }
+        func write(_ name: String, _ view: some View, scale: CGFloat = 2) {
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 2
+            renderer.scale = scale
             guard let image = renderer.cgImage,
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
-        render("island-closed", expanded: false)
-        render("island-closed-hover", expanded: false, hovering: true)
-        render("island-open", expanded: true)
-        render("island-celebrating", expanded: true, celebrating: true)
-        // The badge warms up as the break nears: late in the session, then the last minute.
-        fastForward(model, by: 1_060)
-        render("island-closed-late", expanded: false)
-        fastForward(model, by: 1_170)
-        render("island-closed-last-minute", expanded: false)
+
+        // The item in each state, on a light and a dark menu bar.
+        let items: [(EyePose, String?)] = [
+            (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), "12:20"),
+            (.make(phase: .focus, paused: false, remaining: 42, duration: 1200), "00:42"),
+            (.make(phase: .focus, paused: true, remaining: 740, duration: 1200), "12:20"),
+            (.make(phase: .rest(.short), paused: false, remaining: 14, duration: 20), "00:14"),
+            (.make(phase: .focus, paused: false, remaining: 600, duration: 1200, ringsClosed: true), "10:00"),
+            (.make(phase: .idle, paused: false, remaining: 0, duration: 0), nil),
+            (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), nil),
+        ]
+        let strip = VStack(spacing: 0) {
+            ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+                HStack(spacing: 22) {
+                    ForEach(items.indices, id: \.self) { index in
+                        StatusItemLabel(pose: items[index].0, time: items[index].1)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 30)
+                .background(scheme == .dark ? Color(hex: 0x23252B) : Color(hex: 0xE9EBEF))
+                .environment(\.colorScheme, scheme)
+            }
+        }
+        write("menubar-items", strip, scale: 4)
+
+        // The island over a stand-in menu bar: Eyezen's item in its usual spot on a 1512-point screen.
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let layout = StatusIslandLayout(item: CGRect(x: 1020, y: 945, width: 72, height: 37), screen: screen, menuBarHeight: 37)
+        func island(_ name: String, _ presentation: StatusIslandState.Presentation) async {
+            let state = StatusIslandState()
+            state.layout = layout
+            state.reloadToday(model)
+            state.content = presentation == .closed ? .open : presentation
+            state.presentation = presentation
+            state.visible = true
+            let size = layout.windowFrame.size
+            let view = StatusIslandRoot(state: state, model: model)
+                .frame(width: size.width, height: size.height)
+                .background(alignment: .top) { StandInMenuBar(layout: layout) }
+            // Once to measure the content, then again at its height.
+            write(name, view)
+            try? await Task.sleep(for: .milliseconds(150))
+            write(name, view)
+        }
+        await island("island-closed", .closed)
+        await island("island-open", .open)
+        await island("island-celebrating", .celebrating)
         model.togglePause()
-        render("island-closed-paused", expanded: false)
-        render("island-closed-paused-hover", expanded: false, hovering: true)
-        render("island-open-paused", expanded: true)
+        await island("island-open-paused", .open)
+        model.togglePause()
+        model.engine.startBreak(kind: .short, duration: 20)
+        fastForward(model, by: 6)
+        await island("island-open-break", .open)
     }
 
     /// Renders the share card in every layout and theme through the real renderer.
@@ -488,22 +520,6 @@ enum DemoMode {
         NSApp.activate()
         self.window = window
     }
-
-    /// Hosts the menu bar popover in a regular window so it can be captured.
-    private static func showPanel(_ model: AppModel) {
-        let hosting = NSHostingView(rootView: MenuBarPanel().environment(model).background(.regularMaterial))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 640),
-                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.title = "Eyezen Panel Preview"
-        window.contentView = hosting
-        window.setContentSize(hosting.fittingSize)
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-        self.window = window
-    }
 }
 
 private struct InstallPreview: View {
@@ -546,4 +562,37 @@ private func windowImage(_ windowNumber: Int) -> CGImage? {
 private extension Double {
     var nonZero: Double? { self == 0 ? nil : self }
 }
+/// A menu bar for the island renders: a pale bar with a few system icons around Eyezen's item.
+private struct StandInMenuBar: View {
+    let layout: StatusIslandLayout
+
+    var body: some View {
+        let item = layout.itemInWindow
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(hex: 0x9DB7D5), Color(hex: 0xD9E3EE)], startPoint: .top, endPoint: .bottom)
+            Color.white.opacity(0.35).frame(height: layout.menuBarHeight)
+            StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 740, duration: 1200), time: "12:20")
+                .frame(width: item.width, height: item.height)
+                .offset(x: item.minX, y: item.minY)
+            HStack(spacing: 18) {
+                Image(systemName: "wifi")
+                Image(systemName: "battery.75percent")
+                Image(systemName: "switch.2")
+            }
+            .font(.system(size: 13))
+            .frame(height: layout.menuBarHeight)
+            .offset(x: item.maxX + 14)
+            HStack(spacing: 18) {
+                Image(systemName: "cloud")
+                Image(systemName: "cup.and.saucer")
+            }
+            .font(.system(size: 13))
+            .frame(height: layout.menuBarHeight)
+            .offset(x: item.minX - 74)
+        }
+        .foregroundStyle(.black.opacity(0.85))
+        .environment(\.colorScheme, .light)
+    }
+}
+
 #endif

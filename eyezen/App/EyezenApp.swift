@@ -7,20 +7,12 @@ struct EyezenApp: App {
     private let model = AppModel.shared
 
     init() {
-        // Before the menu bar item is created, so it lands next to the system icons.
+        // Before the menu bar item is created (at launch, by `StatusBarController`), so it
+        // lands next to the system icons.
         if !SharedModelContainer.isRunningTests { StatusItemPosition.apply() }
     }
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuBarPanel()
-                .environment(model)
-        } label: {
-            MenuBarLabel()
-                .environment(model)
-        }
-        .menuBarExtraStyle(.window)
-
         Window("Eyezen", id: WindowID.dashboard) {
             DashboardView()
                 .environment(model)
