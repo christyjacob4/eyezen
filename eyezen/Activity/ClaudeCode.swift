@@ -30,12 +30,17 @@ nonisolated enum ClaudeCodeLog {
 
     /// Sessions with activity in `[from, to)`, most recent first.
     @concurrent
-    static func sessions(root: URL = defaultRoot, from: Date, to: Date) async -> [ClaudeSession] {
-        transcriptFiles(root: root, modifiedSince: from).compactMap { file in
-            guard let data = try? Data(contentsOf: file.url, options: .mappedIfSafe) else { return nil }
-            return parse(data: data, fallbackID: file.url.deletingPathExtension().lastPathComponent, from: from, to: to)
+    static func sessions(root: URL = defaultRoot, from: Date, to: Date,
+                         index: ClaudeTranscriptIndex = .shared) async -> [ClaudeSession] {
+        var sessions: [ClaudeSession] = []
+        for file in transcriptFiles(root: root, modifiedSince: from) {
+            guard let digest = await index.digest(of: file.url),
+                  let session = digest.session(from: from, to: to,
+                                               fallbackID: file.url.deletingPathExtension().lastPathComponent)
+            else { continue }
+            sessions.append(session)
         }
-        .sorted { $0.lastActivity > $1.lastActivity }
+        return sessions.sorted { $0.lastActivity > $1.lastActivity }
     }
 
     /// The session written to most recently, if within `window` seconds of `now`.
@@ -139,67 +144,123 @@ nonisolated enum ClaudeCodeLog {
     }
 
     static func parse(data: Data, fallbackID: String, from: Date, to: Date) -> ClaudeSession? {
-        let decoder = JSONDecoder()
-        let isoFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-        let iso = Date.ISO8601FormatStyle()
+        var digest = Digest()
+        digest.add(lines: data)
+        return digest.session(from: from, to: to, fallbackID: fallbackID)
+    }
+
+    /// What a transcript says, folded in a line at a time so a growing file can be read in
+    /// pieces, and any range of days answered without reading it again.
+    struct Digest: Sendable {
+        struct Event: Sendable {
+            let date: Date
+            /// What the person typed, shortened, when the message is a prompt.
+            let prompt: String?
+        }
 
         var sessionID: String?
         var aiTitle: String?
         var summary: String?
-        var firstPrompt: String?
         var cwd: String?
         var branch: String?
-        var prompts = 0
-        var times: [Date] = []
+        var events: [Event] = []
 
-        for lineData in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-            guard let line = try? decoder.decode(Line.self, from: lineData) else { continue }
-            if let id = line.sessionId { sessionID = sessionID ?? id }
-            switch line.type {
-            case "ai-title":
-                if let title = line.aiTitle, !title.isEmpty { aiTitle = title }
-            case "summary":
-                if let s = line.summary, !s.isEmpty { summary = s }
-            case "user", "assistant":
-                guard let stamp = line.timestamp,
-                      let date = (try? isoFractional.parse(stamp)) ?? (try? iso.parse(stamp)) else { continue }
-                if let c = line.cwd, !c.isEmpty { cwd = c }
-                if let b = line.gitBranch, !b.isEmpty { branch = b }
-                guard date >= from, date < to else { continue }
-                times.append(date)
-                if line.type == "user", line.isSidechain != true, let prompt = line.message?.content?.prompt {
-                    prompts += 1
-                    if firstPrompt == nil { firstPrompt = prompt }
+        /// Folds in each line it can read; returns how many that was.
+        @discardableResult
+        mutating func add(lines data: some DataProtocol & Collection<UInt8>) -> Int {
+            var read = 0
+            let decoder = JSONDecoder()
+            let isoFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+            let iso = Date.ISO8601FormatStyle()
+            for lineData in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
+                guard let line = try? decoder.decode(Line.self, from: Data(lineData)) else { continue }
+                read += 1
+                if let id = line.sessionId { sessionID = sessionID ?? id }
+                switch line.type {
+                case "ai-title":
+                    if let title = line.aiTitle, !title.isEmpty { aiTitle = title }
+                case "summary":
+                    if let s = line.summary, !s.isEmpty { summary = s }
+                case "user", "assistant":
+                    guard let stamp = line.timestamp,
+                          let date = (try? isoFractional.parse(stamp)) ?? (try? iso.parse(stamp)) else { continue }
+                    if let c = line.cwd, !c.isEmpty { cwd = c }
+                    if let b = line.gitBranch, !b.isEmpty { branch = b }
+                    let prompt = line.type == "user" && line.isSidechain != true ? line.message?.content?.prompt : nil
+                    events.append(Event(date: date, prompt: prompt.map(ClaudeCodeLog.shorten)))
+                default:
+                    continue
                 }
-            default:
-                continue
             }
+            return read
         }
 
-        guard let first = times.min(), let last = times.max() else { return nil }
-        times.sort()
-        var active: TimeInterval = 0
-        for (a, b) in zip(times, times.dropFirst()) {
-            let gap = b.timeIntervalSince(a)
-            if gap <= activityGap { active += gap }
+        /// The session as it stood within `[from, to)`, or nil if nothing happened in it.
+        func session(from: Date, to: Date, fallbackID: String) -> ClaudeSession? {
+            let inRange = events.filter { $0.date >= from && $0.date < to }
+            let times = inRange.map(\.date).sorted()
+            guard let first = times.first, let last = times.last else { return nil }
+            var active: TimeInterval = 0
+            for (a, b) in zip(times, times.dropFirst()) {
+                let gap = b.timeIntervalSince(a)
+                if gap <= ClaudeCodeLog.activityGap { active += gap }
+            }
+            let prompts = inRange.compactMap(\.prompt)
+            return ClaudeSession(
+                id: sessionID ?? fallbackID,
+                title: aiTitle ?? summary ?? prompts.first ?? "Untitled session",
+                projectPath: cwd ?? "",
+                gitBranch: branch,
+                firstActivity: first,
+                lastActivity: last,
+                activeDuration: active,
+                promptCount: prompts.count
+            )
         }
-
-        let title = aiTitle ?? summary ?? firstPrompt.map(shorten) ?? "Untitled session"
-        return ClaudeSession(
-            id: sessionID ?? fallbackID,
-            title: title,
-            projectPath: cwd ?? "",
-            gitBranch: branch,
-            firstActivity: first,
-            lastActivity: last,
-            activeDuration: active,
-            promptCount: prompts
-        )
     }
 
     static func shorten(_ prompt: String) -> String {
         let oneLine = prompt.split(whereSeparator: \.isNewline).first.map(String.init) ?? prompt
         return oneLine.count > 80 ? String(oneLine.prefix(79)) + "…" : oneLine
+    }
+}
+
+/// Transcripts already read, kept between refreshes. Claude Code only appends to a
+/// transcript, so each refresh reads just the lines added since the last one (a file that
+/// got shorter is read again from the start). Transcripts run to gigabytes; reading them
+/// whole on every refresh kept the Today page from ever loading.
+actor ClaudeTranscriptIndex {
+    static let shared = ClaudeTranscriptIndex()
+
+    private struct Entry {
+        var offset = 0
+        var digest = ClaudeCodeLog.Digest()
+    }
+
+    private var entries: [URL: Entry] = [:]
+
+    func digest(of url: URL) -> ClaudeCodeLog.Digest? {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
+            entries[url] = nil
+            return nil
+        }
+        var entry = entries[url] ?? Entry()
+        if data.count < entry.offset { entry = Entry() }
+        // Every full line; a last line without its newline counts only if it already reads
+        // as a whole line, otherwise it's still being written and waits for the next refresh.
+        if data.count > entry.offset, let newline = data[entry.offset...].lastIndex(of: 0x0A) {
+            entry.digest.add(lines: data[entry.offset...newline])
+            entry.offset = newline + 1
+        }
+        if data.count > entry.offset {
+            var attempt = entry.digest
+            if attempt.add(lines: data[entry.offset...]) > 0 {
+                entry.digest = attempt
+                entry.offset = data.count
+            }
+        }
+        entries[url] = entry
+        return entry.digest
     }
 }
 

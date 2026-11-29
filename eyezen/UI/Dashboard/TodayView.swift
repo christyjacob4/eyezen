@@ -7,6 +7,8 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var report: DayReport = .empty
     @State private var claudeSessions: [ClaudeSession] = []
+    /// The day `claudeSessions` belong to; until they've loaded for this one, the card waits.
+    @State private var claudeDay: Date?
     @State private var sharing = false
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
@@ -43,10 +45,22 @@ struct TodayView: View {
         .sheet(isPresented: $sharing) { ShareCardSheet(report: report) }
         .task(id: "\(day.timeIntervalSince1970)-\(model.tracker.revision)-\(model.stats.revision)") {
             // Refresh on changes, and every 30 s so the segment in progress keeps growing.
+            // Nothing here waits: activity changes every few seconds while you work.
             while !Task.isCancelled {
-                claudeSessions = model.prefs.trackClaudeCode ? await model.claude.sessions(for: day) : []
-                report = DayReport.make(model: model, day: day, claude: claudeSessions)
+                report = DayReport.make(model: model, day: day, claude: claudeDay == day ? claudeSessions : [])
                 try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        .task(id: day) {
+            // Claude Code transcripts can run to gigabytes, so they load on their own and
+            // never hold up the page. Keyed by the day alone, so activity can't restart it.
+            while !Task.isCancelled {
+                let sessions = model.prefs.trackClaudeCode ? await model.claude.sessions(for: day) : []
+                guard !Task.isCancelled else { return }
+                claudeSessions = sessions
+                claudeDay = day
+                report = DayReport.make(model: model, day: day, claude: sessions)
+                try? await Task.sleep(for: .seconds(60))
             }
         }
         #if DEBUG
@@ -237,13 +251,19 @@ struct TodayView: View {
     private var claudeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Claude Code sessions",
-                          trailing: claudeSessions.isEmpty ? nil
+                          trailing: claudeSessions.isEmpty || claudeDay != day ? nil
                               : Format.duration(claudeSessions.reduce(0) { $0 + $1.activeDuration }) + " active")
             if !model.prefs.trackClaudeCode {
                 EmptyHint(symbol: "terminal", title: "Claude Code insights are off", message: "Turn them on in Settings › Activity.")
             } else if !model.claude.isAvailable {
                 EmptyHint(symbol: "terminal", title: "Claude Code not found",
                           message: "Sessions appear here once ~/.claude/projects exists on this Mac.")
+            } else if claudeDay != day {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Reading your Claude Code sessions…").font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 60)
             } else if claudeSessions.isEmpty {
                 EmptyHint(symbol: "terminal", title: "No sessions on this day")
             } else {
