@@ -14,6 +14,7 @@ import UniformTypeIdentifiers
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
 /// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -237,6 +238,7 @@ enum DemoMode {
                 fastForward(model, by: 460)
                 model.statusBar.pinOpen()
             case "menubarrender": renderStatus(model)
+            case "panelprobe": await probePanel(model)
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -268,6 +270,45 @@ enum DemoMode {
         let start = Date()
         model.engine.now = { start.addingTimeInterval(seconds + Date().timeIntervalSince(start)) }
         model.engine.tick()
+    }
+
+    /// Opens the panel and clicks its Pause button from inside the app (the pointer isn't
+    /// touched), through the app's own event routing, then says whether the button acted. Also
+    /// reports which window the window server would hand that click to, and the menu bar
+    /// item's size. Prints to stderr.
+    private static func probePanel(_ model: AppModel) async {
+        func log(_ line: String) { FileHandle.standardError.write(Data("[probe] \(line)\n".utf8)) }
+        fastForward(model, by: 460)
+        model.statusBar.pinOpen()
+        try? await Task.sleep(for: .milliseconds(1200))
+        if let item = model.statusBar.debugItem, let button = item.button {
+            log("item length=\(item.length) button=\(button.frame) window=\(button.window?.frame ?? .zero)")
+            for sub in button.subviews { log("  subview \(type(of: sub)) frame=\(sub.frame) fitting=\(sub.fittingSize)") }
+        }
+        guard let panel = model.statusBar.debugPanel, let content = panel.contentView else { log("no panel"); return }
+        log("panel frame=\(panel.frame) key=\(panel.isKeyWindow) visible=\(panel.isVisible) ignoresMouse=\(panel.ignoresMouseEvents) level=\(panel.level.rawValue)")
+        // The Pause button: 16 in from the panel's left, past the card's padding, half a button over;
+        // down past the header, the card's padding, the ring and the gaps. Window coordinates have
+        // their origin at the bottom left; the panel sits 30 in and 4 down.
+        let fromTop: CGFloat = 4 + 16 + 30 + 14 + 14 + 72 + 14 + 14
+        let point = NSPoint(x: 30 + 16 + 14 + 45, y: panel.frame.height - fromTop)
+        let screen = panel.convertPoint(toScreen: point)
+        let top = NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0)
+        log("point=\(point) screen=\(screen) topWindow=\(top) panel=\(panel.windowNumber)")
+        let hit = content.hitTest(content.convert(point, from: nil))
+        log("hitTest -> \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
+        let before = model.engine.pauseReasons.contains(.manual)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                NSApp.postEvent(event, atStart: false)
+            }
+            try? await Task.sleep(for: .milliseconds(120))
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+        let after = model.engine.pauseReasons.contains(.manual)
+        log(after != before ? "Pause took the click" : "Pause did NOT take the click")
+        NSApp.terminate(nil)
     }
 
     /// Draws the menu bar item in each state, on light and dark menu bars, through

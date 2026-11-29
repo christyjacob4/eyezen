@@ -62,6 +62,11 @@ final class StatusBarController: NSObject {
         item = nil
     }
 
+    #if DEBUG
+    var debugPanel: NSWindow? { panel }
+    var debugItem: NSStatusItem? { item }
+    #endif
+
     /// Keeps the panel open, for demo screenshots.
     func pinOpen() {
         pinned = true
@@ -193,7 +198,7 @@ final class StatusBarController: NSObject {
         // Clicks in Eyezen's own windows, and Esc.
         if let local = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown], handler: { [weak self] event in
             let isKey = event.type == .keyDown
-            let isEscape = event.keyCode == 53
+            let isEscape = Self.isEscape(event)
             let windowNumber = event.windowNumber
             let consumed = MainActor.assumeIsolated { () -> Bool in
                 guard let self else { return false }
@@ -226,6 +231,12 @@ final class StatusBarController: NSObject {
                 self.close()
             }
         }
+    }
+
+    /// Esc, and only Esc. Asking a mouse event for its key code raises an exception, and AppKit
+    /// then quietly drops the event: every click in the panel went missing that way.
+    nonisolated static func isEscape(_ event: NSEvent) -> Bool {
+        event.type == .keyDown && event.keyCode == 53
     }
 
     private func removeMonitors() {

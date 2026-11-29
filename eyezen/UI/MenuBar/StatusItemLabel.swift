@@ -55,8 +55,7 @@ struct StatusItemLabel: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
             }
         }
-        // Snug, like the system's own items: the menu bar spaces items out itself.
-        .padding(.horizontal, 4)
+        // No padding: macOS already puts 8 points either side of every menu bar item.
         // Never wrapped or squeezed: the item is made to fit it.
         .fixedSize()
         .foregroundStyle(.primary)
@@ -79,7 +78,7 @@ struct StatusItemLabel: View {
 struct EyeGlyph: View {
     var pose: EyePose
 
-    static let size = CGSize(width: 19, height: 14)
+    static let size = CGSize(width: 18, height: 14)
 
     var body: some View {
         ZStack {
@@ -129,8 +128,10 @@ nonisolated private enum EyeGeometry {
     /// Half the open eye's height.
     static let halfHeight: CGFloat = 5
 
+    /// The eye's corners, just far enough in for the outline's stroke, so nothing around the
+    /// eye takes up room in the menu bar.
     static func corners(in rect: CGRect) -> (left: CGPoint, right: CGPoint) {
-        (CGPoint(x: rect.minX + 1, y: rect.midY), CGPoint(x: rect.maxX - 1, y: rect.midY))
+        (CGPoint(x: rect.minX + 0.7, y: rect.midY), CGPoint(x: rect.maxX - 0.7, y: rect.midY))
     }
 
     /// Control points for the upper and lower lids. Open, they sit a full eye-height either side

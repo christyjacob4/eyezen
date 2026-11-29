@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import Testing
@@ -97,6 +98,24 @@ struct MenuBarTests {
         let blink = pose.blinking
         #expect(blink.openness < 0.1)
         #expect(blink.remaining == pose.remaining && blink.tint == pose.tint)
+    }
+
+    // MARK: Clicks
+
+    @Test func onlyEscClosesThePanelFromTheKeyboardAndClicksAreLeftAlone() throws {
+        // A click must be told apart without asking it for a key code: that raises, and AppKit
+        // then drops the click, which is how the panel's buttons once stopped working.
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                    windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        #expect(!StatusBarController.isEscape(click))
+        let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+                                                isARepeat: false, keyCode: 53))
+        #expect(StatusBarController.isEscape(esc))
+        let space = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                  context: nil, characters: " ", charactersIgnoringModifiers: " ",
+                                                  isARepeat: false, keyCode: 49))
+        #expect(!StatusBarController.isEscape(space))
     }
 
     // MARK: Settings
