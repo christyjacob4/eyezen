@@ -46,18 +46,17 @@ struct StatusItemLabel: View {
         HStack(spacing: 4) {
             EyeGlyph(pose: pose)
             if let time {
-                // Sized for the longest time of its kind, so the item doesn't twitch each
-                // second ("9:59" after "10:00") and shove its neighbours about.
-                Text(time.count > 5 ? "0:00:00" : "00:00")
-                    .hidden()
-                    .overlay(alignment: .leading) { Text(time) }
+                // Digits all the same width, so the item only changes width when the time
+                // gains or loses a digit (at 10:00, say), not every second.
+                Text(time)
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                     .opacity(pose.dimmed ? 0.55 : 1)
                     .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
             }
         }
-        .padding(.horizontal, 6)
+        // Snug, like the system's own items: the menu bar spaces items out itself.
+        .padding(.horizontal, 4)
         // Never wrapped or squeezed: the item is made to fit it.
         .fixedSize()
         .foregroundStyle(.primary)

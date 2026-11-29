@@ -1,36 +1,37 @@
 import AppKit
 import SwiftUI
 
-/// Eyezen's menu bar item and the island that grows out of it.
+/// Eyezen's menu bar item and the panel that drops down from it.
 ///
 /// The item is Eyezen's eye and the time left, drawn live by SwiftUI so it can blink and
-/// animate. A click turns the item into a black pill that grows down into a panel hanging from
-/// the top of the screen; a click anywhere else, Esc, or opening a window from it closes it
-/// again. When the last of the day's rings closes, the island comes out on its own for a few
-/// seconds to say so.
+/// animate. A click highlights it, like any menu bar item, and the panel grows out from under
+/// it; a click anywhere else, the item again, Esc, or opening a window from it closes it. When
+/// the last of the day's rings closes, a small panel comes out on its own for a few seconds to
+/// say so.
 final class StatusBarController: NSObject {
     private unowned let model: AppModel
-    let island = StatusIslandState()
+    let panelState = MenuPanelState()
 
     private var item: NSStatusItem?
-    private var panel: StatusIslandPanel?
+    private var panel: MenuPanelWindow?
     private var monitors: [Any] = []
     private var resignObserver: NSObjectProtocol?
     private var hideTask: Task<Void, Never>?
     private var celebrationTask: Task<Void, Never>?
-    /// Debug only: keeps the island open for screenshots.
+    /// Debug only: keeps the panel open for screenshots.
     private var pinned = false
     /// Bumped on every open and close, so a step scheduled by one never lands after the other.
     private var generation = 0
 
-    /// How long the island stays out to celebrate closing every ring.
+    /// How long the celebration stays out.
     static let celebrationLength: Duration = .milliseconds(3500)
 
     init(model: AppModel) {
         self.model = model
         super.init()
-        island.close = { [weak self] in self?.close() }
-        island.expand = { [weak self] in self?.open() }
+        panelState.close = { [weak self] in self?.close() }
+        panelState.expand = { [weak self] in self?.open() }
+        panelState.onContentHeight = { [weak self] _ in self?.fitWindow() }
         model.rings.onAllClosed = { [weak self] in self?.celebrate() }
     }
 
@@ -61,7 +62,7 @@ final class StatusBarController: NSObject {
         item = nil
     }
 
-    /// Keeps the island open, for demo screenshots.
+    /// Keeps the panel open, for demo screenshots.
     func pinOpen() {
         pinned = true
         open()
@@ -70,104 +71,111 @@ final class StatusBarController: NSObject {
     // MARK: Opening and closing
 
     @objc private func itemClicked(_ sender: Any?) {
-        island.presentation == .open ? close() : open()
+        panelState.presentation == .open ? close() : open()
     }
 
-    /// Opens the island, or turns the celebration into the full panel.
+    /// Opens the panel, or turns the celebration into the full panel.
     func open() {
-        guard island.presentation != .open, let layout = currentLayout() else { return }
+        guard panelState.presentation != .open, let layout = currentLayout() else { return }
         hideTask?.cancel()
         celebrationTask?.cancel()
-        let wasClosed = island.presentation == .closed
-        island.layout = layout
-        island.reloadToday(model)
-        let panel = showPanel(frame: layout.windowFrame, reset: wasClosed)
+        panelState.layout = layout
+        panelState.reloadToday(model)
+        let panel = showPanel()
         panel.makeKey()
         installMonitors()
         present(.open)
+        setHighlighted(true)
     }
 
-    /// Closes the island: the content fades, the panel shrinks back into the pill over the
-    /// item, and the pill fades to show the item again.
+    /// Closes the panel: it fades and settles back towards the item, then goes.
     func close() {
-        guard island.presentation != .closed, !pinned else { return }
+        guard panelState.presentation != .closed, !pinned else { return }
         generation += 1
         celebrationTask?.cancel()
         removeMonitors()
-        let reduceMotion = island.reduceMotion
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.18) : .spring(duration: 0.34, bounce: 0)) {
-            island.presentation = .closed
+        setHighlighted(false)
+        // Clicks go straight through to whatever is underneath while it fades.
+        panel?.ignoresMouseEvents = true
+        withAnimation(panelState.reduceMotion ? .easeOut(duration: 0.15) : .easeIn(duration: 0.14)) {
+            panelState.presentation = .closed
         }
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 100 : 270))
+            try? await Task.sleep(for: .milliseconds(180))
             guard let self, !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.12)) { self.island.visible = false }
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
             self.panel?.orderOut(nil)
         }
     }
 
-    /// Comes out for a few seconds when the last of today's rings closes, then tucks back in,
+    /// Comes out for a few seconds when the last of today's rings closes, then goes again,
     /// unless the pointer has moved onto it. It doesn't take the keyboard from what you're doing.
     private func celebrate() {
-        guard island.presentation == .closed, model.license.isUnlocked, let layout = currentLayout() else { return }
+        guard panelState.presentation == .closed, model.license.isUnlocked, let layout = currentLayout() else { return }
         hideTask?.cancel()
-        island.layout = layout
-        showPanel(frame: layout.windowFrame, reset: true)
+        panelState.layout = layout
+        showPanel()
         installMonitors()
         present(.celebrating)
         celebrationTask = Task { [weak self] in
             try? await Task.sleep(for: Self.celebrationLength)
-            guard let self, !Task.isCancelled, self.island.presentation == .celebrating else { return }
-            if self.pointerIsOnIsland { self.open() } else { self.close() }
+            guard let self, !Task.isCancelled, self.panelState.presentation == .celebrating else { return }
+            if self.pointerIsOnPanel { self.open() } else { self.close() }
         }
     }
 
     @discardableResult
-    private func showPanel(frame: CGRect, reset: Bool) -> StatusIslandPanel {
-        let panel = self.panel ?? makePanel(frame: frame)
+    private func showPanel() -> MenuPanelWindow {
+        let panel = self.panel ?? makePanel()
         self.panel = panel
-        if reset {
-            island.visible = false
-            panel.setFrame(frame, display: true)
-        }
+        panel.setFrame(panelState.layout.windowFrame(height: panelState.contentHeight), display: true)
+        // Said outright: left to work it out from what's drawn, the window server treats a
+        // SwiftUI panel as see-through and every click falls through to the window behind.
+        panel.ignoresMouseEvents = false
         panel.orderFrontRegardless()
         return panel
     }
 
-    private func present(_ presentation: StatusIslandState.Presentation) {
+    private func present(_ presentation: MenuPanelState.Presentation) {
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        island.reduceMotion = reduceMotion
-        island.content = presentation
+        panelState.reduceMotion = reduceMotion
+        withAnimation(.smooth(duration: 0.25)) { panelState.content = presentation }
         generation += 1
         let generation = generation
-        // The pill fades in over the item quickly, then grows on the next frame, so it starts
-        // from exactly where the item is.
-        withAnimation(.easeOut(duration: 0.08)) { island.visible = true }
+        // On the next frame, so the panel grows from where it rests rather than appearing open.
         DispatchQueue.main.async { [self] in
             guard generation == self.generation else { return }
-            // Opening has a touch of spring; closing settles without overshoot.
-            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.44, bounce: 0.18)) {
-                island.presentation = presentation
+            withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(duration: 0.34, bounce: 0.22)) {
+                panelState.presentation = presentation
             }
         }
     }
 
+    /// The window follows the panel's height, so clicks below it reach what's underneath.
+    private func fitWindow() {
+        guard let panel, panel.isVisible else { return }
+        panel.setFrame(panelState.layout.windowFrame(height: panelState.contentHeight), display: true)
+    }
+
+    /// The item stays highlighted while its panel is out, as with any menu bar item.
+    private func setHighlighted(_ highlighted: Bool) {
+        // After the button has finished handling its own click.
+        DispatchQueue.main.async { [weak self] in self?.item?.button?.highlight(highlighted) }
+    }
+
     // MARK: Where it goes
 
-    private func currentLayout() -> StatusIslandLayout? {
+    private func currentLayout() -> MenuPanelLayout? {
         guard let button = item?.button, let window = button.window,
               let screen = window.screen ?? NSScreen.main else { return nil }
         let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
         let menuBar = max(window.frame.height, screen.frame.maxY - screen.visibleFrame.maxY, frame.height)
-        return StatusIslandLayout(item: frame, screen: screen.frame, menuBarHeight: menuBar)
+        return MenuPanelLayout(item: frame, screen: screen.frame, menuBarHeight: menuBar)
     }
 
-    private var pointerIsOnIsland: Bool {
-        let layout = island.layout
-        let window = layout.windowFrame
-        let local = layout.island(height: island.contentHeight)
+    private var pointerIsOnPanel: Bool {
+        let layout = panelState.layout
+        let window = layout.windowFrame(height: panelState.contentHeight)
+        let local = layout.panel(height: panelState.contentHeight)
         let onScreen = CGRect(x: window.minX + local.minX, y: window.maxY - local.maxY, width: local.width, height: local.height)
         return onScreen.insetBy(dx: -4, dy: -4).contains(NSEvent.mouseLocation)
     }
@@ -196,9 +204,10 @@ final class StatusBarController: NSObject {
                     return true
                 }
                 // A click on the item itself toggles through its action instead, and menus
-                // opened from the island (the rhythm picker, say) belong to it.
+                // opened from the panel (the rhythm picker, say) belong to it.
                 let window = NSApp.window(withWindowNumber: windowNumber)
                 let isMenu = (window?.level.rawValue ?? 0) >= NSWindow.Level.popUpMenu.rawValue
+                    && window?.windowNumber != panelNumber
                 if windowNumber != panelNumber, windowNumber != self.item?.button?.window?.windowNumber, !isMenu {
                     self.close()
                 }
@@ -213,7 +222,7 @@ final class StatusBarController: NSObject {
         ) { [weak self] _ in
             // Switching apps with ⌘-Tab, say.
             MainActor.assumeIsolated {
-                guard let self, self.island.presentation == .open else { return }
+                guard let self, self.panelState.presentation == .open else { return }
                 self.close()
             }
         }
@@ -226,9 +235,10 @@ final class StatusBarController: NSObject {
         resignObserver = nil
     }
 
-    private func makePanel(frame: CGRect) -> StatusIslandPanel {
-        let panel = StatusIslandPanel(contentRect: frame)
-        let hosting = StatusIslandHostingView(rootView: StatusIslandRoot(state: island, model: model))
+    private func makePanel() -> MenuPanelWindow {
+        let frame = panelState.layout.windowFrame(height: panelState.contentHeight)
+        let panel = MenuPanelWindow(contentRect: frame)
+        let hosting = MenuPanelHostingView(rootView: MenuPanelRoot(state: panelState, model: model))
         hosting.sizingOptions = []
         hosting.frame = NSRect(origin: .zero, size: frame.size)
         hosting.autoresizingMask = [.width, .height]
@@ -248,7 +258,6 @@ private struct StatusItemRoot: View {
 
     var body: some View {
         LiveStatusLabel()
-            .fixedSize()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { onWidth($0) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(model)
@@ -264,14 +273,14 @@ private final class StatusLabelHostingView: NSHostingView<StatusItemRoot> {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// A borderless panel above the menu bar that doesn't activate Eyezen or show up in the
-/// Dock, the app switcher or Mission Control. It takes the keyboard while open, for Esc.
-private final class StatusIslandPanel: NSPanel {
+/// A borderless panel under the menu bar that doesn't activate Eyezen or show up in the Dock,
+/// the app switcher or Mission Control. It takes the keyboard while open, for Esc.
+private final class MenuPanelWindow: NSPanel {
     init(contentRect: NSRect) {
         super.init(contentRect: contentRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Above the menu bar, so the island covers it around the item. (Don't set
-        // `isFloatingPanel` after this: it resets the level to `.floating`.)
-        level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        // Where menus open from the menu bar. (Don't set `isFloatingPanel` after this: it
+        // resets the level to `.floating`.)
+        level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
         isOpaque = false
@@ -284,12 +293,9 @@ private final class StatusIslandPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-
-    /// Windows are normally kept below the menu bar; this one belongs in it.
-    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 /// Lets the first click on a button work while the panel isn't key yet.
-private final class StatusIslandHostingView: NSHostingView<StatusIslandRoot> {
+private final class MenuPanelHostingView: NSHostingView<MenuPanelRoot> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

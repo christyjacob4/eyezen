@@ -258,7 +258,7 @@ private struct MenuBarMock: View {
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             PopoverMock()
-                .padding(.trailing, 128)
+                .padding(.trailing, 120)
         }
         .frame(width: 600)
         .foregroundStyle(.primary.opacity(0.85))
@@ -269,42 +269,36 @@ private struct MenuBarMock: View {
     }
 }
 
-/// The island that grows out of the item, in miniature.
 private struct PopoverMock: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                ProgressRing(progress: 0.38, lineWidth: 5, track: .white.opacity(0.12))
-                Text("12:24").font(Theme.countdown(15)).foregroundStyle(.white)
+                ProgressRing(progress: 0.62, lineWidth: 5)
+                VStack(spacing: 0) {
+                    Text("12:24").font(Theme.countdown(15))
+                    Text("to break").font(.system(size: 8)).foregroundStyle(.secondary)
+                }
             }
-            .frame(width: 60, height: 60)
+            .frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Break at 2:14 PM").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                Text("Eye Care · 20m/20s").font(.system(size: 11, weight: .semibold))
                 HStack(spacing: 6) {
-                    mini("pause.fill", "Pause", prominent: false)
-                    mini("leaf.fill", "Break now", prominent: true)
+                    mini("pause.fill", "Pause")
+                    mini("leaf.fill", "Break")
                 }
-                HStack(spacing: 5) {
-                    RingsView(rings: DayRings(focus: 0.7, rest: 0.55, eyes: 0.4), lineWidth: 1.8, trackOpacity: 0.25)
-                        .frame(width: 13, height: 13)
-                    Text("3h 12m focused · 7 breaks").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6))
-                }
+                Text("3h 12m focused · 7 breaks").font(.system(size: 10)).foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 16)
-        .padding(.bottom, 18)
-        .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous))
-        .environment(\.colorScheme, .dark)
+        .padding(14)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private func mini(_ symbol: String, _ title: String, prominent: Bool) -> some View {
+    private func mini(_ symbol: String, _ title: String) -> some View {
         Label(title, systemImage: symbol)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(prominent ? Color.black : Color.white)
-            .padding(.horizontal, 9)
+            .font(.system(size: 10, weight: .medium))
+            .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(prominent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.12)), in: Capsule())
+            .background(Color.primary.opacity(0.07), in: Capsule())
     }
 }
 

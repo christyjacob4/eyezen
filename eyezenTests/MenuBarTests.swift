@@ -4,69 +4,58 @@ import Testing
 @testable import eyezen
 
 @MainActor
-@Suite("Menu bar item and island")
-struct StatusBarTests {
+@Suite("Menu bar item and panel")
+struct MenuBarTests {
     /// A 14-inch MacBook Pro: 1728 × 1117 points with a 37-point menu bar, and Eyezen's item,
-    /// 70 points wide, in its usual spot next to the system icons.
+    /// 62 points wide, in its usual spot next to the system icons.
     private let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
-    private let item = CGRect(x: 1218, y: 1080, width: 70, height: 37)
+    private let item = CGRect(x: 1226, y: 1080, width: 62, height: 37)
 
-    private func layout(item: CGRect? = nil, screen: CGRect? = nil) -> StatusIslandLayout {
-        StatusIslandLayout(item: item ?? self.item, screen: screen ?? self.screen, menuBarHeight: 37)
+    private func layout(item: CGRect? = nil, screen: CGRect? = nil) -> MenuPanelLayout {
+        MenuPanelLayout(item: item ?? self.item, screen: screen ?? self.screen, menuBarHeight: 37)
     }
 
-    // MARK: Where the island goes
+    // MARK: Where the panel goes
 
-    @Test func islandHangsFromTheTopOfTheScreenCentredUnderTheItem() {
+    @Test func panelDropsDownJustBelowTheMenuBarCentredUnderTheItem() {
         let layout = layout()
-        let window = layout.windowFrame
-        #expect(window.maxY == screen.maxY)
-        #expect(layout.islandMinX + StatusIslandLayout.width / 2 == item.midX)
-        // The island sits in its window with room for the shadow either side.
-        let island = layout.island(height: 480)
-        #expect(window.minX + island.minX == layout.islandMinX)
-        #expect(island.minY == 0)
-        #expect(island.width == StatusIslandLayout.width)
-        #expect(window.width == StatusIslandLayout.width + 2 * StatusIslandLayout.shadowPadding)
+        #expect(layout.panelMinX + MenuPanelLayout.width / 2 == item.midX)
+        #expect(layout.panelTop == screen.maxY - 37 - MenuPanelLayout.gap)
+        // The panel sits in its window with room for the shadow, at the right place on screen.
+        let window = layout.windowFrame(height: 480)
+        let panel = layout.panel(height: 480)
+        #expect(window.minX + panel.minX == layout.panelMinX)
+        #expect(window.maxY - panel.minY == layout.panelTop)
+        #expect(window.maxY - panel.maxY == layout.panelTop - 480)
+        #expect(panel.width == MenuPanelLayout.width)
+        // It grows from under the middle of the item.
+        #expect(layout.anchorX == 0.5)
     }
 
-    @Test func islandStaysOnScreenNearItsEdges() {
-        // An item near the right edge: the island shifts left, its shoulder clear of the edge.
+    @Test func theWindowNeverCoversTheMenuBar() {
+        // So the item underneath still takes its own clicks, to close the panel again.
+        let window = layout().windowFrame(height: 480)
+        #expect(window.maxY <= screen.maxY - 37)
+    }
+
+    @Test func theWindowFollowsThePanelsHeight() {
+        let layout = layout()
+        let short = layout.windowFrame(height: 120)
+        let tall = layout.windowFrame(height: 600)
+        #expect(short.maxY == tall.maxY)
+        #expect(tall.height - short.height == 480)
+    }
+
+    @Test func panelStaysOnScreenNearItsEdges() {
+        // An item near the right edge: the panel shifts left and grows from nearer its right end.
         let right = layout(item: CGRect(x: 1690, y: 1080, width: 30, height: 37))
-        #expect(right.islandMinX + StatusIslandLayout.width
-                == screen.maxX - StatusIslandLayout.screenMargin - StatusIslandLayout.shoulder)
+        #expect(right.panelMinX + MenuPanelLayout.width == screen.maxX - MenuPanelLayout.screenMargin)
+        #expect(right.anchorX > 0.8)
         // And near the left edge of a second display to the left of this one.
         let other = CGRect(x: -1440, y: 0, width: 1440, height: 900)
-        let left = layout(item: CGRect(x: -1430, y: 863, width: 70, height: 37), screen: other)
-        #expect(left.islandMinX == other.minX + StatusIslandLayout.screenMargin + StatusIslandLayout.shoulder)
-    }
-
-    @Test func closedIslandIsAPillExactlyOverTheItem() {
-        let layout = layout()
-        let window = layout.windowFrame
-        let itemInWindow = layout.itemInWindow
-        // Window coordinates have their origin at the top left.
-        #expect(window.minX + itemInWindow.minX == item.minX)
-        #expect(window.maxY - itemInWindow.minY == item.maxY)
-        #expect(itemInWindow.size == item.size)
-        let pill = layout.pill
-        #expect(pill.minX == itemInWindow.minX && pill.width == item.width)
-        #expect(pill.height == StatusIslandLayout.pillHeight)
-        #expect(pill.midY == itemInWindow.midY)
-    }
-
-    @Test func theItemKeepsItsPlaceInTheIslandsTopRow() {
-        let layout = layout()
-        let inIsland = layout.itemInIsland
-        #expect(layout.islandMinX + inIsland.minX == item.minX)
-        // Centred, so there's the same room for the status on one side and the buttons on the other.
-        #expect(abs(inIsland.minX - (StatusIslandLayout.width - inIsland.maxX)) < 0.5)
-    }
-
-    @Test func islandNeverOutgrowsItsWindow() {
-        let layout = layout()
-        #expect(layout.island(height: 5000).height == StatusIslandLayout.maxHeight)
-        #expect(layout.windowFrame.height == StatusIslandLayout.maxHeight + StatusIslandLayout.shadowPadding)
+        let left = layout(item: CGRect(x: -1430, y: 863, width: 62, height: 37), screen: other)
+        #expect(left.panelMinX == other.minX + MenuPanelLayout.screenMargin)
+        #expect(left.anchorX < 0.2)
     }
 
     // MARK: The eye

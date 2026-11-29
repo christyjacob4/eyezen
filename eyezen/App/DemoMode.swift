@@ -12,9 +12,8 @@ import UniformTypeIdentifiers
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
-/// `panel` runs the timer a few minutes in and opens the island from the menu bar item, kept open.
-/// `islandrender` draws the menu bar item in each state and the island closed, open, celebrating, paused and on a
-/// break to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
+/// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -237,7 +236,7 @@ enum DemoMode {
             case "island":
                 fastForward(model, by: 460)
                 model.statusBar.pinOpen()
-            case "islandrender": await renderStatus(model)
+            case "menubarrender": renderStatus(model)
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -271,9 +270,8 @@ enum DemoMode {
         model.engine.tick()
     }
 
-    /// Draws the menu bar item in each state, and the island that grows out of it (closed, open,
-    /// celebrating, paused and on a break) over a stand-in menu bar, through `ImageRenderer`, so
-    /// they can be checked without a screen (or with the screen locked).
+    /// Draws the menu bar item in each state, on light and dark menu bars, through
+    /// `ImageRenderer`, so it can be checked without a screen (or with the screen locked).
     /// Draws a long break's screen offscreen: on a laptop, on a short screen and, calmer, on a
     /// second display.
     private static func renderBreak(_ model: AppModel) {
@@ -298,13 +296,10 @@ enum DemoMode {
         write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
     }
 
-    private static func renderStatus(_ model: AppModel) async {
+    private static func renderStatus(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        fastForward(model, by: 460)
-        model.suppressesBreakOverlay = true
-
         func write(_ name: String, _ view: some View, scale: CGFloat = 2) {
             let renderer = ImageRenderer(content: view)
             renderer.scale = scale
@@ -337,35 +332,6 @@ enum DemoMode {
             }
         }
         write("menubar-items", strip, scale: 4)
-
-        // The island over a stand-in menu bar: Eyezen's item in its usual spot on a 1512-point screen.
-        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-        let layout = StatusIslandLayout(item: CGRect(x: 1020, y: 945, width: 72, height: 37), screen: screen, menuBarHeight: 37)
-        func island(_ name: String, _ presentation: StatusIslandState.Presentation) async {
-            let state = StatusIslandState()
-            state.layout = layout
-            state.reloadToday(model)
-            state.content = presentation == .closed ? .open : presentation
-            state.presentation = presentation
-            state.visible = true
-            let size = layout.windowFrame.size
-            let view = StatusIslandRoot(state: state, model: model)
-                .frame(width: size.width, height: size.height)
-                .background(alignment: .top) { StandInMenuBar(layout: layout) }
-            // Once to measure the content, then again at its height.
-            write(name, view)
-            try? await Task.sleep(for: .milliseconds(150))
-            write(name, view)
-        }
-        await island("island-closed", .closed)
-        await island("island-open", .open)
-        await island("island-celebrating", .celebrating)
-        model.togglePause()
-        await island("island-open-paused", .open)
-        model.togglePause()
-        model.engine.startBreak(kind: .short, duration: 20)
-        fastForward(model, by: 6)
-        await island("island-open-break", .open)
     }
 
     /// Renders the share card in every layout and theme through the real renderer.
@@ -562,37 +528,4 @@ private func windowImage(_ windowNumber: Int) -> CGImage? {
 private extension Double {
     var nonZero: Double? { self == 0 ? nil : self }
 }
-/// A menu bar for the island renders: a pale bar with a few system icons around Eyezen's item.
-private struct StandInMenuBar: View {
-    let layout: StatusIslandLayout
-
-    var body: some View {
-        let item = layout.itemInWindow
-        ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [Color(hex: 0x9DB7D5), Color(hex: 0xD9E3EE)], startPoint: .top, endPoint: .bottom)
-            Color.white.opacity(0.35).frame(height: layout.menuBarHeight)
-            StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 740, duration: 1200), time: "12:20")
-                .frame(width: item.width, height: item.height)
-                .offset(x: item.minX, y: item.minY)
-            HStack(spacing: 18) {
-                Image(systemName: "wifi")
-                Image(systemName: "battery.75percent")
-                Image(systemName: "switch.2")
-            }
-            .font(.system(size: 13))
-            .frame(height: layout.menuBarHeight)
-            .offset(x: item.maxX + 14)
-            HStack(spacing: 18) {
-                Image(systemName: "cloud")
-                Image(systemName: "cup.and.saucer")
-            }
-            .font(.system(size: 13))
-            .frame(height: layout.menuBarHeight)
-            .offset(x: item.minX - 74)
-        }
-        .foregroundStyle(.black.opacity(0.85))
-        .environment(\.colorScheme, .light)
-    }
-}
-
 #endif

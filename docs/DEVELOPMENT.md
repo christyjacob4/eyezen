@@ -26,8 +26,8 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
 "$APP" -EyezenDemo onboarding -EyezenOnboardingStep 3      # open onboarding at a step (0–6)
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
-"$APP" -EyezenDemo panel                                    # the island, opened from the menu bar item and kept open, mid-countdown
-"$APP" -EyezenDemo islandrender -EyezenSnapshot /tmp/island # the menu bar item's states and the island's, as PNGs, no screen needed
+"$APP" -EyezenDemo panel                                    # the menu bar panel, opened from the item and kept open, mid-countdown
+"$APP" -EyezenDemo menubarrender -EyezenSnapshot /tmp/item  # the menu bar item in each state, as PNGs, no screen needed
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
 "$APP" -EyezenDemo medalrender -EyezenSnapshot /tmp/medals  # every award medal (light and dark), the showcase and a detail, as PNGs
 ```
