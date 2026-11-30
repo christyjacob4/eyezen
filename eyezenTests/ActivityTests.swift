@@ -221,3 +221,20 @@ struct SiteIconTests {
         #expect(!Preferences(defaults: defaults).showSiteIcons)
     }
 }
+
+@Suite("Private browsing")
+struct PrivateBrowsingTests {
+    @Test func safariAndFirefoxPrivateWindowsAreRecognisedByTheirTitles() {
+        #expect(BrowserTabReader.isPrivateWindowTitle("Apple, Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("Start Page — Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("GitHub — Mozilla Firefox Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("Private Browsing"))
+    }
+
+    @Test func ordinaryWindowsAreNot() {
+        #expect(!BrowserTabReader.isPrivateWindowTitle("YouTube"))
+        #expect(!BrowserTabReader.isPrivateWindowTitle("Private Browsing tips — Apple Support"))
+        #expect(!BrowserTabReader.isPrivateWindowTitle(nil))
+        #expect(!BrowserTabReader.isPrivateWindowTitle(""))
+    }
+}

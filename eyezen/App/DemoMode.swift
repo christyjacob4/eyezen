@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
+/// `tabprobe` asks each running browser whether its front window is private, and prints only that.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -241,6 +242,7 @@ enum DemoMode {
             case "menubarrender": renderStatus(model)
             case "panelprobe": await probePanel(model)
             case "siteicons": showSiteIcons(model)
+            case "tabprobe": probeTabs()
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -321,6 +323,24 @@ enum DemoMode {
         let after = model.engine.pauseReasons.contains(.manual)
         log(after != before ? "Pause took the click" : "Pause did NOT take the click")
         NSApp.terminate(nil)
+    }
+
+    /// Asks each running browser that Eyezen may script what its front window is, printing only
+    /// whether it's private and whether a page came back, never the page. Uses the real reader.
+    private static func probeTabs() {
+        let reader = BrowserTabReader()
+        Task { @MainActor in
+            for app in NSWorkspace.shared.runningApplications {
+                guard let id = app.bundleIdentifier, AppCatalog.browserFamily(id) != nil else { continue }
+                let title = WindowTitleReader.focusedWindowTitle(pid: app.processIdentifier)
+                let tab = await reader.activeTab(bundleID: id, pid: app.processIdentifier, windowTitle: title, force: true)
+                let line = "[tabprobe] \(id): " + (tab.map { "private=\($0.isPrivate) page=\($0.url?.isEmpty == false)" } ?? "no answer")
+                    + " privateTitle=\(BrowserTabReader.isPrivateWindowTitle(title))"
+                    + " permission=\(BrowserTabReader.permission(for: id, ask: false))\n"
+                FileHandle.standardError.write(Data(line.utf8))
+            }
+            NSApp.terminate(nil)
+        }
     }
 
     /// The Sites list's rows with each sample site's icon, light and dark, in a window.

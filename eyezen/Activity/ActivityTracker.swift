@@ -234,14 +234,21 @@ final class ActivityTracker {
         let windowTitle = (isBrowser || (prefs.trackWindowTitles && AppCatalog.wantsTitle(bundleID)))
             ? WindowTitleReader.focusedWindowTitle(pid: app.processIdentifier) : nil
 
-        if prefs.trackBrowserTabs, isBrowser,
+        // A private window shows as just that: no site, page title or address. Safari and
+        // Firefox say so in the window's title, so the tab isn't even asked for; Chrome's
+        // family says so when asked.
+        var isPrivate = isBrowser && BrowserTabReader.isPrivateWindowTitle(windowTitle)
+        if prefs.trackBrowserTabs, isBrowser, !isPrivate,
            let tab = await browser.activeTab(bundleID: bundleID, pid: app.processIdentifier,
                                              windowTitle: windowTitle, force: appSwitched) {
-            url = tab.url
-            domain = AppCatalog.domain(from: tab.url)
-            title = tab.title
+            isPrivate = tab.isPrivate
+            if !isPrivate {
+                url = tab.url
+                domain = AppCatalog.domain(from: tab.url)
+                title = tab.title
+            }
         }
-        if title == nil, prefs.trackWindowTitles, AppCatalog.wantsTitle(bundleID) {
+        if !isPrivate, title == nil, prefs.trackWindowTitles, AppCatalog.wantsTitle(bundleID) {
             title = windowTitle
         }
         if AppCatalog.terminals.contains(bundleID), prefs.trackClaudeCode, let live = await claude.liveSession() {
@@ -256,7 +263,8 @@ final class ActivityTracker {
         return Context(
             bundleID: bundleID,
             appName: appName,
-            title: prefs.trackWindowTitles ? AppCatalog.cleanTitle(title, appName: appName) : nil,
+            title: isPrivate ? BrowserTabReader.privateTitle
+                : prefs.trackWindowTitles ? AppCatalog.cleanTitle(title, appName: appName) : nil,
             domain: domain,
             url: prefs.storeFullURLs ? url : nil,
             context: extra,
