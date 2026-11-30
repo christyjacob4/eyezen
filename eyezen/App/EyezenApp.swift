@@ -6,16 +6,13 @@ struct EyezenApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let model = AppModel.shared
 
-    var body: some Scene {
-        MenuBarExtra {
-            MenuBarPanel()
-                .environment(model)
-        } label: {
-            MenuBarLabel()
-                .environment(model)
-        }
-        .menuBarExtraStyle(.window)
+    init() {
+        // Before the menu bar item is created (at launch, by `StatusBarController`), so it
+        // lands next to the system icons.
+        if !SharedModelContainer.isRunningTests { StatusItemPosition.apply() }
+    }
 
+    var body: some Scene {
         Window("Eyezen", id: WindowID.dashboard) {
             DashboardView()
                 .environment(model)

@@ -27,11 +27,15 @@ final class AppModel {
     @ObservationIgnored let notifications = NotificationService()
     @ObservationIgnored let media = MediaController()
     @ObservationIgnored private(set) lazy var overlay = BreakOverlayController(model: self)
-    @ObservationIgnored private(set) lazy var island = IslandController(model: self)
+    @ObservationIgnored private(set) lazy var statusBar = StatusBarController(model: self)
     @ObservationIgnored var openWindowAction: OpenWindowAction?
+    #if DEBUG
+    /// Demo renders draw the break screen offscreen instead of covering the displays.
+    @ObservationIgnored var suppressesBreakOverlay = false
+    #endif
 
     /// What the dashboard window shows: one of its pages or a settings pane. Kept here so
-    /// the menu bar, the notch, shortcuts and ⌘, can open the window at the right place.
+    /// the menu bar, shortcuts and ⌘, can open the window at the right place.
     var dashboardRoute: DashboardRoute = .page(.today) {
         didSet { if case .page(let page) = dashboardRoute { lastDashboardPage = page } }
     }
@@ -119,9 +123,9 @@ final class AppModel {
         prefs.launchAtLogin = LoginItem.isEnabled
         registerHotKeys()
         watchPreferences()
-        island.start()
+        statusBar.start()
         #if DEBUG
-        if DemoMode.isOn { DemoMode.seed(stats.context) }
+        if DemoMode.isOn, DemoMode.storePath == nil { DemoMode.seed(stats.context) }
         #endif
         rings.onAwardEarned = { [weak self] award in self?.notifications.postAward(award) }
         rings.reload()
@@ -151,7 +155,7 @@ final class AppModel {
         tracker.stop()
         smartPause.stop()
         overlay.hide(animated: false)
-        island.stop()
+        statusBar.stop()
     }
 
     // MARK: Commands
@@ -278,7 +282,11 @@ final class AppModel {
             notifications.clearPreBreak()
             SoundPlayer.play(prefs.activeBreakStartSound, volume: prefs.soundVolume)
             if prefs.pauseMediaDuringBreaks { media.pauseIfPlaying() }
+            #if DEBUG
+            if !suppressesBreakOverlay { overlay.show() }
+            #else
             overlay.show()
+            #endif
 
         case .breakEnded(let kind, let outcome, let rested, let startedAt):
             stats.recordBreak(kind: kind, outcome: outcome, start: startedAt, end: t, rested: rested,
@@ -347,12 +355,6 @@ final class AppModel {
 
         watchers.append(PreferenceWatch({ prefs.globalShortcutsEnabled }) { [weak self] _, enabled in
             enabled ? self?.registerHotKeys() : HotKeyCenter.shared.unregisterAll()
-        })
-
-        watchers.append(PreferenceWatch({
-            [prefs.notchIslandEnabled, prefs.notchIslandEars, prefs.notchIslandWithoutNotch]
-        }) { [weak self] _, _ in
-            self?.island.update()
         })
 
         watchers.append(PreferenceWatch({ prefs.launchAtLogin }) { _, enabled in

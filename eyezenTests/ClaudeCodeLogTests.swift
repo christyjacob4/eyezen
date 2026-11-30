@@ -115,4 +115,30 @@ struct ClaudeCodeLogTests {
         let live = await ClaudeCodeLog.liveSession(root: root, now: now, window: 300)
         #expect(live?.projectName == "eyezen")
     }
+
+    @Test func aGrowingTranscriptIsReadOnlyWhereItGrew() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "eyezen-index-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "s.jsonl")
+        let index = ClaudeTranscriptIndex()
+
+        try Data((line(user(0, "First")) + "\n").utf8).write(to: file)
+        #expect(await index.digest(of: file)?.events.count == 1)
+
+        // Claude Code appends; a half-written line waits until it's whole.
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data((line(assistant(30)) + "\n" + "{\"type\":\"us").utf8))
+        try handle.close()
+        let grown = try #require(await index.digest(of: file))
+        #expect(grown.events.count == 2)
+        #expect(grown.session(from: .distantPast, to: .distantFuture, fallbackID: "s")?.promptCount == 1)
+
+        // Rewritten shorter: read again from the start.
+        try Data((line(user(60, "Again")) + "\n").utf8).write(to: file)
+        let rewritten = try #require(await index.digest(of: file))
+        #expect(rewritten.events.count == 1)
+        #expect(rewritten.session(from: .distantPast, to: .distantFuture, fallbackID: "s")?.title == "Again")
+    }
 }

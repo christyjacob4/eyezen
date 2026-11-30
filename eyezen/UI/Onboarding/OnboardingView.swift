@@ -195,7 +195,7 @@ private struct MenuBarStep: View {
     var body: some View {
         StepLayout(
             title: "Eyezen lives in your menu bar",
-            subtitle: "Click the ring to see your timer, pause, or take a break early. Or use the shortcuts from anywhere."
+            subtitle: "Click the eye to see your timer, pause, or take a break early. Or use the shortcuts from anywhere."
         ) {
             VStack(spacing: 26) {
                 MenuBarMock()
@@ -206,9 +206,6 @@ private struct MenuBarStep: View {
             }
         } footer: {
             VStack(spacing: 6) {
-                Text("On a Mac with a notch, point at the notch to open Eyezen, even when the menu bar is full.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
                 Button {
                     Permissions.openMenuBarSettings()
                 } label: {
@@ -242,19 +239,15 @@ private struct MenuBarMock: View {
                 Text("File").font(.system(size: 12))
                 Text("Edit").font(.system(size: 12))
                 Spacer()
-                HStack(spacing: 5) {
-                    Image(nsImage: MenuBarIcon.image(for: .focusing, progress: 0.38))
-                        .renderingMode(.template)
-                    Text("12:24").font(.system(size: 12)).monospacedDigit()
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Theme.accent.opacity(0.18), in: Capsule())
-                .overlay(
-                    Capsule()
-                        .strokeBorder(Theme.accent.opacity(pulse ? 0 : 0.7), lineWidth: 1.5)
-                        .scaleEffect(pulse ? 1.35 : 1)
-                )
+                StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 744, duration: 1200), time: "12:24")
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 3)
+                    .background(Theme.accent.opacity(0.18), in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Theme.accent.opacity(pulse ? 0 : 0.7), lineWidth: 1.5)
+                            .scaleEffect(pulse ? 1.35 : 1)
+                    )
                 Image(systemName: "wifi").font(.system(size: 12))
                 Image(systemName: "battery.75percent").font(.system(size: 13))
                 Image(systemName: "switch.2").font(.system(size: 12))
@@ -265,7 +258,7 @@ private struct MenuBarMock: View {
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             PopoverMock()
-                .padding(.trailing, 148)
+                .padding(.trailing, 120)
         }
         .frame(width: 600)
         .foregroundStyle(.primary.opacity(0.85))

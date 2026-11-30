@@ -156,4 +156,85 @@ struct AppCatalogTests {
         #expect(!AppCatalog.isBrowser("com.googlecode.iterm2"))
         #expect(AppCatalog.isBrowser("com.google.Chrome"))
     }
+
+    @Test func overlappingStretchesAreCountedOnce() {
+        let at = { (minute: Int) in Date(timeIntervalSinceReferenceDate: TimeInterval(minute * 60)) }
+        let record = { (start: Int, end: Int, app: String) in
+            SegmentRecord(start: at(start), end: at(end), bundleID: app, appName: app, category: .coding)
+        }
+        let cleaned = SegmentRecord.withoutOverlaps([
+            record(0, 30, "A"),
+            record(0, 30, "A"),   // the same stretch twice, from two copies recording
+            record(20, 50, "B"),  // overlaps the end of the first
+            record(35, 45, "C"),  // inside B
+            record(60, 70, "D"),
+        ])
+        #expect(cleaned.map(\.bundleID) == ["A", "B", "D"])
+        #expect(cleaned[1].start == at(30) && cleaned[1].end == at(50))
+        #expect(cleaned.reduce(0) { $0 + $1.duration } == 60 * 60)
+    }
+
+    @Test func recordingPicksUpAgainWhenAPauseNoLongerHolds() {
+        let now = Date(timeIntervalSinceReferenceDate: 10_000)
+        let awake = SystemActivity.AwayState()
+        // Woke from sleep, but "the display woke" never came: nothing holds any more.
+        #expect(ActivityTracker.reasonsStillHolding(["display", "system"], away: awake,
+                                                    sleptAt: now.addingTimeInterval(-4 * 3600), now: now).isEmpty)
+        // Still locked: that one holds.
+        var locked = awake
+        locked.screenLocked = true
+        #expect(ActivityTracker.reasonsStillHolding(["lock", "display"], away: locked, sleptAt: nil, now: now) == ["lock"])
+        // Just told it's going to sleep: hold on, it may not be asleep yet.
+        #expect(ActivityTracker.reasonsStillHolding(["system"], away: awake,
+                                                    sleptAt: now.addingTimeInterval(-5), now: now) == ["system"])
+    }
+}
+
+@Suite("Site icons")
+struct SiteIconTests {
+    @Test func onlyPublicSitesAreAskedForTheirIcon() {
+        for domain in ["youtube.com", "app.azad.pro", "amazon.ae", "news.ycombinator.com", "my-site.co.uk"] {
+            #expect(SiteIcons.isFetchable(domain), "\(domain)")
+        }
+        for domain in ["localhost", "192.168.1.20", "printer.local", "dev.localhost", "nas.lan", "", ".com", "a b.com", "café.fr"] {
+            #expect(!SiteIcons.isFetchable(domain), "\(domain)")
+        }
+    }
+
+    @Test func aWebPageIsNotAnIcon() {
+        // Plenty of sites answer a missing favicon with their 404 page.
+        #expect(!SiteIcons.isImage(Data("<!doctype html><title>Not found</title>".utf8)))
+        #expect(!SiteIcons.isImage(Data()))
+        // A 1×1 PNG is.
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==")!
+        #expect(SiteIcons.isImage(png))
+    }
+
+    @Test func siteIconsAreOnUnlessTurnedOff() {
+        let name = "eyezen.tests.siteicons"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defer { defaults.removePersistentDomain(forName: name) }
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.showSiteIcons)
+        prefs.showSiteIcons = false
+        #expect(!Preferences(defaults: defaults).showSiteIcons)
+    }
+}
+
+@Suite("Private browsing")
+struct PrivateBrowsingTests {
+    @Test func safariAndFirefoxPrivateWindowsAreRecognisedByTheirTitles() {
+        #expect(BrowserTabReader.isPrivateWindowTitle("Apple, Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("Start Page — Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("GitHub — Mozilla Firefox Private Browsing"))
+        #expect(BrowserTabReader.isPrivateWindowTitle("Private Browsing"))
+    }
+
+    @Test func ordinaryWindowsAreNot() {
+        #expect(!BrowserTabReader.isPrivateWindowTitle("YouTube"))
+        #expect(!BrowserTabReader.isPrivateWindowTitle("Private Browsing tips — Apple Support"))
+        #expect(!BrowserTabReader.isPrivateWindowTitle(nil))
+        #expect(!BrowserTabReader.isPrivateWindowTitle(""))
+    }
 }

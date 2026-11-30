@@ -23,10 +23,15 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo dashboard            # also: activity, breaks, exercises, panel, break, longbreak, settings, onboarding, move
 "$APP" -EyezenDemo settings -EyezenSettingsPane timer  # Settings open in the dashboard, at a pane
 "$APP" -EyezenDemo panel -EyezenAppearance dark
+"$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
 "$APP" -EyezenDemo onboarding -EyezenOnboardingStep 3      # open onboarding at a step (0–6)
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
-"$APP" -EyezenDemo island -EyezenIslandExpanded YES        # the notch island, kept open, mid-countdown
-"$APP" -EyezenDemo islandrender -EyezenSnapshot /tmp/island # the island's states as PNGs, no screen needed
+"$APP" -EyezenDemo panel                                    # the menu bar panel, opened from the item and kept open, mid-countdown
+"$APP" -EyezenDemo menubarrender -EyezenSnapshot /tmp/item  # the menu bar item in each state, as PNGs, no screen needed
+"$APP" -EyezenDemo panelprobe 2>&1 | grep probe             # clicks Pause in the open panel from inside the app; says whether it took
+"$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
+"$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
+"$APP" -EyezenDemo medalrender -EyezenSnapshot /tmp/medals  # every award medal (light and dark), the showcase and a detail, as PNGs
 ```
 
 To try *Move to Applications* without touching `/Applications`, run the app from any disk image with `-EyezenApplicationsDir /tmp/apps`.

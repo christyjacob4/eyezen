@@ -11,18 +11,10 @@ final class Preferences {
 
     var onboardingVersion: Int { didSet { set(onboardingVersion, .onboardingVersion) } }
     var launchAtLogin: Bool { didSet { set(launchAtLogin, .launchAtLogin) } }
-    var showTimeInMenuBar: Bool { didSet { set(showTimeInMenuBar, .showTimeInMenuBar) } }
+    /// The time left beside the eye in the menu bar. Off, the eye's ring still shows it.
+    var menuBarShowsTime: Bool { didSet { set(menuBarShowsTime, .showTimeInMenuBar) } }
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }
-
-    // MARK: Notch
-
-    /// Pointing at the notch opens Eyezen, for when the menu bar is too full to show its ring.
-    var notchIslandEnabled: Bool { didSet { set(notchIslandEnabled, .notchIslandEnabled) } }
-    /// A small ring and countdown on either side of the notch.
-    var notchIslandEars: Bool { didSet { set(notchIslandEars, .notchIslandEars) } }
-    /// On displays without a notch, an invisible strip at the top centre opens the same panel.
-    var notchIslandWithoutNotch: Bool { didSet { set(notchIslandWithoutNotch, .notchIslandWithoutNotch) } }
 
     // MARK: Timer
 
@@ -73,6 +65,8 @@ final class Preferences {
     var trackWindowTitles: Bool { didSet { set(trackWindowTitles, .trackWindowTitles) } }
     var trackClaudeCode: Bool { didSet { set(trackClaudeCode, .trackClaudeCode) } }
     var storeFullURLs: Bool { didSet { set(storeFullURLs, .storeFullURLs) } }
+    /// Each site's own icon in the Sites list, fetched once from the site itself.
+    var showSiteIcons: Bool { didSet { set(showSiteIcons, .showSiteIcons) } }
     var excludedBundleIDs: [String] { didSet { set(excludedBundleIDs, .excludedBundleIDs) } }
     /// What closes the Focus ring each day, in minutes.
     var focusGoalMinutes: Int { didSet { set(focusGoalMinutes, .focusGoalMinutes) } }
@@ -89,13 +83,9 @@ final class Preferences {
 
         onboardingVersion = value(.onboardingVersion, 0)
         launchAtLogin = value(.launchAtLogin, false)
-        showTimeInMenuBar = value(.showTimeInMenuBar, true)
+        menuBarShowsTime = value(.showTimeInMenuBar, true)
         globalShortcutsEnabled = value(.globalShortcutsEnabled, true)
         dailyBreakGoal = value(.dailyBreakGoal, 12)
-
-        notchIslandEnabled = value(.notchIslandEnabled, true)
-        notchIslandEars = value(.notchIslandEars, true)
-        notchIslandWithoutNotch = value(.notchIslandWithoutNotch, false)
 
         mode = FocusMode(rawValue: value(.mode, "")) ?? .eyeCare
         modeBeforeFocusFilter = FocusMode(rawValue: value(.modeBeforeFocusFilter, ""))
@@ -137,6 +127,7 @@ final class Preferences {
         trackWindowTitles = value(.trackWindowTitles, true)
         trackClaudeCode = value(.trackClaudeCode, true)
         storeFullURLs = value(.storeFullURLs, false)
+        showSiteIcons = value(.showSiteIcons, true)
         excludedBundleIDs = value(.excludedBundleIDs, [String]())
         focusGoalMinutes = value(.focusGoalMinutes, 240)
         eyesGoal = value(.eyesGoal, 6)
@@ -194,12 +185,9 @@ final class Preferences {
 
     private func copy(from other: Preferences) {
         launchAtLogin = other.launchAtLogin
-        showTimeInMenuBar = other.showTimeInMenuBar
+        menuBarShowsTime = other.menuBarShowsTime
         globalShortcutsEnabled = other.globalShortcutsEnabled
         dailyBreakGoal = other.dailyBreakGoal
-        notchIslandEnabled = other.notchIslandEnabled
-        notchIslandEars = other.notchIslandEars
-        notchIslandWithoutNotch = other.notchIslandWithoutNotch
         mode = other.mode
         customFocusMinutes = other.customFocusMinutes
         customBreakSeconds = other.customBreakSeconds
@@ -236,6 +224,7 @@ final class Preferences {
         trackWindowTitles = other.trackWindowTitles
         trackClaudeCode = other.trackClaudeCode
         storeFullURLs = other.storeFullURLs
+        showSiteIcons = other.showSiteIcons
         excludedBundleIDs = other.excludedBundleIDs
         focusGoalMinutes = other.focusGoalMinutes
         eyesGoal = other.eyesGoal
@@ -250,7 +239,6 @@ final class Preferences {
 
     enum Key: String, CaseIterable {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
-        case notchIslandEnabled, notchIslandEars, notchIslandWithoutNotch
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
         case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds
@@ -260,7 +248,7 @@ final class Preferences {
         case pauseForCalls, pauseWhenIdle, idleMinutes, pauseWhenLocked, pauseForFullscreen, pauseForGames
         case focusAppBundleIDs, modeBeforeFocusFilter
         case skipWeekends, workingHoursEnabled, workStartHour, workEndHour
-        case trackingEnabled, trackBrowserTabs, trackWindowTitles, trackClaudeCode, storeFullURLs
+        case trackingEnabled, trackBrowserTabs, trackWindowTitles, trackClaudeCode, storeFullURLs, showSiteIcons
         case excludedBundleIDs, appCategories, siteCategories, retentionDays
         case focusGoalMinutes, eyesGoal
     }

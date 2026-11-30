@@ -166,9 +166,12 @@ final class StatsStore {
             let day = calendar.startOfDay(for: session.startTime)
             var record = days[day] ?? RingDay(date: day)
             for id in session.exerciseIDs.split(separator: ",") {
-                guard let exercise = ExerciseLibrary.exercise(id: String(id)), exercise.focus == .eyes else { continue }
+                guard let exercise = ExerciseLibrary.exercise(id: String(id)) else { continue }
+                if exercise.id == ExerciseLibrary.hydrate.id { record.water += 1 }
+                guard exercise.focus == .eyes else { continue }
                 record.eyeExercises += 1
                 if exercise.id == ExerciseLibrary.farFocus.id { record.farFocus += 1 }
+                if exercise.id == ExerciseLibrary.blinkReset.id { record.blinks += 1 }
             }
             days[day] = record
         }

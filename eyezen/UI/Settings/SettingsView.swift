@@ -89,7 +89,14 @@ private struct GeneralPane: View {
         Form {
             Section {
                 Toggle("Open Eyezen at login", isOn: $prefs.launchAtLogin)
-                Toggle("Show countdown in the menu bar", isOn: $prefs.showTimeInMenuBar)
+            }
+
+            Section {
+                Toggle("Show the time left", isOn: $prefs.menuBarShowsTime)
+            } header: {
+                Text("Menu bar")
+            } footer: {
+                Text("Eyezen sits beside the system icons, where it stays in view. Without the time, the ring in its eye still shows how long is left.")
             }
 
             Section {
@@ -104,18 +111,6 @@ private struct GeneralPane: View {
                 Text(prefs.proUnlocked
                      ? "Close all three rings each day: time focused, breaks taken, and guided eye exercises finished during breaks."
                      : "The break goal counts towards your day. The rings, with all three goals, come with Eyezen Pro.")
-            }
-
-            Section {
-                Toggle("Show Eyezen in the notch", isOn: $prefs.notchIslandEnabled)
-                Toggle("Show the timer beside the notch", isOn: $prefs.notchIslandEars)
-                    .disabled(!prefs.notchIslandEnabled)
-                Toggle("On displays without a notch, open it from the top edge", isOn: $prefs.notchIslandWithoutNotch)
-                    .disabled(!prefs.notchIslandEnabled)
-            } header: {
-                Text("Notch")
-            } footer: {
-                Text("Point at the notch to see your timer and controls, even when the menu bar is too full for macOS to show Eyezen.")
             }
 
             Section {

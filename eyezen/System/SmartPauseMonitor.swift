@@ -58,6 +58,12 @@ final class SmartPauseMonitor {
 
     /// Re-checks every condition and reports what changed.
     func evaluate() {
+        // Notifications set these, but the one that clears them doesn't always come (waking
+        // from sleep can leave "the display slept" unanswered), so check what's actually true.
+        let away = SystemActivity.awayState()
+        if screenLocked, !away.screenLocked { screenLocked = false }
+        if displayAsleep, !away.displaysAsleep { displayAsleep = false }
+        if sessionInactive, !away.sessionInactive { sessionInactive = false }
         let t = now()
         var next: Set<PauseReason> = []
 

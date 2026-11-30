@@ -5,6 +5,23 @@ import CoreMediaIO
 
 /// Low-level, permission-free probes of what the Mac is doing.
 enum SystemActivity {
+    /// Whether nobody can be using the Mac right now, read fresh rather than from
+    /// notifications, which don't always come in pairs.
+    nonisolated struct AwayState: Equatable, Sendable {
+        var screenLocked = false
+        var displaysAsleep = false
+        var sessionInactive = false
+    }
+
+    static func awayState() -> AwayState {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any] ?? [:]
+        return AwayState(
+            screenLocked: session["CGSSessionScreenIsLocked"] as? Bool ?? false,
+            displaysAsleep: CGDisplayIsAsleep(CGMainDisplayID()) != 0,
+            sessionInactive: !(session[kCGSessionOnConsoleKey as String] as? Bool ?? true)
+        )
+    }
+
     /// Seconds since the last keyboard, mouse or trackpad input.
     static func idleSeconds() -> TimeInterval {
         // ~0 is kCGAnyInputEventType.

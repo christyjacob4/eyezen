@@ -6,17 +6,24 @@ import UniformTypeIdentifiers
 
 /// Debug-only sample data and window presentation for screenshots and design work.
 ///
-/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install|island`.
+/// Launch with `-EyezenDemo panel|dashboard|activity|breaks|exercises|break|longbreak|settings|onboarding|move|install`.
 /// `awards` opens the Awards page, `award` shows the new-award card, `awardshare` renders an award's pictures to `-EyezenSnapshot dir`.
+/// `medalrender` draws every medal (light and dark), the showcase lineup and an award's detail to PNGs there.
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
-/// `island` runs the timer a few minutes in; add `-EyezenIslandExpanded YES` to keep the notch island open.
-/// `islandrender` draws the island closed (early, late, last minute), open and paused to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
+/// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
+/// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
+/// `tabprobe` asks each running browser whether its front window is private, and prints only that.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
     static let target: String? = UserDefaults.standard.string(forKey: "EyezenDemo")
+    /// `-EyezenDemoStore path`: show a COPY of a real store (never the live one) instead of
+    /// sample data, to look into a bug someone sees in their own data.
+    static let storePath: String? = UserDefaults.standard.string(forKey: "EyezenDemoStore")
     static var isOn: Bool { target != nil }
 
     static let defaults: UserDefaults = {
@@ -61,22 +68,29 @@ enum DemoMode {
             let weekend = weekday == 1 || weekday == 7
             let away = (60...68).contains(offset) // a week off
             var hours = away ? 0 : (weekend ? (random() < 0.55 ? 0 : random() * 2.2) : 1.5 + random() * 5.4)
-            // The last four days closed every ring, for the rings' streak.
-            if offset <= 4 { hours = 4.2 + random() * 1.4 }
+            // The last ten weeks, a week off aside, close every ring nearly every day, so the
+            // awards have streaks, perfect weeks and a month to show. Two days fall short.
+            let recent = offset <= 70 && !away
+            let shortDay = offset == 23 || offset == 41
+            if recent {
+                hours = shortDay ? 2.5 : (weekend ? 4.1 + random() * 1.2 : 4.3 + random() * 2.4)
+                if offset.isMultiple(of: 17) { hours = 8.4 }
+            }
             guard hours > 0 else { continue }
             var completed = Int(hours * 2.1 + random() * 3)
-            if offset <= 4 { completed = max(completed, 13) }
-            // Guided eye exercises over the last five weeks: enough most days to close the Eyes ring.
-            if offset <= 35 {
-                let eyes = offset <= 4 ? 7 : (offset == 5 ? 5 : 2 + Int(random() * 7))
+            if recent { completed = offset.isMultiple(of: 11) ? 25 : max(completed, 13) }
+            let skipped = recent ? (random() < 0.15 ? 1 : 0) : Int(random() * 3)
+            // Guided eye exercises over the last four months: enough most recent days to close the Eyes ring.
+            if offset <= 120 {
+                let eyes = recent ? (shortDay ? 3 : (offset.isMultiple(of: 19) ? 13 : 6 + Int(random() * 3))) : 2 + Int(random() * 7)
                 for index in 0..<eyes {
-                    let time = calendar.date(bySettingHour: 10 + index, minute: 12, second: 0, of: date)!
+                    let time = calendar.date(bySettingHour: 8 + index % 12, minute: 12 + index / 12, second: 0, of: date)!
+                    let ids = ["far-focus", "blink-reset", "far-focus", "far-focus,hydrate"][index % 4]
                     context.insert(Session(startTime: time, endTime: time + 20, type: "break", outcome: "completed",
-                                           breakKind: "short", exerciseIDs: index.isMultiple(of: 2) ? "far-focus" : "blink-reset",
-                                           mode: "eyeCare"))
+                                           breakKind: "short", exerciseIDs: ids, mode: "eyeCare"))
                 }
             }
-            context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: Int(random() * 3),
+            context.insert(DailySnapshot(date: date, breaksCompleted: completed, breaksSkipped: skipped,
                                          totalBreakTime: Double(completed) * 40, totalFocusTime: hours * 3600,
                                          longestFocusStreak: min(hours, 1.6) * 3600, goalTarget: 12,
                                          naturalBreaks: Int(random() * 3)))
@@ -118,15 +132,46 @@ enum DemoMode {
             ("com.google.Chrome", "Google Chrome", "Talens-Estarelles 2023 · PubMed", "pubmed.ncbi.nlm.nih.gov", nil, .research, 9),
             ("com.apple.dt.Xcode", "Xcode", "ActivityTracker.swift — eyezen", nil, nil, .coding, 37),
         ]
+        // A busy day has plenty of noise: a glance at Slack in the middle of a task, and bursts
+        // of quick switches between tasks. The Activity page folds those into what matters.
+        let glances: [(String, String, String?, String?, String?, ActivityCategory)] = [
+            ("com.tinyspeck.slackmacgap", "Slack", "#eyezen-launch", nil, nil, .communication),
+            ("ai.perplexity.comet", "Comet", "Inbox (3)", "mail.google.com", nil, .communication),
+            ("com.openai.chat", "ChatGPT", "SwiftUI Layout protocol", nil, nil, .ai),
+            ("com.apple.finder", "Finder", "Downloads", nil, nil, .utilities),
+            ("com.tinyspeck.slackmacgap", "Slack", "Direct message", nil, nil, .communication),
+        ]
         var cursor = calendar.date(bySettingHour: 9, minute: 2, second: 0, of: today)!
         let limit = max(Date.now, calendar.date(bySettingHour: 17, minute: 30, second: 0, of: today)!)
+        func record(_ p: (String, String, String?, String?, String?, ActivityCategory), seconds: TimeInterval) {
+            guard cursor < limit else { return }
+            let end = min(limit, cursor.addingTimeInterval(seconds))
+            context.insert(ActivitySegment(start: cursor, end: end, bundleID: p.0, appName: p.1, title: p.2,
+                                           domain: p.3, context: p.4, category: p.5.rawValue))
+            cursor = end.addingTimeInterval(2)
+        }
         var index = 0
         while cursor < limit, index < plan.count * 2 {
             let p = plan[index % plan.count]
-            let end = min(limit, cursor.addingTimeInterval(p.6 * 60))
-            context.insert(ActivitySegment(start: cursor, end: end, bundleID: p.0, appName: p.1, title: p.2,
-                                           domain: p.3, context: p.4, category: p.5.rawValue))
-            cursor = end.addingTimeInterval(TimeInterval([40, 90, 25, 300, 60][index % 5]))
+            let task = (p.0, p.1, p.2, p.3, p.4, p.5)
+            let total = p.6 * 60
+            if total >= 20 * 60 {
+                // Two quick glances elsewhere in the middle of the task.
+                record(task, seconds: total * 0.4)
+                record(glances[index % glances.count], seconds: TimeInterval(12 + index % 4 * 7))
+                record(task, seconds: total * 0.35)
+                record(glances[(index + 2) % glances.count], seconds: TimeInterval(9 + index % 3 * 11))
+                record(task, seconds: total * 0.25)
+            } else {
+                record(task, seconds: total)
+            }
+            // Between tasks, now and then a burst of quick switches.
+            if index % 3 != 2 {
+                for k in 0..<(3 + index % 3) {
+                    record(glances[(index + k) % glances.count], seconds: TimeInterval(8 + (index * 7 + k * 13) % 40))
+                }
+            }
+            cursor = cursor.addingTimeInterval(TimeInterval([40, 90, 25, 300, 60][index % 5]))
             index += 1
         }
         try? context.save()
@@ -173,32 +218,46 @@ enum DemoMode {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(600))
             switch target {
-            case "panel": showPanel(model)
+            case "panel":
+                fastForward(model, by: 460)
+                model.statusBar.pinOpen()
             case "dashboard", "today", "share": model.openDashboard()
             case "sharecard": renderShareCards(model)
             case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
             case "award":
                 // The new-award card, as when one is earned.
-                model.rings.pending = [AwardCatalog.weekOfRest]
+                model.rings.pending = [AwardCatalog.focusHours]
                 model.openDashboard()
             case "awardshare": renderAwardShares(model)
+            case "medalrender": renderMedals(model)
             case "break": model.practice(ExerciseLibrary.eyeMovements)
             case "longbreak": model.engine.startBreak(kind: .long, duration: 300)
             case "settings": model.openSettings(initialSettingsPane)
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
-            case "island": fastForward(model, by: 460)
-            case "islandrender": renderIsland(model)
+            case "island":
+                fastForward(model, by: 460)
+                model.statusBar.pinOpen()
+            case "menubarrender": renderStatus(model)
+            case "panelprobe": await probePanel(model)
+            case "siteicons": showSiteIcons(model)
+            case "tabprobe": probeTabs()
+            case "breakrender": renderBreak(model)
             default: break
             }
+            // `-EyezenWindowHeight 1400` and `-EyezenWindowWidth 900` resize the main window for snapshots.
             let height = UserDefaults.standard.double(forKey: "EyezenWindowHeight")
-            if height > 0 {
+            let width = UserDefaults.standard.double(forKey: "EyezenWindowWidth")
+            if height > 0 || width > 0 {
                 try? await Task.sleep(for: .milliseconds(400))
                 for window in NSApp.windows where window.isVisible && window.styleMask.contains(.titled) && window.frame.width > 500 {
                     var frame = window.frame
-                    frame.origin.y -= height - frame.height
-                    frame.size.height = height
+                    if height > 0 {
+                        frame.origin.y -= height - frame.height
+                        frame.size.height = height
+                    }
+                    if width > 0 { frame.size.width = width }
                     window.setFrame(frame, display: true)
                 }
             }
@@ -217,50 +276,168 @@ enum DemoMode {
         model.engine.tick()
     }
 
-    /// Draws the notch island in each state over a stand-in menu bar, through `ImageRenderer`,
-    /// so it can be checked without a screen (or with the screen locked).
-    private static func renderIsland(_ model: AppModel) {
+    /// Opens the panel and clicks its Pause button from inside the app (the pointer isn't
+    /// touched), through the app's own event routing, then says whether the button acted. Also
+    /// reports which window the window server would hand that click to, and the menu bar
+    /// item's size. Prints to stderr.
+    private static func probePanel(_ model: AppModel) async {
+        func log(_ line: String) { FileHandle.standardError.write(Data("[probe] \(line)\n".utf8)) }
+        fastForward(model, by: 460)
+        // Paused, the item opens the panel and closes it again.
+        try? await Task.sleep(for: .milliseconds(800))
+        model.togglePause()
+        for expected in ["open", "closed"] {
+            model.statusBar.debugItem?.button?.performClick(nil)
+            try? await Task.sleep(for: .milliseconds(700))
+            let state = model.statusBar.panelState.presentation
+            log("paused, item clicked: panel \(state) (want \(expected)), window visible=\(model.statusBar.debugPanel?.isVisible ?? false)")
+        }
+        model.togglePause()
+        model.statusBar.pinOpen()
+        try? await Task.sleep(for: .milliseconds(1200))
+        if let item = model.statusBar.debugItem, let button = item.button {
+            log("item length=\(item.length) button=\(button.frame) window=\(button.window?.frame ?? .zero)")
+            for sub in button.subviews { log("  subview \(type(of: sub)) frame=\(sub.frame) fitting=\(sub.fittingSize)") }
+        }
+        guard let panel = model.statusBar.debugPanel, let content = panel.contentView else { log("no panel"); return }
+        log("panel frame=\(panel.frame) key=\(panel.isKeyWindow) visible=\(panel.isVisible) ignoresMouse=\(panel.ignoresMouseEvents) level=\(panel.level.rawValue)")
+        // The Pause button: 16 in from the panel's left, past the card's padding, half a button over;
+        // down past the header, the card's padding, the ring and the gaps. Window coordinates have
+        // their origin at the bottom left; the panel sits 30 in and 4 down.
+        let fromTop: CGFloat = 4 + 16 + 30 + 14 + 14 + 72 + 14 + 14
+        let point = NSPoint(x: 30 + 16 + 14 + 45, y: panel.frame.height - fromTop)
+        let screen = panel.convertPoint(toScreen: point)
+        let top = NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0)
+        log("point=\(point) screen=\(screen) topWindow=\(top) panel=\(panel.windowNumber)")
+        let hit = content.hitTest(content.convert(point, from: nil))
+        log("hitTest -> \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
+        let before = model.engine.pauseReasons.contains(.manual)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                NSApp.postEvent(event, atStart: false)
+            }
+            try? await Task.sleep(for: .milliseconds(120))
+        }
+        try? await Task.sleep(for: .milliseconds(400))
+        let after = model.engine.pauseReasons.contains(.manual)
+        log(after != before ? "Pause took the click" : "Pause did NOT take the click")
+        NSApp.terminate(nil)
+    }
+
+    /// Asks each running browser that Eyezen may script what its front window is, printing only
+    /// whether it's private and whether a page came back, never the page. Uses the real reader.
+    private static func probeTabs() {
+        let reader = BrowserTabReader()
+        Task { @MainActor in
+            for app in NSWorkspace.shared.runningApplications {
+                guard let id = app.bundleIdentifier, AppCatalog.browserFamily(id) != nil else { continue }
+                let title = WindowTitleReader.focusedWindowTitle(pid: app.processIdentifier)
+                let tab = await reader.activeTab(bundleID: id, pid: app.processIdentifier, windowTitle: title, force: true)
+                let line = "[tabprobe] \(id): " + (tab.map { "private=\($0.isPrivate) page=\($0.url?.isEmpty == false)" } ?? "no answer")
+                    + " privateTitle=\(BrowserTabReader.isPrivateWindowTitle(title))"
+                    + " permission=\(BrowserTabReader.permission(for: id, ask: false))\n"
+                FileHandle.standardError.write(Data(line.utf8))
+            }
+            NSApp.terminate(nil)
+        }
+    }
+
+    /// The Sites list's rows with each sample site's icon, light and dark, in a window.
+    private static func showSiteIcons(_ model: AppModel) {
+        let sites: [(String, ActivityCategory, String)] = [
+            ("github.com", .coding, "eyezen · Pull requests"), ("developer.apple.com", .research, "SwiftUI · Documentation"),
+            ("youtube.com", .entertainment, "WWDC25 · Meet Liquid Glass"), ("mail.google.com", .communication, "Inbox"),
+            ("pubmed.ncbi.nlm.nih.gov", .research, "Computer vision syndrome"), ("localhost", .coding, "Eyezen site preview"),
+        ]
+        let rows = { (scheme: ColorScheme) in
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(sites.indices, id: \.self) { index in
+                    let site = sites[index]
+                    UsageRow(title: site.0, subtitle: site.2, duration: Double(1800 - index * 240), fraction: 1 - Double(index) * 0.15,
+                             tint: site.1.color) {
+                        SiteIcon(domain: site.0, category: site.1)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(width: 420)
+            .background(scheme == .dark ? Color(hex: 0x1E1E1E) : Color(hex: 0xF5F5F5))
+            .environment(\.colorScheme, scheme)
+        }
+        let hosting = NSHostingView(rootView: HStack(spacing: 0) { rows(.light); rows(.dark) }.environment(model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 840, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.title = "Site icons"
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        self.window = window
+    }
+
+    /// Draws the menu bar item in each state, on light and dark menu bars, through
+    /// `ImageRenderer`, so it can be checked without a screen (or with the screen locked).
+    /// Draws a long break's screen offscreen: on a laptop, on a short screen and, calmer, on a
+    /// second display.
+    private static func renderBreak(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        fastForward(model, by: 460)
-        // A 14-inch MacBook Pro's notch.
-        let layout = IslandLayout(notch: CGRect(x: 771, y: 1085, width: 185, height: 32), hasNotch: true)
-
-        func render(_ name: String, expanded: Bool, hovering: Bool = false, celebrating: Bool = false) {
-            let state = IslandState()
-            state.layout = layout
-            state.expanded = expanded
-            state.hovering = hovering
-            state.celebrating = celebrating
-            let size = layout.panelFrame.size
-            let view = IslandRoot(state: state, model: model)
+        model.prefs.breakBackdrop = .midnight
+        model.suppressesBreakOverlay = true
+        model.engine.startBreak(kind: .long, duration: 300)
+        func write(_ name: String, primary: Bool, size: CGSize) {
+            let view = BreakOverlayView(isPrimary: primary)
+                .environment(model)
                 .frame(width: size.width, height: size.height)
-                .background(alignment: .top) {
-                    VStack(spacing: 0) {
-                        Color(hex: 0xC9D3DC).frame(height: layout.notch.height)
-                        Color(hex: 0xEEF1F4)
-                    }
-                }
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 2
+            renderer.scale = 1
             guard let image = renderer.cgImage,
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
-        render("island-closed", expanded: false)
-        render("island-closed-hover", expanded: false, hovering: true)
-        render("island-open", expanded: true)
-        render("island-celebrating", expanded: true, celebrating: true)
-        // The badge warms up as the break nears: late in the session, then the last minute.
-        fastForward(model, by: 1_060)
-        render("island-closed-late", expanded: false)
-        fastForward(model, by: 1_170)
-        render("island-closed-last-minute", expanded: false)
-        model.togglePause()
-        render("island-closed-paused", expanded: false)
-        render("island-closed-paused-hover", expanded: false, hovering: true)
-        render("island-open-paused", expanded: true)
+        write("break-laptop", primary: true, size: CGSize(width: 1728, height: 1117))
+        write("break-short", primary: true, size: CGSize(width: 1280, height: 720))
+        write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
+    }
+
+    private static func renderStatus(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        func write(_ name: String, _ view: some View, scale: CGFloat = 2) {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = scale
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+
+        // The item in each state, on a light and a dark menu bar.
+        let items: [(EyePose, String?)] = [
+            (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), "12:20"),
+            (.make(phase: .focus, paused: false, remaining: 42, duration: 1200), "00:42"),
+            (.make(phase: .focus, paused: true, remaining: 740, duration: 1200), "12:20"),
+            (.make(phase: .rest(.short), paused: false, remaining: 14, duration: 20), "00:14"),
+            (.make(phase: .focus, paused: false, remaining: 600, duration: 1200, ringsClosed: true), "10:00"),
+            (.make(phase: .idle, paused: false, remaining: 0, duration: 0), nil),
+            (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), nil),
+        ]
+        let strip = VStack(spacing: 0) {
+            ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+                HStack(spacing: 22) {
+                    ForEach(items.indices, id: \.self) { index in
+                        StatusItemLabel(pose: items[index].0, time: items[index].1)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 30)
+                .background(scheme == .dark ? Color(hex: 0x23252B) : Color(hex: 0xE9EBEF))
+                .environment(\.colorScheme, scheme)
+            }
+        }
+        write("menubar-items", strip, scale: 4)
     }
 
     /// Renders the share card in every layout and theme through the real renderer.
@@ -278,15 +455,76 @@ enum DemoMode {
         }
     }
 
+    /// Renders every medal, light and dark, the showcase lineup large, and one award's detail,
+    /// to PNGs in `-EyezenSnapshot dir`, for checking the medals without the dashboard.
+    private static func renderMedals(_ model: AppModel) {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let gallery = model.rings.gallery
+
+        func write<V: View>(_ name: String, _ view: V) {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            guard let image = renderer.cgImage,
+                  let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? data.write(to: url.appending(path: "\(name).png"))
+        }
+
+        for dark in [false, true] {
+            let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 12), count: 7), spacing: 18) {
+                ForEach(gallery, id: \.award.id) { progress in
+                    VStack(spacing: 4) {
+                        PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count)
+                            .frame(width: 140, height: 155)
+                        Text(progress.award.title).font(.system(size: 12, weight: .semibold))
+                        Text(AwardText.short(progress)).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(32)
+            .background(dark ? Color(hex: 0x1C1D21) : Color(hex: 0xF6F5F3))
+            .environment(\.colorScheme, dark ? .dark : .light)
+            write(dark ? "medals-dark" : "medals-light", grid)
+        }
+
+        let lineup = ["perfect-day", "focus-hours", "perfect-week", "deep-dive", "first-look"]
+            .compactMap { id in gallery.first { $0.award.id == id } }
+            + gallery.filter { $0.award.family == .limited && $0.earned }.suffix(1)
+        let showcase = HStack(alignment: .bottom, spacing: 18) {
+            ForEach(lineup, id: \.award.id) { progress in
+                VStack(spacing: 12) {
+                    PremiumMedal(award: progress.award, earned: progress.earned, count: progress.count)
+                        .frame(width: 200, height: 222)
+                    Text(progress.award.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                }
+            }
+        }
+        .padding(48)
+        .background(RadialGradient(colors: [Color(hex: 0x252A35), Color(hex: 0x161920), Color(hex: 0x0E1015)],
+                                   center: .center, startRadius: 0, endRadius: 700))
+        .environment(\.colorScheme, .dark)
+        write("medals-showcase", showcase)
+
+        if let focus = gallery.first(where: { $0.award.id == AwardCatalog.focusHours.id }) {
+            write("medal-detail", AwardDetailSheet(progress: focus).environment(model))
+        }
+        // Before it's earned, the detail shows the medal in colour as a preview.
+        if let unearned = gallery.first(where: { !$0.earned && $0.award.family == .daily })
+            ?? gallery.first(where: { !$0.earned }) {
+            write("medal-detail-unearned", AwardDetailSheet(progress: unearned).environment(model))
+        }
+    }
+
     /// Renders an award's story and post pictures through the real renderer.
     private static func renderAwardShares(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let gallery = model.rings.gallery
-        for (award, layout) in [(AwardCatalog.weekOfRest, AwardShareLayout.story), (AwardCatalog.perfectDay, .post)] {
+        for (award, layout) in [(AwardCatalog.focusHours, AwardShareLayout.story), (AwardCatalog.perfectDay, .post)] {
             let progress = gallery.first { $0.award.id == award.id }
-                ?? AwardProgress(award: award, earned: true, fraction: 1, detail: "", remaining: "", earnedOn: .now)
+                ?? AwardProgress(award: award, instances: [.now], fraction: 1, detail: "", remaining: "")
             let numbers = AwardShareNumbers.make(progress, rings: model.rings)
             guard let image = AwardShareRenderer.image(award, numbers: numbers, layout: layout),
                   let data = FocusCardRenderer.png(image) else { continue }
@@ -349,22 +587,6 @@ enum DemoMode {
         window.representedURL = URL(fileURLWithPath: "/Volumes")
         window.standardWindowButton(.documentIconButton)?.image = NSWorkspace.shared.icon(for: .diskImage)
         window.contentView = hosting
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-        self.window = window
-    }
-
-    /// Hosts the menu bar popover in a regular window so it can be captured.
-    private static func showPanel(_ model: AppModel) {
-        let hosting = NSHostingView(rootView: MenuBarPanel().environment(model).background(.regularMaterial))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 640),
-                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.title = "Eyezen Panel Preview"
-        window.contentView = hosting
-        window.setContentSize(hosting.fittingSize)
         window.center()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()

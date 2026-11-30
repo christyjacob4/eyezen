@@ -7,6 +7,8 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var report: DayReport = .empty
     @State private var claudeSessions: [ClaudeSession] = []
+    /// The day `claudeSessions` belong to; until they've loaded for this one, the card waits.
+    @State private var claudeDay: Date?
     @State private var sharing = false
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
@@ -29,10 +31,12 @@ struct TodayView: View {
                     if !report.insights.isEmpty { insights }
                     dayChart
 
+                    // Both cards as tall as the taller one.
                     HStack(alignment: .top, spacing: 12) {
                         appsCard
                         sitesCard
                     }
+                    .fixedSize(horizontal: false, vertical: true)
 
                     claudeCard
                 }
@@ -41,10 +45,22 @@ struct TodayView: View {
         .sheet(isPresented: $sharing) { ShareCardSheet(report: report) }
         .task(id: "\(day.timeIntervalSince1970)-\(model.tracker.revision)-\(model.stats.revision)") {
             // Refresh on changes, and every 30 s so the segment in progress keeps growing.
+            // Nothing here waits: activity changes every few seconds while you work.
             while !Task.isCancelled {
-                claudeSessions = model.prefs.trackClaudeCode ? await model.claude.sessions(for: day) : []
-                report = DayReport.make(model: model, day: day, claude: claudeSessions)
+                report = DayReport.make(model: model, day: day, claude: claudeDay == day ? claudeSessions : [])
                 try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        .task(id: day) {
+            // Claude Code transcripts can run to gigabytes, so they load on their own and
+            // never hold up the page. Keyed by the day alone, so activity can't restart it.
+            while !Task.isCancelled {
+                let sessions = model.prefs.trackClaudeCode ? await model.claude.sessions(for: day) : []
+                guard !Task.isCancelled else { return }
+                claudeSessions = sessions
+                claudeDay = day
+                report = DayReport.make(model: model, day: day, claude: sessions)
+                try? await Task.sleep(for: .seconds(60))
             }
         }
         #if DEBUG
@@ -199,8 +215,8 @@ struct TodayView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card(padding: 16)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var sitesCard: some View {
@@ -215,19 +231,15 @@ struct TodayView: View {
                 ForEach(top) { site in
                     UsageRow(title: site.domain, subtitle: site.topTitle, duration: site.duration,
                              fraction: site.duration / longest, tint: site.category.color) {
-                        Image(systemName: site.category.symbol)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(site.category.color)
-                            .frame(width: 24, height: 24)
-                            .background(site.category.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        SiteIcon(domain: site.domain, category: site.category)
                     }
                     .contentShape(Rectangle())
                     .contextMenu { CategoryMenu(subject: .site(site.domain)) }
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card(padding: 16)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     // MARK: Claude Code
@@ -235,13 +247,19 @@ struct TodayView: View {
     private var claudeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Claude Code sessions",
-                          trailing: claudeSessions.isEmpty ? nil
+                          trailing: claudeSessions.isEmpty || claudeDay != day ? nil
                               : Format.duration(claudeSessions.reduce(0) { $0 + $1.activeDuration }) + " active")
             if !model.prefs.trackClaudeCode {
                 EmptyHint(symbol: "terminal", title: "Claude Code insights are off", message: "Turn them on in Settings › Activity.")
             } else if !model.claude.isAvailable {
                 EmptyHint(symbol: "terminal", title: "Claude Code not found",
                           message: "Sessions appear here once ~/.claude/projects exists on this Mac.")
+            } else if claudeDay != day {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Reading your Claude Code sessions…").font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 60)
             } else if claudeSessions.isEmpty {
                 EmptyHint(symbol: "terminal", title: "No sessions on this day")
             } else {
@@ -263,6 +281,13 @@ private struct DayChart: View {
     let breakHours: [Double]
     let range: ClosedRange<Int>
 
+    /// The top of the scale: just over an hour, or more if an hour somehow holds more, so a
+    /// bar never draws outside the card.
+    private var top: Double {
+        let peak = Dictionary(grouping: hours, by: \.hour).values.map { $0.reduce(0) { $0 + $1.duration } }.max() ?? 0
+        return max(66, peak / 60 * 1.08)
+    }
+
     private static let categoryNames = ActivityCategory.allCases.map(\.title)
     private static let categoryColors = ActivityCategory.allCases.map(\.color)
 
@@ -275,14 +300,14 @@ private struct DayChart: View {
                     .cornerRadius(3)
             }
             ForEach(breakHours, id: \.self) { hour in
-                PointMark(x: .value("Hour", hour - 0.5), y: .value("Minutes", 62.0))
+                PointMark(x: .value("Hour", hour - 0.5), y: .value("Minutes", top - 4))
                     .symbolSize(18)
                     .foregroundStyle(Theme.calm)
             }
         }
         .chartForegroundStyleScale(domain: Self.categoryNames, range: Self.categoryColors)
         .chartXScale(domain: Double(range.lowerBound) - 0.5...Double(range.upperBound) + 0.5)
-        .chartYScale(domain: 0...66)
+        .chartYScale(domain: 0...top)
         .chartXAxis {
             AxisMarks(values: Array(stride(from: range.lowerBound, through: range.upperBound, by: range.count > 12 ? 2 : 1))) { value in
                 AxisValueLabel {

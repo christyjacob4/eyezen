@@ -43,6 +43,23 @@ struct SegmentRecord: Hashable, Sendable {
     }
 }
 
+extension SegmentRecord {
+    /// Only one app is in front at a time, so stretches that overlap are duplicates (say, from
+    /// two copies of Eyezen recording at once). The earlier one wins; later ones are trimmed to
+    /// start where it ends, or dropped if it covers them, so no time is counted twice.
+    static func withoutOverlaps(_ records: [SegmentRecord]) -> [SegmentRecord] {
+        var result: [SegmentRecord] = []
+        var reached = Date.distantPast
+        for var record in records.sorted(by: { $0.start < $1.start }) {
+            guard record.end > reached else { continue }
+            if record.start < reached { record.start = reached }
+            result.append(record)
+            reached = record.end
+        }
+        return result
+    }
+}
+
 struct ActivitySummary: Sendable {
     struct AppUsage: Identifiable, Sendable {
         var id: String { bundleID }

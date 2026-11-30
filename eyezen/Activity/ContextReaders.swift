@@ -10,6 +10,19 @@ final class BrowserTabReader {
     struct Tab: Equatable, Sendable {
         var url: String?
         var title: String?
+        /// An incognito or private window: nothing about the page is kept.
+        var isPrivate = false
+    }
+
+    /// What private browsing is recorded as, in place of the site and page.
+    static let privateTitle = "Private browsing"
+
+    /// Safari and Firefox put "Private Browsing" at the end of a private window's title
+    /// (Safari as ", Private Browsing", Firefox after a dash). A page whose own title ends
+    /// that way is treated as private too, which errs on the right side.
+    nonisolated static func isPrivateWindowTitle(_ title: String?) -> Bool {
+        guard let title = title?.trimmingCharacters(in: .whitespaces) else { return false }
+        return title.range(of: "Private Browsing", options: [.caseInsensitive, .anchored, .backwards]) != nil
     }
 
     /// Browsers that refused automation; we stop asking until reset.
@@ -85,6 +98,9 @@ final class BrowserTabReader {
             return nil
         }
         guard result.numberOfItems >= 2 else { return nil }
+        if result.numberOfItems >= 3, result.atIndex(3)?.stringValue == "incognito" {
+            return Tab(url: nil, title: nil, isPrivate: true)
+        }
         return Tab(url: result.atIndex(1)?.stringValue, title: result.atIndex(2)?.stringValue)
     }
 
@@ -101,12 +117,20 @@ final class BrowserTabReader {
             end timeout
             """
         default:
+            // Chrome's family says whether a window is incognito (its `mode`, asked by its
+            // raw code so browsers without it still compile). An incognito window's page is
+            // never asked for.
             """
             with timeout of 1 second
                 tell application id "\(bundleID)"
                     if (count of windows) is 0 then return {"", ""}
+                    set m to "normal"
+                    try
+                        set m to («class mode» of front window) as text
+                    end try
+                    if m is "incognito" then return {"", "", "incognito"}
                     set t to active tab of front window
-                    return {URL of t, title of t}
+                    return {URL of t, title of t, m}
                 end tell
             end timeout
             """

@@ -42,6 +42,10 @@ nonisolated struct RingDay: Equatable, Sendable {
     var eyeExercises: Int = 0
     /// Look-into-the-distance exercises finished during completed breaks.
     var farFocus: Int = 0
+    /// Blink exercises finished during completed breaks.
+    var blinks: Int = 0
+    /// Water breaks: the drink-some-water step finished during a completed long break.
+    var water: Int = 0
 
     func rings(_ goals: RingGoals) -> DayRings {
         DayRings(
