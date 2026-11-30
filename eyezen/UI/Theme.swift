@@ -146,6 +146,51 @@ struct AppIcon: View {
     }
 }
 
+// MARK: - Site icon
+
+/// A site's own icon on a small white tile, or its category's glyph until there is one (or
+/// with site icons turned off).
+struct SiteIcon: View {
+    let domain: String
+    let category: ActivityCategory
+    var size: CGFloat = 24
+
+    @Environment(AppModel.self) private var model
+    @State private var image: NSImage?
+
+    var body: some View {
+        let tile = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.16, style: .continuous))
+                    .padding(size * 0.14)
+                    .frame(width: size, height: size)
+                    .background(.white, in: tile)
+                    .overlay(tile.strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
+                    .transition(.opacity)
+            } else {
+                Image(systemName: category.symbol)
+                    .font(.system(size: size * 0.46, weight: .medium))
+                    .foregroundStyle(category.color)
+                    .frame(width: size, height: size)
+                    .background(category.color.opacity(0.14), in: tile)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: image != nil)
+        .task(id: model.prefs.showSiteIcons ? domain : "") {
+            guard model.prefs.showSiteIcons else {
+                image = nil
+                return
+            }
+            image = await SiteIcons.shared.icon(for: domain).flatMap(NSImage.init(data:))
+        }
+    }
+}
+
 // MARK: - Usage row
 
 struct UsageRow<Leading: View>: View {

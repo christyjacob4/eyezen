@@ -231,11 +231,7 @@ struct TodayView: View {
                 ForEach(top) { site in
                     UsageRow(title: site.domain, subtitle: site.topTitle, duration: site.duration,
                              fraction: site.duration / longest, tint: site.category.color) {
-                        Image(systemName: site.category.symbol)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(site.category.color)
-                            .frame(width: 24, height: 24)
-                            .background(site.category.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        SiteIcon(domain: site.domain, category: site.category)
                     }
                     .contentShape(Rectangle())
                     .contextMenu { CategoryMenu(subject: .site(site.domain)) }

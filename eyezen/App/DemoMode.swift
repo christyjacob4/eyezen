@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 /// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
+/// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -239,6 +240,7 @@ enum DemoMode {
                 model.statusBar.pinOpen()
             case "menubarrender": renderStatus(model)
             case "panelprobe": await probePanel(model)
+            case "siteicons": showSiteIcons(model)
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -319,6 +321,39 @@ enum DemoMode {
         let after = model.engine.pauseReasons.contains(.manual)
         log(after != before ? "Pause took the click" : "Pause did NOT take the click")
         NSApp.terminate(nil)
+    }
+
+    /// The Sites list's rows with each sample site's icon, light and dark, in a window.
+    private static func showSiteIcons(_ model: AppModel) {
+        let sites: [(String, ActivityCategory, String)] = [
+            ("github.com", .coding, "eyezen · Pull requests"), ("developer.apple.com", .research, "SwiftUI · Documentation"),
+            ("youtube.com", .entertainment, "WWDC25 · Meet Liquid Glass"), ("mail.google.com", .communication, "Inbox"),
+            ("pubmed.ncbi.nlm.nih.gov", .research, "Computer vision syndrome"), ("localhost", .coding, "Eyezen site preview"),
+        ]
+        let rows = { (scheme: ColorScheme) in
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(sites.indices, id: \.self) { index in
+                    let site = sites[index]
+                    UsageRow(title: site.0, subtitle: site.2, duration: Double(1800 - index * 240), fraction: 1 - Double(index) * 0.15,
+                             tint: site.1.color) {
+                        SiteIcon(domain: site.0, category: site.1)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(width: 420)
+            .background(scheme == .dark ? Color(hex: 0x1E1E1E) : Color(hex: 0xF5F5F5))
+            .environment(\.colorScheme, scheme)
+        }
+        let hosting = NSHostingView(rootView: HStack(spacing: 0) { rows(.light); rows(.dark) }.environment(model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 840, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.title = "Site icons"
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        self.window = window
     }
 
     /// Draws the menu bar item in each state, on light and dark menu bars, through

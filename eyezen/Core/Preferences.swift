@@ -65,6 +65,8 @@ final class Preferences {
     var trackWindowTitles: Bool { didSet { set(trackWindowTitles, .trackWindowTitles) } }
     var trackClaudeCode: Bool { didSet { set(trackClaudeCode, .trackClaudeCode) } }
     var storeFullURLs: Bool { didSet { set(storeFullURLs, .storeFullURLs) } }
+    /// Each site's own icon in the Sites list, fetched once from the site itself.
+    var showSiteIcons: Bool { didSet { set(showSiteIcons, .showSiteIcons) } }
     var excludedBundleIDs: [String] { didSet { set(excludedBundleIDs, .excludedBundleIDs) } }
     /// What closes the Focus ring each day, in minutes.
     var focusGoalMinutes: Int { didSet { set(focusGoalMinutes, .focusGoalMinutes) } }
@@ -125,6 +127,7 @@ final class Preferences {
         trackWindowTitles = value(.trackWindowTitles, true)
         trackClaudeCode = value(.trackClaudeCode, true)
         storeFullURLs = value(.storeFullURLs, false)
+        showSiteIcons = value(.showSiteIcons, true)
         excludedBundleIDs = value(.excludedBundleIDs, [String]())
         focusGoalMinutes = value(.focusGoalMinutes, 240)
         eyesGoal = value(.eyesGoal, 6)
@@ -221,6 +224,7 @@ final class Preferences {
         trackWindowTitles = other.trackWindowTitles
         trackClaudeCode = other.trackClaudeCode
         storeFullURLs = other.storeFullURLs
+        showSiteIcons = other.showSiteIcons
         excludedBundleIDs = other.excludedBundleIDs
         focusGoalMinutes = other.focusGoalMinutes
         eyesGoal = other.eyesGoal
@@ -244,7 +248,7 @@ final class Preferences {
         case pauseForCalls, pauseWhenIdle, idleMinutes, pauseWhenLocked, pauseForFullscreen, pauseForGames
         case focusAppBundleIDs, modeBeforeFocusFilter
         case skipWeekends, workingHoursEnabled, workStartHour, workEndHour
-        case trackingEnabled, trackBrowserTabs, trackWindowTitles, trackClaudeCode, storeFullURLs
+        case trackingEnabled, trackBrowserTabs, trackWindowTitles, trackClaudeCode, storeFullURLs, showSiteIcons
         case excludedBundleIDs, appCategories, siteCategories, retentionDays
         case focusGoalMinutes, eyesGoal
     }

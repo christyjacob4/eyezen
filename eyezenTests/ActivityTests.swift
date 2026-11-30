@@ -189,3 +189,35 @@ struct AppCatalogTests {
                                                     sleptAt: now.addingTimeInterval(-5), now: now) == ["system"])
     }
 }
+
+@Suite("Site icons")
+struct SiteIconTests {
+    @Test func onlyPublicSitesAreAskedForTheirIcon() {
+        for domain in ["youtube.com", "app.azad.pro", "amazon.ae", "news.ycombinator.com", "my-site.co.uk"] {
+            #expect(SiteIcons.isFetchable(domain), "\(domain)")
+        }
+        for domain in ["localhost", "192.168.1.20", "printer.local", "dev.localhost", "nas.lan", "", ".com", "a b.com", "café.fr"] {
+            #expect(!SiteIcons.isFetchable(domain), "\(domain)")
+        }
+    }
+
+    @Test func aWebPageIsNotAnIcon() {
+        // Plenty of sites answer a missing favicon with their 404 page.
+        #expect(!SiteIcons.isImage(Data("<!doctype html><title>Not found</title>".utf8)))
+        #expect(!SiteIcons.isImage(Data()))
+        // A 1×1 PNG is.
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==")!
+        #expect(SiteIcons.isImage(png))
+    }
+
+    @Test func siteIconsAreOnUnlessTurnedOff() {
+        let name = "eyezen.tests.siteicons"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defer { defaults.removePersistentDomain(forName: name) }
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.showSiteIcons)
+        prefs.showSiteIcons = false
+        #expect(!Preferences(defaults: defaults).showSiteIcons)
+    }
+}

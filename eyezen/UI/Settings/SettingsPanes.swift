@@ -327,6 +327,10 @@ struct ActivityPane: View {
                     Text("Keep full page addresses")
                     Text("Off: only the domain (github.com) is saved.")
                 }
+                Toggle(isOn: $prefs.showSiteIcons) {
+                    Text("Site icons")
+                    Text("Each site's icon, fetched once from the site itself and kept on this Mac. Nothing else is sent.")
+                }
                 Toggle(isOn: $prefs.trackWindowTitles) {
                     Text("Window and tab titles")
                     Text(accessibility ? "Editors, terminals and documents show what you worked on."
