@@ -118,6 +118,15 @@ struct MenuBarTests {
         #expect(!StatusBarController.isEscape(space))
     }
 
+    @Test func aClickOnTheItemIsLeftToTheItem() {
+        // Control Center draws the item, so its clicks reach the "click elsewhere" monitor too.
+        #expect(StatusBarController.isOnItem(CGPoint(x: item.midX, y: item.midY), item: item))
+        #expect(StatusBarController.isOnItem(CGPoint(x: item.minX, y: item.maxY), item: item))
+        #expect(!StatusBarController.isOnItem(CGPoint(x: item.minX - 5, y: item.midY), item: item))
+        #expect(!StatusBarController.isOnItem(CGPoint(x: item.midX, y: 500), item: item))
+        #expect(!StatusBarController.isOnItem(CGPoint(x: item.midX, y: item.midY), item: nil))
+    }
+
     // MARK: Settings
 
     @Test func theTimeShowsInTheMenuBarUnlessTurnedOff() {

@@ -279,6 +279,16 @@ enum DemoMode {
     private static func probePanel(_ model: AppModel) async {
         func log(_ line: String) { FileHandle.standardError.write(Data("[probe] \(line)\n".utf8)) }
         fastForward(model, by: 460)
+        // Paused, the item opens the panel and closes it again.
+        try? await Task.sleep(for: .milliseconds(800))
+        model.togglePause()
+        for expected in ["open", "closed"] {
+            model.statusBar.debugItem?.button?.performClick(nil)
+            try? await Task.sleep(for: .milliseconds(700))
+            let state = model.statusBar.panelState.presentation
+            log("paused, item clicked: panel \(state) (want \(expected)), window visible=\(model.statusBar.debugPanel?.isVisible ?? false)")
+        }
+        model.togglePause()
         model.statusBar.pinOpen()
         try? await Task.sleep(for: .milliseconds(1200))
         if let item = model.statusBar.debugItem, let button = item.button {

@@ -1,5 +1,9 @@
 import AppKit
+import OSLog
 import SwiftUI
+
+/// Why the panel opened or closed, for `log stream --predicate 'subsystem == "orionlabs.work.eyezen"'`.
+private let log = Logger(subsystem: "orionlabs.work.eyezen", category: "MenuBar")
 
 /// Eyezen's menu bar item and the panel that drops down from it.
 ///
@@ -22,6 +26,9 @@ final class StatusBarController: NSObject {
     private var pinned = false
     /// Bumped on every open and close, so a step scheduled by one never lands after the other.
     private var generation = 0
+    /// When the panel last opened: the click that opened it can still be on its way to the
+    /// other monitors, and mustn't close it again.
+    private var openedAt = Date.distantPast
 
     /// How long the celebration stays out.
     static let celebrationLength: Duration = .milliseconds(3500)
@@ -29,7 +36,7 @@ final class StatusBarController: NSObject {
     init(model: AppModel) {
         self.model = model
         super.init()
-        panelState.close = { [weak self] in self?.close() }
+        panelState.close = { [weak self] in self?.close(because: "the panel asked") }
         panelState.expand = { [weak self] in self?.open() }
         panelState.onContentHeight = { [weak self] _ in self?.fitWindow() }
         model.rings.onAllClosed = { [weak self] in self?.celebrate() }
@@ -76,12 +83,19 @@ final class StatusBarController: NSObject {
     // MARK: Opening and closing
 
     @objc private func itemClicked(_ sender: Any?) {
-        panelState.presentation == .open ? close() : open()
+        log.notice("item clicked while \(String(describing: self.panelState.presentation), privacy: .public)")
+        panelState.presentation == .open ? close(because: "the item was clicked again") : open()
     }
 
     /// Opens the panel, or turns the celebration into the full panel.
     func open() {
-        guard panelState.presentation != .open, let layout = currentLayout() else { return }
+        guard panelState.presentation != .open else { return }
+        guard let layout = currentLayout() else {
+            log.error("can't open: the item has no window or screen")
+            return
+        }
+        log.notice("opening under the item at \(String(describing: layout.item), privacy: .public)")
+        openedAt = .now
         hideTask?.cancel()
         celebrationTask?.cancel()
         panelState.layout = layout
@@ -94,8 +108,9 @@ final class StatusBarController: NSObject {
     }
 
     /// Closes the panel: it fades and settles back towards the item, then goes.
-    func close() {
+    func close(because reason: String = "asked") {
         guard panelState.presentation != .closed, !pinned else { return }
+        log.notice("closing: \(reason, privacy: .public)")
         generation += 1
         celebrationTask?.cancel()
         removeMonitors()
@@ -124,7 +139,7 @@ final class StatusBarController: NSObject {
         celebrationTask = Task { [weak self] in
             try? await Task.sleep(for: Self.celebrationLength)
             guard let self, !Task.isCancelled, self.panelState.presentation == .celebrating else { return }
-            if self.pointerIsOnPanel { self.open() } else { self.close() }
+            if self.pointerIsOnPanel { self.open() } else { self.close(because: "the celebration is over") }
         }
     }
 
@@ -189,9 +204,22 @@ final class StatusBarController: NSObject {
 
     private func installMonitors() {
         guard monitors.isEmpty else { return }
-        // Clicks in other apps, the desktop or other menu bar items.
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
+        // Clicks in other apps, the desktop or other menu bar items. Since macOS 26, Control
+        // Center draws every menu bar item, Eyezen's too, so a click on the item itself also
+        // arrives here, as a click in another app. That one belongs to the item's own action,
+        // which toggles the panel; closing here as well would shut the panel the moment the
+        // click opened it.
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
+            // Global events have no window, so this is on the screen.
+            let location = event.locationInWindow
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if Self.isOnItem(location, item: self.currentLayout()?.item) {
+                    log.notice("click on the item, left to its action")
+                    return
+                }
+                self.close(because: "a click in another app at \(String(describing: location))")
+            }
         }) {
             monitors.append(global)
         }
@@ -205,7 +233,7 @@ final class StatusBarController: NSObject {
                 let panelNumber = self.panel?.windowNumber
                 if isKey {
                     guard isEscape, windowNumber == panelNumber else { return false }
-                    self.close()
+                    self.close(because: "Esc")
                     return true
                 }
                 // A click on the item itself toggles through its action instead, and menus
@@ -213,8 +241,9 @@ final class StatusBarController: NSObject {
                 let window = NSApp.window(withWindowNumber: windowNumber)
                 let isMenu = (window?.level.rawValue ?? 0) >= NSWindow.Level.popUpMenu.rawValue
                     && window?.windowNumber != panelNumber
-                if windowNumber != panelNumber, windowNumber != self.item?.button?.window?.windowNumber, !isMenu {
-                    self.close()
+                if windowNumber != panelNumber, windowNumber != self.item?.button?.window?.windowNumber, !isMenu,
+                   !Self.isOnItem(NSEvent.mouseLocation, item: self.currentLayout()?.item) {
+                    self.close(because: "a click in another Eyezen window")
                 }
                 return false
             }
@@ -228,9 +257,20 @@ final class StatusBarController: NSObject {
             // Switching apps with ⌘-Tab, say.
             MainActor.assumeIsolated {
                 guard let self, self.panelState.presentation == .open else { return }
-                self.close()
+                // Opening can briefly shuffle the key window; only a later change means you've moved on.
+                guard Date.now.timeIntervalSince(self.openedAt) > 0.4 else {
+                    log.notice("lost the keyboard right after opening; staying open")
+                    return
+                }
+                self.close(because: "another window took the keyboard")
             }
         }
+    }
+
+    /// Whether a click at `location` (on screen) landed on the menu bar item, with a point of slack.
+    nonisolated static func isOnItem(_ location: CGPoint, item: CGRect?) -> Bool {
+        guard let item, !item.isEmpty else { return false }
+        return item.insetBy(dx: -1, dy: -1).contains(location)
     }
 
     /// Esc, and only Esc. Asking a mouse event for its key code raises an exception, and AppKit
