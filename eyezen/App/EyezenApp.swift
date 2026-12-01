@@ -7,12 +7,22 @@ struct EyezenApp: App {
     private let model = AppModel.shared
 
     init() {
-        // Before the menu bar item is created (at launch, by `StatusBarController`), so it
-        // lands next to the system icons.
+        // Before the menu bar item is created, so it lands next to the system icons.
         if !SharedModelContainer.isRunningTests { StatusItemPosition.apply() }
     }
 
     var body: some Scene {
+        // The system's own menu bar window: it opens on the press, drops from the item, closes
+        // on a click elsewhere and works over full screen apps, like the system's own menus.
+        MenuBarExtra {
+            MenuBarPanel()
+                .environment(model)
+        } label: {
+            MenuBarLabel()
+                .environment(model)
+        }
+        .menuBarExtraStyle(.window)
+
         Window("Eyezen", id: WindowID.dashboard) {
             DashboardView()
                 .environment(model)

@@ -12,12 +12,10 @@ import UniformTypeIdentifiers
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
-/// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
+/// `panel` runs the timer a few minutes in and shows the menu bar panel in a window, for snapshots.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
-/// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
 /// `tabprobe` asks each running browser whether its front window is private, and prints only that.
-/// `spaceprobe` shows a tiny panel with and without `canJoinAllApplications` and says which made it on screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -221,7 +219,7 @@ enum DemoMode {
             switch target {
             case "panel":
                 fastForward(model, by: 460)
-                model.statusBar.pinOpen()
+                showPanel(model)
             case "dashboard", "today", "share": model.openDashboard()
             case "sharecard": renderShareCards(model)
             case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
@@ -237,14 +235,9 @@ enum DemoMode {
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
-            case "island":
-                fastForward(model, by: 460)
-                model.statusBar.pinOpen()
             case "menubarrender": renderStatus(model)
-            case "panelprobe": await probePanel(model)
             case "siteicons": showSiteIcons(model)
             case "tabprobe": probeTabs()
-            case "spaceprobe": await probeSpaces()
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -278,78 +271,20 @@ enum DemoMode {
         model.engine.tick()
     }
 
-    /// Opens the panel and clicks its Pause button from inside the app (the pointer isn't
-    /// touched), through the app's own event routing, then says whether the button acted. Also
-    /// reports which window the window server would hand that click to, and the menu bar
-    /// item's size. Prints to stderr.
-    private static func probePanel(_ model: AppModel) async {
-        func log(_ line: String) { FileHandle.standardError.write(Data("[probe] \(line)\n".utf8)) }
-        fastForward(model, by: 460)
-        // Paused, the item opens the panel and closes it again.
-        try? await Task.sleep(for: .milliseconds(800))
-        model.togglePause()
-        for expected in ["open", "closed"] {
-            model.statusBar.debugItem?.button?.performClick(nil)
-            try? await Task.sleep(for: .milliseconds(700))
-            let state = model.statusBar.panelState.presentation
-            log("paused, item clicked: panel \(state) (want \(expected)), window visible=\(model.statusBar.debugPanel?.isVisible ?? false)")
-        }
-        model.togglePause()
-        model.statusBar.pinOpen()
-        try? await Task.sleep(for: .milliseconds(1200))
-        if let item = model.statusBar.debugItem, let button = item.button {
-            log("item length=\(item.length) button=\(button.frame) window=\(button.window?.frame ?? .zero)")
-            for sub in button.subviews { log("  subview \(type(of: sub)) frame=\(sub.frame) fitting=\(sub.fittingSize)") }
-        }
-        guard let panel = model.statusBar.debugPanel, let content = panel.contentView else { log("no panel"); return }
-        log("panel frame=\(panel.frame) key=\(panel.isKeyWindow) visible=\(panel.isVisible) ignoresMouse=\(panel.ignoresMouseEvents) level=\(panel.level.rawValue)")
-        // The Pause button: 16 in from the panel's left, past the card's padding, half a button over;
-        // down past the header, the card's padding, the ring and the gaps. Window coordinates have
-        // their origin at the bottom left; the panel sits 30 in and 4 down.
-        let fromTop: CGFloat = 4 + 16 + 30 + 14 + 14 + 72 + 14 + 14
-        let point = NSPoint(x: 30 + 16 + 14 + 45, y: panel.frame.height - fromTop)
-        let screen = panel.convertPoint(toScreen: point)
-        let top = NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0)
-        log("point=\(point) screen=\(screen) topWindow=\(top) panel=\(panel.windowNumber)")
-        let hit = content.hitTest(content.convert(point, from: nil))
-        log("hitTest -> \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
-        let before = model.engine.pauseReasons.contains(.manual)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                              windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
-                NSApp.postEvent(event, atStart: false)
-            }
-            try? await Task.sleep(for: .milliseconds(120))
-        }
-        try? await Task.sleep(for: .milliseconds(400))
-        let after = model.engine.pauseReasons.contains(.manual)
-        log(after != before ? "Pause took the click" : "Pause did NOT take the click")
-        NSApp.terminate(nil)
-    }
-
-    /// Shows a small panel under the menu bar with each collection behaviour in turn and reports
-    /// whether the window server put it on screen in the current Space. Run it from a full
-    /// screen app's Space to see which behaviour joins other apps' full screen Spaces.
-    private static func probeSpaces() async {
-        let variants: [(String, NSWindow.CollectionBehavior)] = [
-            ("without canJoinAllApplications (before)", [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]),
-            ("with canJoinAllApplications (now)", [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle]),
-        ]
-        guard let screen = NSScreen.main else { return }
-        for (name, behavior) in variants {
-            let panel = NSPanel(contentRect: NSRect(x: screen.frame.midX, y: screen.visibleFrame.maxY - 60, width: 40, height: 40),
-                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            panel.level = .popUpMenu
-            panel.collectionBehavior = behavior
-            panel.backgroundColor = .systemGreen
-            panel.orderFrontRegardless()
-            try? await Task.sleep(for: .milliseconds(350))
-            let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(panel.windowNumber)) as? [[String: Any]]
-            let onscreen = info?.first?[kCGWindowIsOnscreen as String] as? Bool ?? false
-            FileHandle.standardError.write(Data("[spaceprobe] \(name): onscreen=\(onscreen) onActiveSpace=\(panel.isOnActiveSpace)\n".utf8))
-            panel.orderOut(nil)
-        }
-        NSApp.terminate(nil)
+    /// Shows the menu bar panel in a regular window so it can be captured.
+    private static func showPanel(_ model: AppModel) {
+        let hosting = NSHostingView(rootView: MenuBarPanel().environment(model).background(.regularMaterial))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 640),
+                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.title = "Eyezen Panel Preview"
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        self.window = window
     }
 
     /// Asks each running browser that Eyezen may script what its front window is, printing only

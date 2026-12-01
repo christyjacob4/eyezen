@@ -1,64 +1,11 @@
 import AppKit
-import CoreGraphics
 import Foundation
 import Testing
 @testable import eyezen
 
 @MainActor
-@Suite("Menu bar item and panel")
+@Suite("Menu bar item")
 struct MenuBarTests {
-    /// A 14-inch MacBook Pro: 1728 × 1117 points with a 37-point menu bar, and Eyezen's item,
-    /// 62 points wide, in its usual spot next to the system icons.
-    private let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
-    private let item = CGRect(x: 1226, y: 1080, width: 62, height: 37)
-
-    private func layout(item: CGRect? = nil, screen: CGRect? = nil) -> MenuPanelLayout {
-        MenuPanelLayout(item: item ?? self.item, screen: screen ?? self.screen, menuBarHeight: 37)
-    }
-
-    // MARK: Where the panel goes
-
-    @Test func panelDropsDownJustBelowTheMenuBarCentredUnderTheItem() {
-        let layout = layout()
-        #expect(layout.panelMinX + MenuPanelLayout.width / 2 == item.midX)
-        #expect(layout.panelTop == screen.maxY - 37 - MenuPanelLayout.gap)
-        // The panel sits in its window with room for the shadow, at the right place on screen.
-        let window = layout.windowFrame(height: 480)
-        let panel = layout.panel(height: 480)
-        #expect(window.minX + panel.minX == layout.panelMinX)
-        #expect(window.maxY - panel.minY == layout.panelTop)
-        #expect(window.maxY - panel.maxY == layout.panelTop - 480)
-        #expect(panel.width == MenuPanelLayout.width)
-        // It grows from under the middle of the item.
-        #expect(layout.anchorX == 0.5)
-    }
-
-    @Test func theWindowNeverCoversTheMenuBar() {
-        // So the item underneath still takes its own clicks, to close the panel again.
-        let window = layout().windowFrame(height: 480)
-        #expect(window.maxY <= screen.maxY - 37)
-    }
-
-    @Test func theWindowFollowsThePanelsHeight() {
-        let layout = layout()
-        let short = layout.windowFrame(height: 120)
-        let tall = layout.windowFrame(height: 600)
-        #expect(short.maxY == tall.maxY)
-        #expect(tall.height - short.height == 480)
-    }
-
-    @Test func panelStaysOnScreenNearItsEdges() {
-        // An item near the right edge: the panel shifts left and grows from nearer its right end.
-        let right = layout(item: CGRect(x: 1690, y: 1080, width: 30, height: 37))
-        #expect(right.panelMinX + MenuPanelLayout.width == screen.maxX - MenuPanelLayout.screenMargin)
-        #expect(right.anchorX > 0.8)
-        // And near the left edge of a second display to the left of this one.
-        let other = CGRect(x: -1440, y: 0, width: 1440, height: 900)
-        let left = layout(item: CGRect(x: -1430, y: 863, width: 62, height: 37), screen: other)
-        #expect(left.panelMinX == other.minX + MenuPanelLayout.screenMargin)
-        #expect(left.anchorX < 0.2)
-    }
-
     // MARK: The eye
 
     @Test func eyeIsOpenWithTheTimeLeftAsItsIris() {
@@ -100,31 +47,15 @@ struct MenuBarTests {
         #expect(blink.remaining == pose.remaining && blink.tint == pose.tint)
     }
 
-    // MARK: Clicks
-
-    @Test func onlyEscClosesThePanelFromTheKeyboardAndClicksAreLeftAlone() throws {
-        // A click must be told apart without asking it for a key code: that raises, and AppKit
-        // then drops the click, which is how the panel's buttons once stopped working.
-        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
-                                                    windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
-        #expect(!StatusBarController.isEscape(click))
-        let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                                context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
-                                                isARepeat: false, keyCode: 53))
-        #expect(StatusBarController.isEscape(esc))
-        let space = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                                  context: nil, characters: " ", charactersIgnoringModifiers: " ",
-                                                  isARepeat: false, keyCode: 49))
-        #expect(!StatusBarController.isEscape(space))
-    }
-
-    @Test func aClickOnTheItemIsLeftToTheItem() {
-        // Control Center draws the item, so its clicks reach the "click elsewhere" monitor too.
-        #expect(StatusBarController.isOnItem(CGPoint(x: item.midX, y: item.midY), item: item))
-        #expect(StatusBarController.isOnItem(CGPoint(x: item.minX, y: item.maxY), item: item))
-        #expect(!StatusBarController.isOnItem(CGPoint(x: item.minX - 5, y: item.midY), item: item))
-        #expect(!StatusBarController.isOnItem(CGPoint(x: item.midX, y: 500), item: item))
-        #expect(!StatusBarController.isOnItem(CGPoint(x: item.midX, y: item.midY), item: nil))
+    @Test func theMenuBarGetsATemplateImageOfTheEye() {
+        let pose = EyePose.make(phase: .focus, paused: false, remaining: 900, duration: 1200)
+        let image = EyeImage.image(for: pose)
+        // One colour, which the menu bar picks, at the size it sits beside text.
+        #expect(image.isTemplate)
+        #expect(image.size == EyeGlyph.size)
+        // Seconds apart, the same ring step: drawn once, not every second.
+        let later = EyePose.make(phase: .focus, paused: false, remaining: 899, duration: 1200)
+        #expect(EyeImage.image(for: later) === image)
     }
 
     // MARK: Settings
