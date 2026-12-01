@@ -346,22 +346,39 @@ enum DemoMode {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        model.prefs.breakBackdrop = .midnight
+        model.prefs.breakBackdrop = .paper
         model.suppressesBreakOverlay = true
         model.engine.startBreak(kind: .long, duration: 300)
-        func write(_ name: String, primary: Bool, size: CGSize) {
-            let view = BreakOverlayView(isPrimary: primary)
-                .environment(model)
-                .frame(width: size.width, height: size.height)
+        func write(_ name: String, _ view: some View, scale: CGFloat = 1) {
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 1
+            renderer.scale = scale
             guard let image = renderer.cgImage,
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
-        write("break-laptop", primary: true, size: CGSize(width: 1728, height: 1117))
-        write("break-short", primary: true, size: CGSize(width: 1280, height: 720))
-        write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
+        func screen(primary: Bool, size: CGSize) -> some View {
+            BreakOverlayView(isPrimary: primary, skipsArrival: true)
+                .environment(model)
+                .frame(width: size.width, height: size.height)
+        }
+        write("break-laptop", screen(primary: true, size: CGSize(width: 1728, height: 1117)))
+        write("break-short", screen(primary: true, size: CGSize(width: 1280, height: 720)))
+        write("break-second-display", screen(primary: false, size: CGSize(width: 1720, height: 720)))
+
+        // Every guide at a telling moment, its ensō part painted.
+        let moments: [(GuideStyle, TimeInterval, Double)] = [
+            (.distance, 8, 0.4), (.blink, 2.3, 0.55), (.movement, 2, 0.7), (.nearFar, 5.5, 0.85),
+            (.breathe, 4, 0.3), (.stretch, 4.6, 0.5), (.hydrate, 1.9, 0.65), (.walk, 4.2, 0.9),
+        ]
+        let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(560), spacing: 0), count: 4), spacing: 0) {
+            ForEach(moments.indices, id: \.self) { index in
+                let (style, t, progress) = moments[index]
+                ExerciseGuideView(style: style, elapsed: t, duration: t / progress)
+                    .frame(width: 560, height: 400)
+            }
+        }
+        .background(BreakBackdropView(backdrop: .paper, imagePath: ""))
+        write("break-guides", grid)
     }
 
     private static func renderStatus(_ model: AppModel) {

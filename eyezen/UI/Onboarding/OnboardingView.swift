@@ -433,33 +433,32 @@ private struct TryBreakStep: View {
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: startedAt == nil)) { context in
                     let elapsed = startedAt.map { context.date.timeIntervalSince($0) } ?? 0
                     let progress = min(1, elapsed / duration)
+                    // The break screen in miniature: the far view in ink, inside an ensō
+                    // that paints itself over the 20 seconds.
                     ZStack {
-                        Circle()
-                            .fill(Color.black.opacity(0.75))
-                            .overlay(Circle().fill(RadialGradient(colors: [Theme.glow.opacity(0.18), .clear],
-                                                                  center: .center, startRadius: 0, endRadius: 110)))
-                        ExerciseGuideView(style: .distance, elapsed: context.date.timeIntervalSinceReferenceDate,
-                                          duration: duration, tint: Theme.glow)
-                            .padding(30)
-                        ProgressRing(progress: finished ? 1 : progress, lineWidth: 5, tint: Theme.glow,
-                                     track: .white.opacity(0.12))
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(RadialGradient(colors: BreakBackdropView.colors(for: .paper), center: UnitPoint(x: 0.5, y: 0.4),
+                                                 startRadius: 0, endRadius: 240))
+                        ExerciseGuideView(style: .distance,
+                                          elapsed: finished ? duration : (startedAt == nil ? 6 : elapsed),
+                                          duration: finished || startedAt != nil ? duration : .greatestFiniteMagnitude)
+                            .padding(10)
                         if finished {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 26, weight: .semibold))
-                                .foregroundStyle(Theme.glow)
-                                .padding(14)
-                                .background(Circle().fill(.black.opacity(0.85)))
+                                .font(.system(size: 22, weight: .semibold))
+                                .foregroundStyle(Ink.jade)
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
-                    .frame(width: 200, height: 200)
+                    .frame(width: 308, height: 220)
+                    .environment(\.colorScheme, .dark)
                     .onChange(of: progress >= 1) { _, done in
                         if done, !finished {
                             withAnimation(.smooth) { finished = true; startedAt = nil }
                         }
                     }
                 }
-                .shadow(color: Theme.glow.opacity(0.25), radius: 30)
+                .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
 
                 ZStack {
                     if let startedAt {

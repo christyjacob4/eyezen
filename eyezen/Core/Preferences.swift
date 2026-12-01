@@ -102,7 +102,7 @@ final class Preferences {
         disabledExercises = Set(value(.disabledExercises, [String]()))
         strictMode = value(.strictMode, false)
         breakOnAllDisplays = value(.breakOnAllDisplays, true)
-        breakBackdrop = BreakBackdrop(rawValue: value(.breakBackdrop, "")) ?? .frosted
+        breakBackdrop = BreakBackdrop(rawValue: value(.breakBackdrop, "")) ?? .paper
         breakImagePath = value(.breakImagePath, "")
         customBreakMessage = value(.customBreakMessage, "")
         pauseMediaDuringBreaks = value(.pauseMediaDuringBreaks, false)
@@ -151,7 +151,7 @@ final class Preferences {
     /// The rhythm in use. Custom needs Pro; without it, Eye Care stands in.
     var activeMode: FocusMode { mode == .custom && !proUnlocked ? .eyeCare : mode }
     var strictModeActive: Bool { strictMode && proUnlocked }
-    var activeBackdrop: BreakBackdrop { proUnlocked || breakBackdrop.isFree ? breakBackdrop : .frosted }
+    var activeBackdrop: BreakBackdrop { proUnlocked || breakBackdrop.isFree ? breakBackdrop : .paper }
     var activeBreakMessage: String { proUnlocked ? customBreakMessage : "" }
     var activeBreakStartSound: String { proUnlocked ? breakStartSound : Self.defaultBreakStartSound }
     var activeBreakEndSound: String { proUnlocked ? breakEndSound : Self.defaultBreakEndSound }
@@ -261,15 +261,18 @@ final class Preferences {
 
 /// What sits behind the break screen.
 enum BreakBackdrop: String, CaseIterable, Identifiable, Sendable {
+    /// Warm, dark paper for the ink: the break screen as it's designed.
+    case paper
     case frosted, midnight, forest, dusk, ocean, photo
 
     var id: String { rawValue }
 
     /// The backdrops everyone has; the rest come with Eyezen Pro.
-    var isFree: Bool { self == .frosted || self == .midnight }
+    var isFree: Bool { self == .paper || self == .frosted || self == .midnight }
 
     var title: String {
         switch self {
+        case .paper: "Paper"
         case .frosted: "Frosted desktop"
         case .midnight: "Midnight"
         case .forest: "Forest"
