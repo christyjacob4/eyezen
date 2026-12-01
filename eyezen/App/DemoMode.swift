@@ -17,6 +17,7 @@ import UniformTypeIdentifiers
 /// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
 /// `tabprobe` asks each running browser whether its front window is private, and prints only that.
+/// `spaceprobe` shows a tiny panel with and without `canJoinAllApplications` and says which made it on screen.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
 /// transcripts, so real data is never touched.
 enum DemoMode {
@@ -243,6 +244,7 @@ enum DemoMode {
             case "panelprobe": await probePanel(model)
             case "siteicons": showSiteIcons(model)
             case "tabprobe": probeTabs()
+            case "spaceprobe": await probeSpaces()
             case "breakrender": renderBreak(model)
             default: break
             }
@@ -322,6 +324,31 @@ enum DemoMode {
         try? await Task.sleep(for: .milliseconds(400))
         let after = model.engine.pauseReasons.contains(.manual)
         log(after != before ? "Pause took the click" : "Pause did NOT take the click")
+        NSApp.terminate(nil)
+    }
+
+    /// Shows a small panel under the menu bar with each collection behaviour in turn and reports
+    /// whether the window server put it on screen in the current Space. Run it from a full
+    /// screen app's Space to see which behaviour joins other apps' full screen Spaces.
+    private static func probeSpaces() async {
+        let variants: [(String, NSWindow.CollectionBehavior)] = [
+            ("without canJoinAllApplications (before)", [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]),
+            ("with canJoinAllApplications (now)", [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle]),
+        ]
+        guard let screen = NSScreen.main else { return }
+        for (name, behavior) in variants {
+            let panel = NSPanel(contentRect: NSRect(x: screen.frame.midX, y: screen.visibleFrame.maxY - 60, width: 40, height: 40),
+                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.level = .popUpMenu
+            panel.collectionBehavior = behavior
+            panel.backgroundColor = .systemGreen
+            panel.orderFrontRegardless()
+            try? await Task.sleep(for: .milliseconds(350))
+            let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(panel.windowNumber)) as? [[String: Any]]
+            let onscreen = info?.first?[kCGWindowIsOnscreen as String] as? Bool ?? false
+            FileHandle.standardError.write(Data("[spaceprobe] \(name): onscreen=\(onscreen) onActiveSpace=\(panel.isOnActiveSpace)\n".utf8))
+            panel.orderOut(nil)
+        }
         NSApp.terminate(nil)
     }
 

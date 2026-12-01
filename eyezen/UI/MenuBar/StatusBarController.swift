@@ -105,6 +105,23 @@ final class StatusBarController: NSObject {
         installMonitors()
         present(.open)
         setHighlighted(true)
+        reportWhetherShown(panel)
+    }
+
+    /// Logs whether the window server actually put the panel on screen in the current Space,
+    /// so an open that nobody can see shows up in the log rather than as nothing happening.
+    private func reportWhetherShown(_ panel: NSWindow) {
+        let number = CGWindowID(panel.windowNumber)
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            let info = CGWindowListCopyWindowInfo([.optionIncludingWindow], number) as? [[String: Any]]
+            let onScreen = info?.first?[kCGWindowIsOnscreen as String] as? Bool ?? false
+            if onScreen {
+                log.notice("panel is on screen")
+            } else {
+                log.error("panel opened but isn't on screen (on the active Space: \(panel.isOnActiveSpace))")
+            }
+        }
     }
 
     /// Closes the panel: it fades and settles back towards the item, then goes.
@@ -332,7 +349,11 @@ private final class MenuPanelWindow: NSPanel {
         // Where menus open from the menu bar. (Don't set `isFloatingPanel` after this: it
         // resets the level to `.floating`.)
         level = .popUpMenu
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        // On every Space, and over other apps' full screen Spaces too: `fullScreenAuxiliary`
+        // alone only lets it sit beside Eyezen's own full screen windows, so from a full screen
+        // app the panel opened where nobody could see it. `canJoinAllApplications` is what
+        // AppKit has for floating windows and overlays like this one.
+        collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
