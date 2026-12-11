@@ -10,13 +10,14 @@ enum DashboardRoute: Hashable {
 /// Settings swaps the sidebar for the settings sections, with a way back at the top.
 struct DashboardView: View {
     enum Page: String, CaseIterable, Identifiable {
-        case today, activity, breaks, awards, exercises
+        case today, activity, year, breaks, awards, exercises
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .today: "Today"
             case .activity: "Activity"
+            case .year: "Your Year"
             case .breaks: "Breaks"
             case .awards: "Awards"
             case .exercises: "Exercises"
@@ -27,6 +28,7 @@ struct DashboardView: View {
             switch self {
             case .today: "sun.max"
             case .activity: "chart.bar.xaxis"
+            case .year: "square.grid.3x3.fill"
             case .breaks: "leaf"
             case .awards: "rosette"
             case .exercises: "eye"
@@ -51,6 +53,7 @@ struct DashboardView: View {
                 switch model.dashboardRoute {
                 case .page(.today): TodayView(day: $day)
                 case .page(.activity): ActivityView(day: day)
+                case .page(.year): YearView(day: $day)
                 case .page(.breaks): BreaksView()
                 case .page(.awards): AwardsView()
                 case .page(.exercises): ExercisesView()

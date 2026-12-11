@@ -224,7 +224,7 @@ struct FocusCardView: View {
 
 /// The card's ground: a soft green glow over a faint dot grid. Drawn without
 /// materials so `ImageRenderer` reproduces it exactly.
-private struct CardBackground: View {
+struct CardBackground: View {
     let palette: FocusCardView.Palette
 
     var body: some View {
@@ -336,13 +336,24 @@ enum FocusCardRenderer {
 
 // MARK: - Share sheet
 
+/// The two pictures of a day: its print, or the focus summary.
+enum ShareCardKind: String, CaseIterable, Identifiable {
+    case print, focus
+
+    var id: String { rawValue }
+    var title: String { self == .print ? "Day print" : "Focus" }
+}
+
 /// Preview, style and share the card.
 struct ShareCardSheet: View {
     let report: DayReport
 
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var kind: ShareCardKind = .print
     @State private var layout: FocusCardLayout = .landscape
     @State private var dark = true
+    @State private var dayPrint: DayPrint?
     @State private var image: NSImage?
     @State private var copied = false
 
@@ -353,11 +364,18 @@ struct ShareCardSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Share your day").font(.system(size: 17, weight: .semibold))
-                    Text("A picture of your focus, ready for a post or a message.")
+                    Text(kind == .print ? "Your day hour by hour, ready for a post or a message."
+                                        : "A picture of your focus, ready for a post or a message.")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Picker("Card", selection: $kind) {
+                    ForEach(ShareCardKind.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
                 Picker("Layout", selection: $layout) {
                     ForEach(FocusCardLayout.allCases) { Text($0.title).tag($0) }
                 }
@@ -375,7 +393,13 @@ struct ShareCardSheet: View {
 
             let previewWidth: CGFloat = layout == .landscape ? 680 : 440
             let scale = previewWidth / layout.size.width
-            FocusCardView(report: report, layout: layout)
+            Group {
+                if kind == .print, let dayPrint {
+                    DayPrintCardView(print: dayPrint, layout: layout, collectionNumber: model.collectionNumber(of: dayPrint))
+                } else {
+                    FocusCardView(report: report, layout: layout)
+                }
+            }
                 .environment(\.colorScheme, scheme)
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: previewWidth, height: layout.size.height * scale, alignment: .topLeading)
@@ -417,9 +441,19 @@ struct ShareCardSheet: View {
         }
         .padding(22)
         .frame(width: 724)
-        .task(id: "\(layout.rawValue)-\(dark)") {
+        .onAppear {
+            let drawn = model.dayPrint(for: report.day)
+            dayPrint = drawn
+            if !drawn.isCollected { kind = .focus }
+        }
+        .task(id: "\(kind.rawValue)-\(layout.rawValue)-\(dark)-\(dayPrint != nil)") {
             copied = false
-            image = FocusCardRenderer.image(report, layout: layout, scheme: scheme)
+            if kind == .print, let dayPrint {
+                image = DayPrintCardRenderer.image(dayPrint, layout: layout, scheme: scheme,
+                                                   collectionNumber: model.collectionNumber(of: dayPrint))
+            } else {
+                image = FocusCardRenderer.image(report, layout: layout, scheme: scheme)
+            }
         }
     }
 
@@ -427,7 +461,8 @@ struct ShareCardSheet: View {
         guard let image, let data = FocusCardRenderer.png(image) else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = FocusCardRenderer.fileName(for: report)
+        panel.nameFieldStringValue = kind == .print ? "Eyezen day print \(report.day.formatted(.iso8601.year().month().day())).png"
+                                                    : FocusCardRenderer.fileName(for: report)
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? data.write(to: url)

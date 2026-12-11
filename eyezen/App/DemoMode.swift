@@ -62,6 +62,7 @@ enum DemoMode {
             seed = seed &* 6364136223846793005 &+ 1442695040888963407
             return Double(seed >> 33) / Double(1 << 31)
         }
+        var history: [(date: Date, hours: Double)] = []
         for offset in 1...210 {
             let date = calendar.date(byAdding: .day, value: -offset, to: today)!
             let weekday = calendar.component(.weekday, from: date)
@@ -77,6 +78,7 @@ enum DemoMode {
                 if offset.isMultiple(of: 17) { hours = 8.4 }
             }
             guard hours > 0 else { continue }
+            if offset <= 150 { history.append((date, hours)) }
             var completed = Int(hours * 2.1 + random() * 3)
             if recent { completed = offset.isMultiple(of: 11) ? 25 : max(completed, 13) }
             let skipped = recent ? (random() < 0.15 ? 1 : 0) : Int(random() * 3)
@@ -174,8 +176,70 @@ enum DemoMode {
             cursor = cursor.addingTimeInterval(TimeInterval([40, 90, 25, 300, 60][index % 5]))
             index += 1
         }
+        seedHistory(context, days: history)
         try? context.save()
         writeClaudeTranscripts()
+    }
+
+    /// Past days' activity, for the day prints and the Year page: each weekday has its own
+    /// shape, from deep-work Tuesdays to Friday nights that run past midnight.
+    private static func seedHistory(_ context: ModelContext, days: [(date: Date, hours: Double)]) {
+        typealias App = (bundleID: String, name: String, domain: String?)
+        let apps: [ActivityCategory: [App]] = [
+            .coding: [("com.apple.dt.Xcode", "Xcode", nil), ("com.mitchellh.ghostty", "Ghostty", nil), ("dev.zed.Zed", "Zed", nil)],
+            .ai: [("com.anthropic.claudefordesktop", "Claude", nil), ("com.openai.chat", "ChatGPT", nil)],
+            .communication: [("com.tinyspeck.slackmacgap", "Slack", nil), ("com.apple.mail", "Mail", nil)],
+            .meetings: [("us.zoom.xos", "zoom.us", nil), ("com.apple.FaceTime", "FaceTime", nil)],
+            .design: [("com.figma.Desktop", "Figma", nil), ("com.bohemiancoding.sketch3", "Sketch", nil)],
+            .writing: [("notion.id", "Notion", nil), ("com.apple.iWork.Pages", "Pages", nil)],
+            .planning: [("com.linear", "Linear", nil)],
+            .research: [("com.google.Chrome", "Google Chrome", "developer.apple.com")],
+            .entertainment: [("com.apple.Music", "Music", nil), ("com.google.Chrome", "Google Chrome", "youtube.com")],
+        ]
+        // The start hour, shortest and longest stretch in minutes, and the mix of work, by weekday (1 is Sunday).
+        let shapes: [Int: (start: Double, block: ClosedRange<Double>, mix: [(ActivityCategory, Double)])] = [
+            1: (9.5, 20...80, [(.writing, 55), (.research, 25), (.ai, 20)]),
+            2: (8.5, 4...24, [(.communication, 30), (.research, 20), (.coding, 20), (.meetings, 12), (.planning, 10), (.entertainment, 8)]),
+            3: (8.5, 30...110, [(.coding, 58), (.ai, 16), (.research, 12), (.communication, 9), (.entertainment, 5)]),
+            4: (9, 6...35, [(.meetings, 36), (.communication, 30), (.planning, 16), (.writing, 10), (.research, 8)]),
+            5: (10, 15...60, [(.design, 52), (.research, 18), (.ai, 12), (.communication, 10), (.entertainment, 8)]),
+            6: (15, 10...80, [(.coding, 42), (.entertainment, 24), (.ai, 20), (.communication, 14)]),
+            7: (10, 20...70, [(.writing, 50), (.entertainment, 30), (.research, 20)]),
+        ]
+        var seed: UInt64 = 0xDA7_9417
+        func random() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Double(seed >> 33) / Double(1 << 31)
+        }
+        let calendar = Calendar.current
+        for (date, hours) in days {
+            let shape = shapes[calendar.component(.weekday, from: date)] ?? shapes[3]!
+            var cursor = date.addingTimeInterval((shape.start + (random() - 0.5) * 1.2) * 3600)
+            var left = hours * 3600
+            var tookLunch = false
+            var last: ActivityCategory?
+            while left > 60 {
+                let hour = calendar.component(.hour, from: cursor)
+                if !tookLunch, hour >= 12, hour < 14, shape.start < 12 {
+                    tookLunch = true
+                    cursor += (40 + random() * 30) * 60
+                    continue
+                }
+                var category = last ?? .coding
+                if last == nil || random() > 0.3 {
+                    var roll = random() * shape.mix.reduce(0) { $0 + $1.1 }
+                    category = shape.mix.first { roll -= $0.1; return roll <= 0 }?.0 ?? shape.mix[0].0
+                }
+                let options = apps[category] ?? apps[.coding]!
+                let app = random() < 0.65 || options.count == 1 ? options[0] : options[1 + Int(random() * Double(options.count - 1))]
+                let length = min(left, (shape.block.lowerBound + random() * (shape.block.upperBound - shape.block.lowerBound)) * 60)
+                context.insert(ActivitySegment(start: cursor, end: cursor + length, bundleID: app.bundleID, appName: app.name,
+                                               domain: app.domain, category: category.rawValue))
+                cursor += length + (random() < 0.3 ? (3 + random() * 14) * 60 : 2)
+                left -= length
+                last = category
+            }
+        }
     }
 
     private static func writeClaudeTranscripts() {
@@ -221,9 +285,9 @@ enum DemoMode {
             case "panel":
                 fastForward(model, by: 460)
                 model.statusBar.pinOpen()
-            case "dashboard", "today", "share": model.openDashboard()
+            case "dashboard", "today", "share": model.openDashboard(.today)
             case "sharecard": renderShareCards(model)
-            case "activity", "breaks", "exercises", "awards": model.openDashboard(initialDashboardPage)
+            case "activity", "breaks", "exercises", "awards", "year": model.openDashboard(initialDashboardPage)
             case "award":
                 // The new-award card, as when one is earned.
                 model.rings.pending = [AwardCatalog.focusHours]
@@ -453,6 +517,27 @@ enum DemoMode {
                 try? data.write(to: url.appending(path: "card-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light").png"))
             }
         }
+        // The last week's day prints: the last two in every layout and theme, the rest wide and dark.
+        Task {
+            await model.collectDayPrints()
+            let calendar = Calendar.current
+            for offset in 1...7 {
+                guard let day = calendar.date(byAdding: .day, value: -offset, to: .now) else { continue }
+                let dayPrint = model.dayPrint(for: day)
+                guard dayPrint.isCollected else { continue }
+                let weekday = day.formatted(.dateTime.weekday(.abbreviated)).lowercased()
+                for layout in FocusCardLayout.allCases {
+                    for scheme in [ColorScheme.dark, .light] where offset <= 2 || (layout == .landscape && scheme == .dark) {
+                        guard let image = DayPrintCardRenderer.image(dayPrint, layout: layout, scheme: scheme,
+                                                                     collectionNumber: model.collectionNumber(of: dayPrint)),
+                              let data = FocusCardRenderer.png(image) else { continue }
+                        let name = "print-\(offset)-\(weekday)-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light").png"
+                        try? data.write(to: url.appending(path: name))
+                    }
+                }
+            }
+            NSApp.terminate(nil)
+        }
     }
 
     /// Renders every medal, light and dark, the showcase lineup large, and one award's detail,
@@ -572,6 +657,7 @@ enum DemoMode {
         case "breaks": .breaks
         case "exercises": .exercises
         case "awards": .awards
+        case "year": .year
         default: .today
         }
     }

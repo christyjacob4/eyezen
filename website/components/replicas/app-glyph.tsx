@@ -27,15 +27,22 @@ const glyphs = {
 
 export type AppName = keyof typeof glyphs;
 
-export function AppGlyph({ app, size = 22, className }: { app: AppName; size?: number; className?: string }) {
+/** `size` in pixels, or any CSS length (say, card units), with the glyph at 60% of it. */
+export function AppGlyph({ app, size = 22, className }: { app: AppName; size?: number | string; className?: string }) {
   const glyph = glyphs[app];
+  const fixed = typeof size === "number";
   return (
     <span
       className={cn("grid shrink-0 place-items-center rounded-[6px]", glyph.className, className)}
       style={{ width: size, height: size }}
       aria-hidden
     >
-      <Icon icon={glyph.icon} size={Math.round(size * 0.6)} strokeWidth={1.8} />
+      <Icon
+        icon={glyph.icon}
+        size={fixed ? Math.round(size * 0.6) : 0}
+        strokeWidth={1.8}
+        className={fixed ? undefined : "h-[60%] w-[60%]"}
+      />
     </span>
   );
 }

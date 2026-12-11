@@ -133,6 +133,31 @@ final class ActivityTracker {
         })
     }
 
+    /// What was recorded between two times, such as a day print's 5-am-to-5-am window.
+    func records(from start: Date, to end: Date) -> [SegmentRecord] {
+        // A stretch can begin before the window opens; none runs for hours, so look back a little.
+        let lookback = start.addingTimeInterval(-6 * 3600)
+        let descriptor = FetchDescriptor<ActivitySegment>(
+            predicate: #Predicate { $0.start >= lookback && $0.start < end },
+            sortBy: [SortDescriptor(\.start)]
+        )
+        let t = now()
+        let overrides = prefs.categoryOverrides
+        let records = ((try? modelContext.fetch(descriptor)) ?? []).map { segment in
+            var record = SegmentRecord(segment, overrides: overrides)
+            if segment === self.segment { record.end = max(record.end, t) }
+            return record
+        }
+        return SegmentRecord.withoutOverlaps(records).filter { $0.end > start }
+    }
+
+    /// When the oldest activity still kept began.
+    func firstRecordedDate() -> Date? {
+        var descriptor = FetchDescriptor<ActivitySegment>(sortBy: [SortDescriptor(\.start)])
+        descriptor.fetchLimit = 1
+        return (try? modelContext.fetch(descriptor))?.first?.start
+    }
+
     /// Files an app under a category of your choosing, or back under the catalog's with nil.
     /// It applies to every day, so the dashboards redraw.
     func setCategory(_ category: ActivityCategory?, forApp bundleID: String) {

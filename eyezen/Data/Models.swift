@@ -163,10 +163,28 @@ final class ActivitySegment {
     }
 }
 
+// MARK: - SavedDayPrint
+
+/// A finished day's print, kept for the collection after the activity it was drawn from is
+/// purged. The print itself is stored as JSON, so its shape can grow without a migration.
+@Model
+final class SavedDayPrint {
+    #Index<SavedDayPrint>([\.date])
+
+    /// The start of the day.
+    var date: Date
+    var data: Data
+
+    init(date: Date, data: Data) {
+        self.date = date
+        self.data = data
+    }
+}
+
 // MARK: - Container
 
 enum SharedModelContainer {
-    static let schema = Schema([Session.self, Pause.self, DailySnapshot.self, ActivitySegment.self])
+    static let schema = Schema([Session.self, Pause.self, DailySnapshot.self, ActivitySegment.self, SavedDayPrint.self])
 
     static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
