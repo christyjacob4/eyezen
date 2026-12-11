@@ -356,7 +356,7 @@ struct ActivityPane: View {
                 Text("Never record")
             }
 
-            Section("Your data") {
+            Section {
                 Picker("Keep history for", selection: $prefs.retentionDays) {
                     Text("30 days").tag(30)
                     Text("90 days").tag(90)
@@ -375,13 +375,20 @@ struct ActivityPane: View {
                 if let exportError {
                     Text(exportError).font(.caption).foregroundStyle(.red)
                 }
+            } header: {
+                Text("Your data")
+            } footer: {
+                Text("Each finished day is also kept as a day print, the hour-by-hour picture on the Your Year page, after its history is cleared. Deleting activity deletes the prints too.")
             }
         }
         .formStyle(.grouped)
         .confirmationDialog("Delete all recorded activity?", isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) { model.tracker.deleteAll() }
+            Button("Delete", role: .destructive) {
+                model.tracker.deleteAll()
+                model.prints.deleteAll()
+            }
         } message: {
-            Text("Break statistics are kept. This can't be undone.")
+            Text("Your day prints are deleted too; break statistics are kept. This can't be undone.")
         }
         .task {
             while !Task.isCancelled {

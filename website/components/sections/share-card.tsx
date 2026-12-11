@@ -4,11 +4,21 @@ import { useId, useState } from "react";
 import { motion } from "motion/react";
 import { Copy01Icon, Download01Icon, Share08Icon } from "@hugeicons/core-free-icons";
 import { useReveal } from "@/components/motion/reveal";
+import { DayPrintCard } from "@/components/replicas/day-print";
 import { FocusCard, type FocusCardFormat, type FocusCardTheme } from "@/components/replicas/focus-card";
+import { PrintYearCalendar, PrintYearLegend, type YearMode, yearModes } from "@/components/replicas/print-year";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Section, SectionHeader } from "@/components/ui/section";
+import { sampleYear } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
+
+const kinds = [
+  { id: "print", label: "Day print" },
+  { id: "focus", label: "Focus" },
+] as const;
+
+type CardKind = (typeof kinds)[number]["id"];
 
 const formats = [
   { id: "wide", label: "Wide", size: "1200 × 630" },
@@ -21,14 +31,29 @@ const themes = [
 ] as const;
 
 /**
- * A replica of the app's "Share your day" sheet. The Wide/Square and
- * Dark/Light toggles work; the action buttons are part of the picture.
+ * The sample year from the app's Your Year page, and a replica of its "Share
+ * your day" sheet. Picking a day shows its print; the card, size and theme
+ * toggles work; the action buttons are part of the picture.
  */
 export function ShareCard() {
+  const [kind, setKind] = useState<CardKind>("print");
   const [format, setFormat] = useState<FocusCardFormat>("wide");
   const [theme, setTheme] = useState<FocusCardTheme>("dark");
+  const [mode, setMode] = useState<YearMode>("top");
+  const [selected, setSelected] = useState(sampleYear.sample);
   const { ref } = useReveal<HTMLDivElement>();
   const size = formats.find((f) => f.id === format)!.size;
+  const day = sampleYear.days[selected];
+
+  // The Focus card replica only knows the sample Sunday, so choosing it goes back to that day.
+  const chooseKind = (next: CardKind) => {
+    setKind(next);
+    if (next === "focus") setSelected(sampleYear.sample);
+  };
+  const pickDay = (index: number) => {
+    setSelected(index);
+    setKind("print");
+  };
 
   return (
     <Section id="share" labelledBy="share-title" className="relative overflow-hidden border-t border-border">
@@ -37,17 +62,43 @@ export function ShareCard() {
         title="Your day, in one picture"
         description={
           <>
-            Click <span className="text-foreground">Share</span> on the Today page and Eyezen draws this card: your
-            focus, breaks, rhythm and top apps. Copy the image, save it as a PNG, or send it through the macOS share
-            menu.
+            Every day at your Mac gets a print: the hours run across, your top apps run down, and each cell is
+            brighter the more time it had. Eyezen keeps them as a collection in{" "}
+            <span className="text-foreground">Your Year</span>, and any day can go out as a card.
           </>
         }
       />
 
-      <div ref={ref} className="mt-12 overflow-hidden rounded-[20px] border border-border bg-surface shadow-float">
+      <div className="mt-12 rounded-[20px] border border-border bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[14px] font-medium text-foreground">Your Year</p>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">Pick a day to see its print. Sample data.</p>
+          </div>
+          <Segmented label="Colour days by" options={yearModes} value={mode} onChange={setMode} />
+        </div>
+        <div className="mt-5">
+          <PrintYearCalendar mode={mode} selected={selected} onSelect={pickDay} />
+        </div>
+        <div className="mt-4">
+          <PrintYearLegend mode={mode} />
+        </div>
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
+          <YearStat value={String(sampleYear.collected)} label="Days collected" />
+          <YearStat value={Math.round(sampleYear.active / 60).toLocaleString("en-US")} label="Hours at the Mac" />
+          <YearStat value={`${sampleYear.longestStreak} days`} label="Longest streak" />
+          <YearStat
+            value={sampleYear.topApps[0].app}
+            label={`Most used, ${Math.round(sampleYear.topApps[0].total / 60).toLocaleString("en-US")} hours`}
+          />
+        </dl>
+      </div>
+
+      <div ref={ref} className="mt-6 overflow-hidden rounded-[20px] border border-border bg-surface shadow-float">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
           <p className="text-[14px] font-medium text-foreground">Share your day</p>
           <div className="flex flex-wrap gap-2">
+            <Segmented label="Card" options={kinds} value={kind} onChange={chooseKind} />
             <Segmented label="Card size" options={formats} value={format} onChange={setFormat} />
             <Segmented label="Card appearance" options={themes} value={theme} onChange={setTheme} />
           </div>
@@ -68,12 +119,18 @@ export function ShareCard() {
                 : "shadow-[0_30px_70px_-30px_rgb(7_11_9/0.35)]",
             )}
           >
-            <FocusCard key={`${format}-${theme}`} format={format} theme={theme} />
+            {kind === "print" && day.print ? (
+              <DayPrintCard print={day.print} date={day.label} number={day.number} format={format} theme={theme} />
+            ) : (
+              <FocusCard key={`${format}-${theme}`} format={format} theme={theme} />
+            )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
-          <p className="tabular text-[12.5px] text-muted-foreground">{size} PNG · Sample data</p>
+          <p className="tabular text-[12.5px] text-muted-foreground">
+            {size} PNG · Sample data{kind === "print" ? `, ${day.label}` : ""}
+          </p>
           <div className="flex flex-wrap gap-1.5" aria-hidden>
             <SheetButton icon={Copy01Icon}>Copy Image</SheetButton>
             <SheetButton icon={Download01Icon}>Save…</SheetButton>
@@ -137,6 +194,15 @@ function Segmented<T extends string>({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function YearStat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex flex-col-reverse gap-0.5">
+      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
+      <dd className="tabular truncate text-[20px] font-medium tracking-[-0.02em] text-foreground">{value}</dd>
     </div>
   );
 }

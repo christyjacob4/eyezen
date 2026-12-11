@@ -36,7 +36,7 @@ export type FocusCardFormat = "wide" | "square";
 export type FocusCardTheme = "dark" | "light";
 
 /** Card colors. Light sets the ribbon's own tokens too, so it stays light on a dark page. */
-const palettes: Record<FocusCardTheme, Record<string, string>> = {
+export const palettes: Record<FocusCardTheme, Record<string, string>> = {
   dark: {
     "--fc-bg": "#070B09",
     "--fc-strong": "#FFFFFF",
@@ -242,7 +242,7 @@ export function FocusCard({
   );
 }
 
-function Backdrop() {
+export function Backdrop() {
   return (
     <>
       {/* Soft green aurora */}
