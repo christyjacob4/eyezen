@@ -1,9 +1,11 @@
 import {
   Activity01Icon,
   ArrowUpRight01Icon,
+  Award01Icon,
   Calendar03Icon,
   EyeIcon,
   FireIcon,
+  GridViewIcon,
   Leaf01Icon,
   LockIcon,
   Share08Icon,
@@ -48,10 +50,13 @@ const glyphFor: Record<string, AppName> = {
 const apps = topApps.filter((a) => a.app in glyphFor).slice(0, 5);
 const siteCategory: Record<string, Category> = { "youtube.com": "entertainment" };
 
+// The app's sidebar, in its order.
 const nav = [
   { label: "Today", icon: Calendar03Icon, active: true },
   { label: "Activity", icon: Activity01Icon },
+  { label: "Your Year", icon: GridViewIcon },
   { label: "Breaks", icon: ViewIcon },
+  { label: "Awards", icon: Award01Icon },
   { label: "Exercises", icon: EyeIcon },
 ];
 

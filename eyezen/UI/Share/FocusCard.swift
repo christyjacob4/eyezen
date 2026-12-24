@@ -364,10 +364,11 @@ struct ShareCardSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Share your day").font(.system(size: 17, weight: .semibold))
-                    Text(kind == .print ? "Your day hour by hour, ready for a post or a message."
-                                        : "A picture of your focus, ready for a post or a message.")
+                    // Short enough to stay on one line beside the three pickers.
+                    Text(kind == .print ? "Your day, hour by hour." : "A picture of your focus.")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 Spacer()
                 Picker("Card", selection: $kind) {

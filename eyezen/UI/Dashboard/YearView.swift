@@ -329,11 +329,12 @@ struct YearView: View {
                                                 .fill(Theme.accent.opacity(DayPrint.strength[level]))
                                         }
                                     }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 13)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .help("\(symbols[printYear.weekdays[row]]), \(DayPrintGrid.hourName(column)): \(Int((minutes / 60).rounded())) hours this year")
                             }
                         }
+                        // The rows grow to fill the card when the one beside it is taller.
+                        .frame(minHeight: 13, maxHeight: 26)
                     }
                 }
                 .accessibilityElement(children: .ignore)
