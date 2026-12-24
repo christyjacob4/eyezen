@@ -28,7 +28,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       onClick={toggle}
       aria-label="Toggle dark mode"
       className={cn(
-        "grid size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground",
+        "grid size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:size-11",
         className,
       )}
     >

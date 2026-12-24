@@ -31,10 +31,27 @@ const glyphs: Record<string, AppName> = {
 
 const columns = Array.from({ length: PRINT_HOURS }, (_, i) => i);
 
-/** Phones get a taller card with bigger type; the grid always fills the width. */
-const narrowClasses = {
-  wide: "@max-2xl/card:aspect-auto @max-2xl/card:[--u:calc(100cqw/620)] @max-2xl/card:[--label:calc(var(--u)*178)]",
-  square: "@max-md/card:aspect-auto @max-md/card:[--u:calc(100cqw/620)] @max-md/card:[--label:calc(var(--u)*178)]",
+/**
+ * The exported picture's proportions, as custom properties the pieces below read.
+ * On a phone the card grows taller instead of shrinking: the type is set larger,
+ * the numbers sit two by two, and each row's label moves above its cells, so the
+ * cells get the card's whole width. The wide card switches below 672 px; the
+ * square one is already compact and holds out until 448 px.
+ */
+const formatClasses = {
+  wide: cn(
+    "aspect-[1200/630] [--u:calc(100cqw/1200)] [--label:calc(var(--u)*240)] [--pad:calc(var(--u)*46)_calc(var(--u)*60)]",
+    "@max-2xl/card:aspect-auto @max-2xl/card:[--u:calc(100cqw/420)] @max-2xl/card:[--pad:calc(var(--u)*30)]",
+    "@max-2xl/card:[--cols:repeat(24,minmax(0,1fr))] @max-2xl/card:[--label-col:1/-1] @max-2xl/card:[--label-top:calc(var(--u)*7)]",
+    "@max-2xl/card:[--spacer:none] @max-2xl/card:[--stat-cols:repeat(2,minmax(0,1fr))] @max-2xl/card:[--cell-gap:calc(var(--u)*3)] @max-2xl/card:[--label-pad:0px]",
+  ),
+  square: cn(
+    "aspect-square [--u:calc(100cqw/1080)] [--label:calc(var(--u)*236)] [--pad:calc(var(--u)*68)_calc(var(--u)*72)]",
+    "@max-md/card:aspect-auto @max-md/card:[--u:calc(100cqw/420)] @max-md/card:[--pad:calc(var(--u)*30)]",
+    "@max-md/card:[--cols:repeat(24,minmax(0,1fr))] @max-md/card:[--label-col:1/-1] @max-md/card:[--label-top:calc(var(--u)*7)]",
+    "@max-md/card:[--spacer:none] @max-md/card:[--stat-cols:repeat(2,minmax(0,1fr))] @max-md/card:[--cell-gap:calc(var(--u)*3)] @max-md/card:[--label-pad:0px]",
+    "@max-md/card:[--big:calc(var(--u)*84)]",
+  ),
 } as const;
 
 /**
@@ -67,12 +84,9 @@ export function DayPrintCard({
         className={cn(
           "relative isolate flex w-full flex-col overflow-hidden bg-[var(--fc-bg)] font-sans text-[var(--fc-text)]",
           theme === "dark" && "dark",
-          square
-            ? "aspect-square [--u:calc(100cqw/1080)] [--label:calc(var(--u)*214)]"
-            : "aspect-[1200/630] [--u:calc(100cqw/1200)] [--label:calc(var(--u)*222)]",
-          narrowClasses[format],
+          formatClasses[format],
         )}
-        style={{ ...palettes[theme], borderRadius: u(28), padding: square ? `${u(68)} ${u(72)}` : `${u(46)} ${u(60)}` } as React.CSSProperties}
+        style={{ ...palettes[theme], borderRadius: u(28), padding: "var(--pad)" } as React.CSSProperties}
       >
         <Backdrop />
 
@@ -96,7 +110,7 @@ export function DayPrintCard({
               </p>
               <p
                 className="tabular leading-[1] font-medium tracking-[-0.05em] text-[var(--fc-strong)]"
-                style={{ fontSize: u(120), marginTop: u(8) }}
+                style={{ fontSize: `var(--big, ${u(120)})`, marginTop: u(8) }}
               >
                 {formatMinutes(Math.round(print.active))}
               </p>
@@ -126,8 +140,14 @@ function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: b
   ];
   return (
     <dl
-      className="flex flex-wrap"
-      style={{ columnGap: u(square ? 44 : 56), rowGap: u(12), marginTop: u(square ? 22 : 0), marginBottom: u(square ? 52 : 34) }}
+      className="grid justify-start"
+      style={{
+        gridTemplateColumns: "var(--stat-cols, repeat(4, max-content))",
+        columnGap: u(square ? 44 : 56),
+        rowGap: u(14),
+        marginTop: u(square ? 22 : 0),
+        marginBottom: u(square ? 52 : 34),
+      }}
     >
       {stats.map((s) => (
         <div key={s.label} className="flex flex-col-reverse">
@@ -154,11 +174,12 @@ export function PrintGrid({ print, square = false }: { print: DayPrint; square?:
       }, with ${print.apps.map((a) => a.app).join(", ")} at the top, and ${print.breakCount} breaks`}
       className="grid items-center"
       style={{
-        gridTemplateColumns: `var(--label) repeat(${PRINT_HOURS}, minmax(0, 1fr))`,
-        gap: u(4),
+        gridTemplateColumns: `var(--cols, var(--label) repeat(${PRINT_HOURS}, minmax(0, 1fr)))`,
+        gap: `var(--cell-gap, ${u(4)})`,
       }}
     >
-      <span aria-hidden />
+      {/* The corner above the labels; gone when the labels sit above their rows. */}
+      <span aria-hidden style={{ display: "var(--spacer, block)" }} />
       {columns.map((c) => (
         <span key={c} aria-hidden className="overflow-visible whitespace-nowrap text-[var(--fc-faint)]" style={{ fontSize: u(14) }}>
           {printAxisLabel(c)}
@@ -234,7 +255,16 @@ function RowLabel({
   children: React.ReactNode;
 }) {
   return (
-    <span className="flex min-w-0 items-center" style={{ gap: u(8), paddingRight: u(8), fontSize }}>
+    <span
+      className="flex min-w-0 items-center"
+      style={{
+        gridColumn: "var(--label-col, auto)",
+        gap: u(8),
+        paddingTop: "var(--label-top, 0px)",
+        paddingRight: `var(--label-pad, ${u(8)})`,
+        fontSize,
+      }}
+    >
       <span className="grid shrink-0 place-items-center" style={{ width: u(22), height: u(22) }}>
         {children}
       </span>

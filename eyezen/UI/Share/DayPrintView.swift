@@ -223,7 +223,7 @@ struct DayPrintLegend: View {
 /// A print that fills the width it's given: the cells grow or shrink to fit.
 struct FittedDayPrint: View {
     let print: DayPrint
-    var labelWidth: CGFloat = 170
+    var labelWidth: CGFloat = 192
     var gap: CGFloat = 3
 
     @State private var width: CGFloat = 0
@@ -275,7 +275,8 @@ struct DayPrintCardView: View {
                     DayPrintStats(print: print, valueSize: 34, labelSize: 16, spacing: 56, muted: palette.muted)
                         .padding(.bottom, 34)
                 }
-                DayPrintGrid(print: print, cell: square ? 26 : 30, gap: 4, labelWidth: square ? 214 : 222,
+                // The label column is wide enough for "Google Chrome" beside its total.
+                DayPrintGrid(print: print, cell: square ? 25 : 30, gap: 4, labelWidth: square ? 236 : 240,
                              fontSize: square ? 18 : 17, empty: palette.track, muted: palette.muted)
                 Spacer(minLength: 18)
                 footer
@@ -328,9 +329,19 @@ enum DayPrintCardRenderer {
 
 extension AppModel {
     /// Where a day sits in the collection: 1 for the first day collected.
-    func collectionNumber(of dayPrint: DayPrint) -> Int? {
+    func collectionNumber(of dayPrint: DayPrint, calendar: Calendar = .current) -> Int? {
         guard dayPrint.isCollected else { return nil }
-        let earlier = prints.all.values.filter { $0.isCollected && $0.day < dayPrint.day }.count
-        return earlier + 1
+        var earlier = Set(prints.all.values.filter { $0.isCollected && $0.day < dayPrint.day }.map(\.day))
+        // A print runs until 5 am the next morning, so yesterday's may not be saved yet.
+        // Count the last two days as they stand, or today's number comes up one short.
+        let today = calendar.startOfDay(for: stats.now())
+        for offset in 0...1 {
+            guard let recent = calendar.date(byAdding: .day, value: -offset, to: today),
+                  recent < dayPrint.day, !earlier.contains(recent),
+                  self.dayPrint(for: recent, calendar: calendar).isCollected
+            else { continue }
+            earlier.insert(recent)
+        }
+        return earlier.count + 1
     }
 }

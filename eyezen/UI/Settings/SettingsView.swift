@@ -216,20 +216,11 @@ private struct TimerPane: View {
     var body: some View {
         @Bindable var prefs = model.prefs
         Form {
-            Section("Rhythm") {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(FocusMode.allCases) { mode in
-                        let locked = mode == .custom && !prefs.proUnlocked
-                        ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked) {
-                            if locked { model.openSettings(.pro) } else { prefs.mode = mode }
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-
-            if prefs.mode == .custom && prefs.proUnlocked {
-                Section("Custom rhythm") {
+            // The rhythms are cards already, so they sit on the page as the heading of the section
+            // below, not inside a section card of their own. That section holds the chosen rhythm's
+            // numbers: sliders for your own, read-only for the others (described on their cards).
+            Section {
+                if prefs.mode == .custom && prefs.proUnlocked {
                     SliderRow(title: "Focus", value: $prefs.customFocusMinutes, range: 5...120, step: 5) {
                         "\(Int($0)) min"
                     }
@@ -243,18 +234,27 @@ private struct TimerPane: View {
                             "\(Int($0)) min"
                         }
                     }
-                }
-            } else {
-                Section {
+                } else {
                     let config = prefs.timerConfig
                     LabeledContent("Focus", value: Format.duration(config.focus))
                     LabeledContent("Break", value: Format.duration(config.shortBreak, showSeconds: true))
                     if let long = config.longBreak {
                         LabeledContent("Long break", value: "\(Format.duration(long)) after every \(config.longBreakEvery) sessions")
                     }
-                } footer: {
-                    Text(prefs.mode.blurb)
                 }
+            } header: {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Rhythm")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(FocusMode.allCases) { mode in
+                            let locked = mode == .custom && !prefs.proUnlocked
+                            ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked) {
+                                if locked { model.openSettings(.pro) } else { prefs.mode = mode }
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 4)
             }
 
             Section {
@@ -383,7 +383,7 @@ private struct AboutPane: View {
             Section("Privacy") {
                 Label("Everything you record stays on your Mac. No accounts, no analytics.",
                       systemImage: "lock.shield")
-                Label("Eyezen only goes online to check an Eyezen Pro license key with Dodo Payments.",
+                Label("Eyezen only goes online to check an Eyezen Pro license key with Dodo Payments, and to fetch a site's icon from that site.",
                       systemImage: "network")
                 Label("Activity is stored locally with SwiftData and can be deleted any time.",
                       systemImage: "externaldrive")

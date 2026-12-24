@@ -212,9 +212,13 @@ struct ProPane: View {
 
                 Section {
                     HStack(spacing: 8) {
+                        // The heading and the prompt already name the field, so its label is for
+                        // VoiceOver only, and the key reads from the left like any pasted text.
                         TextField("License key", text: $key, prompt: Text("Paste your license key"))
+                            .labelsHidden()
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.body, design: .monospaced))
+                            .multilineTextAlignment(.leading)
                             .onSubmit(activate)
                             .disabled(activating)
                         Button(activating ? "Activating…" : "Activate", action: activate)
