@@ -45,9 +45,12 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
-                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
+                .toolbar(removing: .sidebarToggle)
+                .background(SidebarLock())
+                // Last, or the split view doesn't see it.
+                .navigationSplitViewColumnWidth(Self.sidebarWidth)
         } detail: {
             Group {
                 switch model.dashboardRoute {
@@ -60,13 +63,16 @@ struct DashboardView: View {
                 case .settings(let pane): SettingsPage(pane: pane)
                 }
             }
+            // A page gets the room beside the sidebar and no more. Left to ask for its own width, a
+            // wide one would push the sidebar off the window's edge.
+            .frame(minWidth: Self.minimumWidth - Self.sidebarWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .toolbar {
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
                     ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
                 }
             }
         }
-        .frame(minWidth: 860, minHeight: 600)
+        .frame(minWidth: Self.minimumWidth, minHeight: 600)
         // An award earned while Eyezen ran, shown once the dashboard is open.
         .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
                              set: { if $0 == nil, !model.rings.pending.isEmpty { model.rings.pending.removeFirst() } })) { award in
@@ -75,6 +81,11 @@ struct DashboardView: View {
         // Esc leaves Settings.
         .onExitCommand { if inSettings { withAnimation(Self.swap) { model.closeSettings() } } }
     }
+
+    /// The sidebar is always there, always this wide.
+    static let sidebarWidth: CGFloat = 210
+    /// The narrowest window every page still fits beside it.
+    static let minimumWidth: CGFloat = 860
 
     /// The sidebar trades the dashboard pages for the settings sections and back.
     static let swap: Animation = .smooth(duration: 0.28)
@@ -132,6 +143,34 @@ struct DashboardView: View {
                 SidebarTimer()
             }
             .padding(12)
+        }
+    }
+}
+
+/// Stops the sidebar collapsing when its edge is dragged or the window gets small. SwiftUI fixes
+/// the width but has no say in this, so it's set on the split view AppKit makes underneath.
+private struct SidebarLock: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Anchor() }
+    func updateNSView(_ view: NSView, context: Context) { (view as? Anchor)?.lock() }
+
+    private final class Anchor: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            lock()
+        }
+
+        override func layout() {
+            super.layout()
+            lock()
+        }
+
+        func lock() {
+            var ancestor = superview
+            while let view = ancestor, !(view is NSSplitView) { ancestor = view.superview }
+            guard let split = (ancestor as? NSSplitView)?.delegate as? NSSplitViewController,
+                  let sidebar = split.splitViewItems.first(where: { isDescendant(of: $0.viewController.view) }) else { return }
+            if sidebar.canCollapse { sidebar.canCollapse = false }
+            if sidebar.canCollapseFromWindowResize { sidebar.canCollapseFromWindowResize = false }
         }
     }
 }

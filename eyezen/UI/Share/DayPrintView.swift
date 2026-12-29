@@ -228,15 +228,19 @@ struct FittedDayPrint: View {
 
     @State private var width: CGFloat = 0
 
-    private var cell: CGFloat {
+    private var cell: CGFloat { Self.cell(width: width, labelWidth: labelWidth, gap: gap) }
+
+    /// The largest cell that fits all 24 hours in `width`, beside the labels.
+    static func cell(width: CGFloat, labelWidth: CGFloat = 192, gap: CGFloat = 3) -> CGFloat {
         let columns = CGFloat(DayPrint.hourCount)
-        let available = width - labelWidth - gap * columns
-        return max(9, min(26, (available / columns).rounded(.down)))
+        return max(9, min(26, ((width - labelWidth - gap * columns) / columns).rounded(.down)))
     }
 
     var body: some View {
         DayPrintGrid(print: print, cell: cell, gap: gap, labelWidth: labelWidth)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The grid is as wide as its cells, so without a minimum of 0 it would hold the page
+            // at the width it was last drawn for, and the window could grow but never shrink.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

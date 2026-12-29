@@ -361,12 +361,18 @@ struct YearCalendar: View {
 
     @State private var width: CGFloat = 0
 
-    private let gap: CGFloat = 3
-    private let labelWidth: CGFloat = 30
+    private static let labelWidth: CGFloat = 30
+    private var labelWidth: CGFloat { Self.labelWidth }
+    private var cell: CGFloat { Self.metrics(width: width, columns: year.weeks.count).cell }
+    private var gap: CGFloat { Self.metrics(width: width, columns: year.weeks.count).gap }
 
-    private var cell: CGFloat {
-        let columns = CGFloat(year.weeks.count)
-        return max(8, min(18, ((width - labelWidth - gap * columns) / columns).rounded(.down)))
+    /// The largest cells that fit the whole year in `width`, set closer together when it's tight.
+    static func metrics(width: CGFloat, columns: Int) -> (cell: CGFloat, gap: CGFloat) {
+        func cell(gap: CGFloat) -> CGFloat {
+            ((width - labelWidth - gap * CGFloat(columns)) / CGFloat(max(1, columns))).rounded(.down)
+        }
+        let gap: CGFloat = cell(gap: 3) < 9 ? 2 : 3
+        return (max(5, min(18, cell(gap: gap))), gap)
     }
 
     var body: some View {
@@ -404,7 +410,8 @@ struct YearCalendar: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // A minimum of 0, so the drawn cells don't hold the page at the width they were made for.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
