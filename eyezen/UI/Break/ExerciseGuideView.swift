@@ -189,7 +189,7 @@ private enum InkGuides {
                                            center: CGPoint(x: drop.midX, y: drop.midY), startRadius: 0, endRadius: r))
         if p > 0.64 {
             let grown = ease(min(1, max(0, (p - 0.66) / 0.34)), out: true)
-            let ring = 44 + 88 * grown
+            let ring = 44 + 64 * grown
             let opacity = p < 0.7 ? (p - 0.64) / 0.06 * 0.5 : 0.5 * (1 - (p - 0.7) / 0.3)
             context.stroke(Path(ellipseIn: CGRect(x: middle.x - ring, y: middle.y - 4 - ring, width: ring * 2, height: ring * 2)),
                            with: .color(ink.opacity(max(0, opacity))), lineWidth: 1.5)
@@ -256,14 +256,16 @@ private enum InkGuides {
     /// A wash of ink that swells as you breathe in and settles as you breathe out.
     static func breathe(_ context: GraphicsContext, _ t: Double) {
         let p = phase(t, 10)
-        let r = keyframes(p, [(0, 62), (0.4, 120), (1, 62)])
+        // A little above the middle, so the widest breath stays clear of the words.
+        let middle = CGPoint(x: 280, y: 184)
+        let r = keyframes(p, [(0, 52), (0.4, 100), (1, 52)])
         let rect = CGRect(x: middle.x - r, y: middle.y - r, width: r * 2, height: r * 2)
         context.fill(Path(ellipseIn: rect),
                      with: .radialGradient(Gradient(stops: [.init(color: ink.opacity(0.32), location: 0),
                                                             .init(color: ink.opacity(0.1), location: 0.6),
                                                             .init(color: ink.opacity(0), location: 1)]),
                                            center: middle, startRadius: 0, endRadius: r))
-        let ring = keyframes(p, [(0, 94), (0.4, 140), (1, 94)])
+        let ring = keyframes(p, [(0, 76), (0.4, 114), (1, 76)])
         context.stroke(Path(ellipseIn: CGRect(x: middle.x - ring, y: middle.y - ring, width: ring * 2, height: ring * 2)),
                        with: .color(ink.opacity(0.22)), lineWidth: 1)
         dot(context, middle, 4, Ink.jade.opacity(0.8))
