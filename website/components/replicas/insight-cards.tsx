@@ -239,15 +239,15 @@ export const PeakFocusCard = ({ delay = 0, ...props }: CardProps) => (
   </InsightCard>
 );
 
-export const LongestStreakCard = ({ delay = 0, ...props }: CardProps) => (
+export const LongestFocusCard = ({ delay = 0, ...props }: CardProps) => (
   <InsightCard
     {...props}
     delay={delay}
     icon={Timer02Icon}
     tint="#F59E0B"
-    title="Longest streak"
+    title="Longest focus"
     value={<CountUp value={dayStats.longest} format="duration" delay={delay + 150} />}
-    detail="of focus without a detour"
+    detail="in one stretch, quick glances aside"
   >
     <LongestStretch delay={delay} />
   </InsightCard>

@@ -33,7 +33,7 @@ import {
   BreaksTakenCard,
   ClaudeCodeCard,
   DeepWorkCard,
-  LongestStreakCard,
+  LongestFocusCard,
   PeakFocusCard,
 } from "./insight-cards";
 import { CategoryLegend, RhythmRibbon } from "./rhythm-ribbon";
@@ -169,7 +169,7 @@ export function DashboardWindow({ className }: { className?: string }) {
 
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <PeakFocusCard size="sm" delay={600} />
-            <LongestStreakCard size="sm" delay={680} />
+            <LongestFocusCard size="sm" delay={680} />
             <DeepWorkCard size="sm" delay={760} />
             <BreaksTakenCard size="sm" delay={840} />
             <AverageCard size="sm" delay={920} />

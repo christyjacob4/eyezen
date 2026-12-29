@@ -65,6 +65,15 @@ extension AppModel {
         return drawn
     }
 
+    /// The day's stretches of focused work, over the same 5-am-to-5-am day as its print, so
+    /// the longest is the same number on Today, Activity, Your Year and the share cards. A day
+    /// whose only activity is before 5 am, such as today after midnight, uses that.
+    func focusRuns(on day: Date, calendar: Calendar = .current) -> [TimeInterval] {
+        let records = tracker.records(from: DayPrint.start(of: day, calendar: calendar), to: DayPrint.end(of: day, calendar: calendar))
+        let inside = DayPrint.inside(records, day: day, calendar: calendar)
+        return DayInsights.focusRuns(inside.isEmpty ? tracker.records(on: day) : inside)
+    }
+
     /// Saves the print of every finished day that still has activity and isn't saved yet, so the
     /// collection keeps it after the history is purged. Yields between days to keep the app responsive.
     func collectDayPrints(calendar: Calendar = .current) async {

@@ -123,6 +123,6 @@ struct ActivityTimelineTests {
         let timeline = ActivityTimeline.make([r(0, 600, "xcode"), r(900, 1500, "figma", category: .design)])
         if case .stretch(let s) = timeline.item(at: base + 300) { #expect(s.bundleID == "xcode") }
         #expect(timeline.item(at: base + 700) == nil)
-        #expect(timeline.longest?.active == 600)
+        #expect(timeline.items.map(\.duration).max() == 600)
     }
 }

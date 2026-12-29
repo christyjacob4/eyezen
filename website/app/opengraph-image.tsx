@@ -278,7 +278,7 @@ export default async function OpengraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 21, color: "rgba(255,255,255,0.8)" }}>
             <HugeIcon icon={SparklesIcon} size={22} color="#5EEAD4" />
             <span>
-              Peak focus {peakLabel} · Longest streak {formatMinutes(dayStats.longest)}
+              Peak focus {peakLabel} · Longest focus {formatMinutes(dayStats.longest)}
             </span>
           </div>
           <span style={{ fontSize: 19, color: "rgba(255,255,255,0.45)" }}>eyezen.dev</span>

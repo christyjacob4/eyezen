@@ -230,7 +230,7 @@ export function FocusCard({
           <p className="flex items-center text-[var(--fc-text)]" style={{ fontSize: u(21), gap: u(10) }}>
             <Icon icon={SparklesIcon} size={0} className="shrink-0 text-[var(--fc-accent)] [height:calc(var(--u)*22)] [width:calc(var(--u)*22)]" />
             <span>
-              Peak focus {peakLabel} · Longest streak {formatMinutes(dayStats.longest)}
+              Peak focus {peakLabel} · Longest focus {formatMinutes(dayStats.longest)}
             </span>
           </p>
           <p className="text-[var(--fc-faint)]" style={{ fontSize: u(19) }}>

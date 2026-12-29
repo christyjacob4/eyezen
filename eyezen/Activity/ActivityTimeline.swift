@@ -113,11 +113,6 @@ struct ActivityTimeline: Sendable {
         }
     }
 
-    /// The longest stretch.
-    var longest: Stretch? {
-        items.compactMap { if case .stretch(let s) = $0 { s } else { nil } }.max { $0.active < $1.active }
-    }
-
     /// The item at a moment, for the day ribbon's hover.
     func item(at time: Date) -> Item? {
         items.first { $0.start <= time && time < $0.end }
@@ -135,7 +130,8 @@ struct ActivityTimeline: Sendable {
         var active: TimeInterval { records.reduce(0) { $0 + $1.duration } }
     }
 
-    private static func key(_ record: SegmentRecord) -> String {
+    /// The same app on the same site or project.
+    static func key(_ record: SegmentRecord) -> String {
         "\(record.bundleID)|\(record.context ?? record.domain ?? "")"
     }
 

@@ -9,6 +9,7 @@ struct ActivityView: View {
     @State private var summary: ActivitySummary = .empty
     @State private var timeline: ActivityTimeline = .empty
     @State private var breaks: [Date] = []
+    @State private var longestFocus: TimeInterval = 0
     @State private var search = ""
     @State private var category: ActivityCategory?
     @State private var expanded: Set<String> = []
@@ -19,7 +20,7 @@ struct ActivityView: View {
                 if summary.total > 0 {
                     ScrollViewReader { proxy in
                         VStack(alignment: .leading, spacing: 16) {
-                            ActivityOverview(summary: summary, timeline: timeline, breaks: breaks,
+                            ActivityOverview(summary: summary, timeline: timeline, breaks: breaks, longestFocus: longestFocus,
                                              category: $category) { hour in
                                 withAnimation(.smooth) { proxy.scrollTo(hour, anchor: .top) }
                             }
@@ -40,6 +41,7 @@ struct ActivityView: View {
                 let records = model.tracker.records(on: day)
                 summary = ActivitySummary.make(from: records)
                 timeline = ActivityTimeline.make(records)
+                longestFocus = model.focusRuns(on: day).max() ?? 0
                 breaks = model.stats.sessions(on: day)
                     .filter { $0.type != "focus" && ($0.outcome == "completed" || $0.outcome == "natural") }
                     .map(\.startTime)
@@ -119,6 +121,7 @@ private struct ActivityOverview: View {
     let summary: ActivitySummary
     let timeline: ActivityTimeline
     let breaks: [Date]
+    let longestFocus: TimeInterval
     @Binding var category: ActivityCategory?
     let pickHour: (Date) -> Void
 
@@ -138,8 +141,8 @@ private struct ActivityOverview: View {
                 Spacer(minLength: 12)
                 Stat(value: "\(breaks.count)", label: breaks.count == 1 ? "break" : "breaks")
                 Stat(value: "\(timeline.stretchCount)", label: timeline.stretchCount == 1 ? "stretch" : "stretches")
-                if let longest = timeline.longest {
-                    Stat(value: Format.duration(longest.active), label: "longest, in \(longest.appName)")
+                if longestFocus >= 60 {
+                    Stat(value: Format.duration(longestFocus), label: "longest focus")
                 }
             }
 
