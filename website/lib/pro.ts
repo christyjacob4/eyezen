@@ -64,13 +64,13 @@ export const proFeatures = [
   {
     icon: HistoryIcon,
     title: "Full history and sharing",
-    blurb: "Every day you've recorded, not just this week, plus the shareable Focus Card.",
-    lead: "Your whole history, and a card to share your day.",
+    blurb: "Every day you've recorded, not just this week: a print of each one in Your Year, and cards to share.",
+    lead: "Your whole history, with a print of every day.",
     details: [
       "Go back to any day you've recorded",
+      "Your Year: every day's print, on one calendar",
       "Months of focus in the heatmap",
-      "The Focus Card: your day in one picture",
-      "Copy it, save it as a PNG or share it",
+      "Share a day as a day print or a Focus Card",
     ],
   },
 ];

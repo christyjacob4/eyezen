@@ -22,7 +22,7 @@ nonisolated enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         case .activityInsights: "See where your time goes: apps, sites, Claude Code sessions, deep work and a timeline of your day."
         case .personalBreakScreen: "Your own photo and message on every break, more backdrops and your choice of sounds."
         case .automation: "Your own rhythm, working hours, Focus filters and strict mode."
-        case .history: "Every day you've recorded, not just this week, and a Focus Card to share."
+        case .history: "Every day you've recorded, not just this week: a print of each one in Your Year, and cards to share."
         }
     }
 
