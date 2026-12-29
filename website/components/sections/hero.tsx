@@ -62,7 +62,7 @@ export function Hero() {
           </ul>
         </div>
 
-        <DesktopPreview className="h-[610px] rounded-[20px] shadow-float sm:h-[640px] lg:mr-[calc((min(100vw,1200px)-100vw)/2-2rem)] lg:rounded-r-none lg:border-r-0" />
+        <DesktopPreview className="h-[664px] rounded-[20px] shadow-float sm:h-[660px] lg:mr-[calc((min(100vw,1200px)-100vw)/2-2rem)] lg:rounded-r-none lg:border-r-0" />
       </div>
     </section>
   );

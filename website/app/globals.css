@@ -269,6 +269,14 @@
     radial-gradient(40% 50% at 55% 60%, var(--wall-4) 0%, transparent 75%);
 }
 
+/* The break screen's warm, dark paper, with a fine still grain. The same in light and dark. */
+@utility ink-paper {
+  background-color: #1c1a17;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .91 0 0 0 0 .89 0 0 0 0 .84 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 40%, #2a2622, #1c1a17 55%, #121110);
+}
+
 /* Diagonal hatching for "paused" spans in timelines. */
 @utility hatch {
   background-image: repeating-linear-gradient(

@@ -1,33 +1,35 @@
+import Image from "next/image";
 import {
   Activity01Icon,
-  ArrowUpRight01Icon,
   Award01Icon,
   Calendar03Icon,
   EyeIcon,
-  FireIcon,
   GridViewIcon,
-  Leaf01Icon,
   LockIcon,
   Share08Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import { CountUp, DurationCountUp } from "@/components/motion/count-up";
 import { Icon } from "@/components/ui/icon";
 import {
   categories,
   claudeSessions,
+  claudeTotal,
   dayStats,
   formatMinutes,
+  ringGoals,
   sampleDate,
-  sampleDay,
+  sampleRings,
+  sampleWeek,
   topApps,
   topSites,
-  vsAverage,
   type Category,
 } from "@/lib/sample-data";
+import { sampleYear } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
+import medal from "@/public/medal-double-rest.png";
 import { AppGlyph, type AppName } from "./app-glyph";
+import { DayPrintPanel } from "./day-print";
 import {
   AverageCard,
   BreaksTakenCard,
@@ -36,8 +38,9 @@ import {
   LongestFocusCard,
   PeakFocusCard,
 } from "./insight-cards";
-import { CategoryLegend, RhythmRibbon } from "./rhythm-ribbon";
-import { ScoreRing } from "./score-ring";
+import { Rings, ringColors, ringText } from "./rings";
+
+const samplePrint = sampleYear.days[sampleYear.sample].print!;
 
 const glyphFor: Record<string, AppName> = {
   Xcode: "xcode",
@@ -61,9 +64,9 @@ const nav = [
 ];
 
 /**
- * The Today page of the Eyezen window at the end of the sample day: the hero
- * card with the rhythm ribbon, six insight cards, then apps, sites and Claude
- * Code sessions. Put it inside a <Reveal> to get the count-ups and the draw.
+ * The Today page of the Eyezen window at the end of the sample day: the rings,
+ * the week, six insight cards and the day's print, then apps, sites and Claude
+ * Code sessions. Put it inside a <Reveal> to get the count-ups and the rings.
  */
 export function DashboardWindow({ className }: { className?: string }) {
   return (
@@ -103,7 +106,7 @@ export function DashboardWindow({ className }: { className?: string }) {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[20px] tracking-[-0.02em] text-foreground">Today</p>
-              <p className="text-[13px] text-muted-foreground">{sampleDate.us}</p>
+              <p className="text-[13px] text-muted-foreground">{sampleDate.us}. Every ring closed.</p>
             </div>
             <div className="flex rounded-[8px] border border-border bg-surface-2 p-0.5 text-[12px] text-muted-foreground" aria-hidden>
               <span className="px-2 py-1">‹</span>
@@ -112,60 +115,8 @@ export function DashboardWindow({ className }: { className?: string }) {
             </div>
           </div>
 
-          <section className="mt-5 rounded-[14px] border border-border bg-surface p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
-              <div>
-                <p className="text-[12px] text-muted-foreground">Focused today</p>
-                <p className="mt-1 text-[44px] leading-none tracking-[-0.045em] text-foreground">
-                  <DurationCountUp
-                    value={dayStats.focus}
-                    delay={100}
-                    unitClassName="text-[26px] tracking-[-0.02em] text-muted-foreground"
-                  />
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted-foreground">
-                  <span className="tabular inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-primary-ink">
-                    <Icon icon={ArrowUpRight01Icon} size={12} strokeWidth={2} />+{vsAverage}% vs. avg
-                  </span>
-                  <span className="tabular">{formatMinutes(dayStats.screenTime)} on screen</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-                <HeroStat icon={Leaf01Icon} color="#14B8A6" label={dayStats.breaksTaken >= dayStats.breakGoal ? "breaks, goal met" : "breaks"}>
-                  <CountUp value={dayStats.breaksTaken} delay={220} duration={1200} />
-                </HeroStat>
-                <HeroStat icon={FireIcon} color="#F97316" label="day streak">
-                  <CountUp value={dayStats.streakDays} delay={300} duration={900} />
-                </HeroStat>
-                <ScoreRing
-                  value={dayStats.eyesRested}
-                  size={68}
-                  stroke={6}
-                  delay={380}
-                  caption="eye score"
-                  numberClassName="text-[19px] tracking-[-0.03em]"
-                  captionClassName="mt-0.5 text-[9.5px] leading-none"
-                />
-                <a
-                  href="#share"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-ink px-3.5 text-[13px] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] transition-colors hover:bg-[#166534] dark:hover:bg-[#86efac]"
-                >
-                  <Icon icon={Share08Icon} size={15} />
-                  Share
-                </a>
-              </div>
-            </div>
-
-            <RhythmRibbon day={sampleDay} interactive delay={300} className="mt-6" oddLabelClassName="max-sm:hidden" />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <CategoryLegend day={sampleDay} showBreaks={false} />
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                <span className="h-2.5 w-[3px] rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge)]" />
-                {dayStats.breaksTaken} breaks
-              </span>
-            </div>
-          </section>
+          <RingsHero />
+          <WeekStrip />
 
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <PeakFocusCard size="sm" delay={600} />
@@ -176,8 +127,12 @@ export function DashboardWindow({ className }: { className?: string }) {
             <ClaudeCodeCard size="sm" delay={1000} />
           </div>
 
+          <Panel title="Your day" note="hour by hour" className="mt-2.5">
+            <DayPrintPanel print={samplePrint} />
+          </Panel>
+
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-            <Panel title="Top apps">
+            <Panel title="Apps" note={`${topApps.length} used`}>
               <ul className="space-y-2.5">
                 {apps.map((item, i) => (
                   <li key={item.app} className="flex items-center gap-3">
@@ -202,7 +157,7 @@ export function DashboardWindow({ className }: { className?: string }) {
                 ))}
               </ul>
             </Panel>
-            <Panel title="Top sites">
+            <Panel title="Sites" note={`${topSites.length} visited`}>
               <ul className="space-y-2.5">
                 {topSites.map((site, i) => (
                   <li key={site.domain} className="flex items-center gap-3">
@@ -231,7 +186,7 @@ export function DashboardWindow({ className }: { className?: string }) {
             </Panel>
           </div>
 
-          <Panel title="Claude Code sessions" className="mt-2.5">
+          <Panel title="Claude Code sessions" note={`${formatMinutes(claudeTotal)} active`} className="mt-2.5">
             <ul className="divide-y divide-border">
               {claudeSessions.map((s) => (
                 <li
@@ -257,34 +212,107 @@ export function DashboardWindow({ className }: { className?: string }) {
   );
 }
 
-function HeroStat({
-  icon,
+/** The day's rings, each ring's number against its goal, then the streak and the next award. */
+function RingsHero() {
+  return (
+    <section className="mt-5 grid items-center gap-6 rounded-[14px] border border-border bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,184px)]">
+      <Rings rings={sampleRings} size={196} stroke={17} delay={100} className="mx-auto size-[168px] lg:size-[184px]" />
+      <dl className="divide-y divide-border">
+        <Metric color={ringColors.focus} tone={ringText.focus} label="Focus" goal={`of ${formatMinutes(ringGoals.focus)}`}>
+          <DurationCountUp value={dayStats.focus} delay={150} />
+        </Metric>
+        <Metric color={ringColors.rest} tone={ringText.rest} label="Rest" goal={`of ${ringGoals.rest} breaks`}>
+          <CountUp value={dayStats.breaksTaken} delay={260} duration={1200} />
+        </Metric>
+        <Metric color={ringColors.eyes} tone={ringText.eyes} label="Eyes" goal={`of ${ringGoals.eyes} exercises`}>
+          <CountUp value={dayStats.eyeExercises} delay={370} duration={900} />
+        </Metric>
+      </dl>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-border pt-5 sm:col-span-2 lg:col-span-1 lg:flex-col lg:items-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+        <div>
+          <p className="text-[28px] leading-none font-medium tracking-[-0.03em] text-foreground">
+            <CountUp value={dayStats.streakDays} suffix=" days" delay={300} duration={900} />
+          </p>
+          <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">in a row with every ring closed</p>
+        </div>
+        <div className="flex items-center gap-2.5 rounded-[12px] bg-surface-2 py-2 pr-3.5 pl-2.5">
+          <Image src={medal} alt="" width={36} height={36} className="size-9 shrink-0" />
+          <div className="text-[11.5px] leading-snug">
+            <p className="font-medium text-foreground">Double Rest</p>
+            <p className="text-muted-foreground">{ringGoals.rest * 2 - dayStats.breaksTaken} breaks to go today</p>
+          </div>
+        </div>
+        <a
+          href="#share"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-ink px-3.5 text-[13px] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] transition-colors hover:bg-[#166534] pointer-coarse:h-11 dark:hover:bg-[#86efac]"
+        >
+          <Icon icon={Share08Icon} size={15} />
+          Share
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Metric({
   color,
+  tone,
   label,
+  goal,
   children,
 }: {
-  icon: IconSvgElement;
   color: string;
+  tone: string;
   label: string;
+  goal: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full" style={{ color, backgroundColor: `${color}1f` }}>
-        <Icon icon={icon} size={16} strokeWidth={1.8} />
-      </span>
-      <div className="leading-tight">
-        <p className="text-[18px] tracking-[-0.02em] text-foreground">{children}</p>
-        <p className="text-[11.5px] text-muted-foreground">{label}</p>
+    <div className="flex items-center gap-3.5 py-3.5 first:pt-0 last:pb-0">
+      <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      <div className="min-w-0 flex-1">
+        <dt className="text-[12px] text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 text-[13px] text-muted-foreground">
+          <span className="mr-1.5 text-[23px] leading-none font-medium tracking-[-0.03em] text-foreground">{children}</span>
+          {goal}
+        </dd>
       </div>
+      <span className={cn("text-[12.5px] font-medium", tone)}>Closed</span>
     </div>
   );
 }
 
-function Panel({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
+/** A small set of rings for each day of the week, the sample Sunday picked. */
+function WeekStrip() {
+  const closed = sampleWeek.filter((d) => d.rings.focus >= 1 && d.rings.rest >= 1 && d.rings.eyes >= 1).length;
+  return (
+    <Panel title="This week" note={`${closed} of ${sampleWeek.length} days with every ring closed`} className="mt-2.5">
+      <ul className="grid grid-cols-7 gap-1 sm:gap-2">
+        {sampleWeek.map((day, i) => (
+          <li
+            key={day.date}
+            className={cn(
+              "flex flex-col items-center gap-1.5 rounded-[12px] border border-transparent py-2 text-[11px] text-muted-foreground",
+              i === sampleWeek.length - 1 && "border-primary/45 bg-primary/[0.08]",
+            )}
+          >
+            {day.weekday}
+            <Rings rings={day.rings} size={50} stroke={5.5} delay={350 + i * 60} className="w-[78%] max-w-[46px]" />
+            <span className="tabular">{day.date}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Panel({ title, note, className, children }: { title: string; note?: string; className?: string; children: React.ReactNode }) {
   return (
     <section className={cn("rounded-[12px] border border-border bg-surface p-4", className)}>
-      <h4 className="mb-3.5 text-[13px] text-foreground">{title}</h4>
+      <div className="mb-3.5 flex items-baseline justify-between gap-4">
+        <h4 className="shrink-0 text-[13px] font-medium text-foreground">{title}</h4>
+        {note && <p className="tabular text-right text-[12px] text-muted-foreground">{note}</p>}
+      </div>
       {children}
     </section>
   );

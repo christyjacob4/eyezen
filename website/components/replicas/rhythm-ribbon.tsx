@@ -4,7 +4,6 @@ import {
   blocks,
   categories,
   focusMinutes,
-  formatClock24,
   formatHour,
   formatMinutes,
   type DayData,
@@ -19,8 +18,6 @@ type RhythmRibbonProps = {
   labels?: boolean;
   /** Extra classes for every other hour label, e.g. to hide them on phones. */
   oddLabelClassName?: string;
-  /** Hover a segment to see what it was. */
-  interactive?: boolean;
   /** Delay before the draw starts once the surrounding <Reveal> plays, in ms. */
   delay?: number;
   /** Draw duration in ms. */
@@ -59,7 +56,6 @@ export function RhythmRibbon({
   to = RIBBON_END,
   labels = true,
   oddLabelClassName,
-  interactive = false,
   delay = 0,
   duration = 1600,
   label,
@@ -134,37 +130,6 @@ export function RhythmRibbon({
             style={{ "--d": `${delay}ms` } as React.CSSProperties}
           />
         </div>
-
-        {interactive && (
-          <div className="absolute inset-0">
-            {day.segments.map((s) => {
-              const center = (pct(s.start) + pct(s.end)) / 2;
-              return (
-                <div
-                  key={s.start}
-                  className="group/seg absolute inset-y-0"
-                  style={{ left: `${pct(s.start)}%`, width: `${pct(s.end) - pct(s.start)}%` }}
-                >
-                  <span className="absolute -inset-y-0.5 inset-x-0 rounded-[4px] ring-2 ring-foreground/70 opacity-0 transition-opacity group-hover/seg:opacity-100" />
-                  <span
-                    className={cn(
-                      "pointer-events-none absolute bottom-[calc(100%+10px)] z-10 w-max rounded-[8px] border border-border bg-surface px-2.5 py-2 text-[11.5px] leading-snug opacity-0 shadow-float transition-opacity group-hover/seg:opacity-100",
-                      center < 18 ? "left-0" : center > 82 ? "right-0" : "left-1/2 -translate-x-1/2",
-                    )}
-                  >
-                    <span className="flex items-center gap-1.5 text-foreground">
-                      <span className="size-2 rounded-[2px]" style={{ backgroundColor: categories[s.category].color }} />
-                      {s.app} · {categories[s.category].label}
-                    </span>
-                    <span className="tabular mt-0.5 block font-mono text-[11px] text-muted-foreground">
-                      {formatClock24(s.start)}–{formatClock24(s.end)} · {formatMinutes(s.end - s.start)}
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {labels && <HourLabels from={from} to={to} oddLabelClassName={oddLabelClassName} />}
@@ -210,36 +175,5 @@ export function HourLabels({
         </span>
       ))}
     </div>
-  );
-}
-
-/** Legend for the categories that appear in a day. */
-export function CategoryLegend({
-  day,
-  showBreaks = true,
-  className,
-}: {
-  day: DayData;
-  showBreaks?: boolean;
-  className?: string;
-}) {
-  const present = new Set(day.segments.map((s) => s.category));
-  return (
-    <ul className={cn("flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground", className)}>
-      {Object.entries(categories)
-        .filter(([key]) => present.has(key as keyof typeof categories))
-        .map(([key, c]) => (
-          <li key={key} className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-[2px]" style={{ backgroundColor: c.color }} />
-            {c.label}
-          </li>
-        ))}
-      {showBreaks && (
-        <li className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-[3px] rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge)]" />
-          Break taken
-        </li>
-      )}
-    </ul>
   );
 }

@@ -159,12 +159,16 @@ const dayTotal = focusMinutes(sampleDay);
 const longest = longestBlock(sampleDay);
 const peak = minutesPerHour(sampleDay).reduce((best, h) => (h.minutes > best.minutes ? h : best));
 
+/** What closes each ring: the app's own starting goals. Focus is in minutes. */
+export const ringGoals = { focus: 4 * 60, rest: 12, eyes: 6 };
+
 /** Headline numbers for the sample day. */
 export const dayStats = {
   focus: dayTotal, // 312
   breaksTaken: sampleDay.breaks.length, // 14
   breaksSkipped: 1,
-  breakGoal: 12,
+  /** Guided eye exercises finished during those breaks. */
+  eyeExercises: 6,
   /** The eye score: breaks rested ÷ (rested + skipped). Skipped breaks are the only misses. */
   eyesRested: Math.round((sampleDay.breaks.length / (sampleDay.breaks.length + 1)) * 100), // 93
   streakDays: 6,
@@ -199,6 +203,13 @@ export const peakLabel = `${formatHour(dayStats.peakHour, false)}–${formatHour
 
 export const topApps = minutesByApp(sampleDay);
 
+/** How far along the sample day's three rings are; 1 is closed. */
+export const sampleRings = {
+  focus: dayStats.focus / ringGoals.focus,
+  rest: dayStats.breaksTaken / ringGoals.rest,
+  eyes: dayStats.eyeExercises / ringGoals.eyes,
+};
+
 export const topSites = [
   { domain: "youtube.com", minutes: 42 },
   { domain: "github.com", minutes: 14 },
@@ -228,8 +239,15 @@ function mulberry32(seed: number) {
 const weekdaysLong = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 /** Focus minutes for the last two weeks, Monday first. The sample Sunday closes a 6-day streak. */
-const lastWeekTotals = [300, 262, 318, 240, 210, 0, 90];
-const thisWeekTotals = [0, 276, 364, 328, 290, 106, dayTotal];
+const lastWeekTotals = [300, 262, 318, 240, 210, 0, 70];
+const thisWeekTotals = [0, 276, 364, 328, 290, 246, dayTotal];
+
+/** The sample week's rings, Monday off and every ring closed since: the 6-day streak. */
+export const sampleWeek = thisWeekTotals.map((focus, i) => ({
+  weekday: weekdaysLong[i].slice(0, 3),
+  date: 16 + i,
+  rings: i === 6 ? sampleRings : { focus: focus / ringGoals.focus, rest: focus ? 1 : 0, eyes: focus ? 1 : 0 },
+}));
 
 // ---------------------------------------------------------------------------
 // 26 weeks of focus for the heatmap, ending on the sample Sunday

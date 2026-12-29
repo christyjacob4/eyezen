@@ -6,39 +6,49 @@ import { AppleIcon, BatteryFullIcon, ToggleOnIcon, ViewIcon, Wifi01Icon } from "
 import { Icon } from "@/components/ui/icon";
 import { exercises } from "@/lib/exercises";
 import { formatClock } from "@/lib/format";
+import { dayStats } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
-import { BreakCard } from "./break-card";
+import { BreakScreen } from "./break-screen";
 import { FocusCard } from "./focus-card";
 import { BrandGlyph } from "@/components/brand/brand-glyph";
 import { MenubarPopover } from "./menubar-popover";
 
 const FOCUS_SECONDS = 20 * 60;
 const BREAK_SECONDS = 20;
+/** The menu bar's clock when the page opens: 6:02 PM, at the end of the sample Sunday. */
+const OPENING_TIME = (18 * 60 + 2) * 60;
 const farFocus = exercises[0];
 
 type State = {
+  /** Seconds since midnight. */
+  now: number;
   remaining: number;
   total: number;
   paused: boolean;
   onBreak: boolean;
+  /** The visitor asked for this break, rather than the timer running out. */
+  byHand: boolean;
   breakLeft: number;
-  breakTotal: number;
+  breaks: number;
 };
 
 type Action = { type: "tick" } | { type: "togglePause" } | { type: "breakNow" } | { type: "snooze" } | { type: "snoozeBreak" } | { type: "skip" };
 
 const initialState: State = {
+  now: OPENING_TIME,
   remaining: 12 * 60 + 34,
   total: FOCUS_SECONDS,
   paused: false,
   onBreak: false,
+  byHand: false,
   breakLeft: BREAK_SECONDS,
-  breakTotal: BREAK_SECONDS,
+  breaks: dayStats.breaksTaken,
 };
 
 const backToWork = (state: State): State => ({
   ...state,
   onBreak: false,
+  byHand: false,
   paused: false,
   remaining: FOCUS_SECONDS,
   total: FOCUS_SECONDS,
@@ -46,19 +56,19 @@ const backToWork = (state: State): State => ({
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case "tick":
+    case "tick": {
+      const next = { ...state, now: state.now + 1 };
       if (state.onBreak) {
-        return state.breakLeft <= 1 ? backToWork(state) : { ...state, breakLeft: state.breakLeft - 1 };
+        return state.breakLeft <= 1 ? { ...backToWork(next), breaks: state.breaks + 1 } : { ...next, breakLeft: state.breakLeft - 1 };
       }
-      if (state.paused) return state;
-      if (state.remaining <= 1) {
-        return { ...state, onBreak: true, breakLeft: BREAK_SECONDS, breakTotal: BREAK_SECONDS };
-      }
-      return { ...state, remaining: state.remaining - 1 };
+      if (state.paused) return next;
+      if (state.remaining <= 1) return { ...next, onBreak: true, breakLeft: BREAK_SECONDS };
+      return { ...next, remaining: state.remaining - 1 };
+    }
     case "togglePause":
       return { ...state, paused: !state.paused };
     case "breakNow":
-      return { ...state, onBreak: true, breakLeft: BREAK_SECONDS, breakTotal: BREAK_SECONDS };
+      return { ...state, onBreak: true, byHand: true, breakLeft: BREAK_SECONDS };
     case "snooze": {
       const remaining = state.remaining + 5 * 60;
       return { ...state, remaining, total: Math.max(state.total, remaining) };
@@ -71,9 +81,16 @@ function reducer(state: State, action: Action): State {
   }
 }
 
+/** 65040 -> "6:04 PM" */
+function timeOfDay(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const hour = Math.floor(minutes / 60) % 24;
+  return `${((hour + 11) % 12) + 1}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
 /**
  * An interactive, HTML/CSS replica of the top-right corner of a Mac running
- * Eyezen: the menu bar item, its popover, and the break overlay.
+ * Eyezen: the menu bar item, its panel, and the break screen.
  */
 export function DesktopPreview({ className }: { className?: string }) {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -86,20 +103,36 @@ export function DesktopPreview({ className }: { className?: string }) {
     return () => clearInterval(id);
   }, [inView]);
 
+  const { onBreak } = state;
+  useEffect(() => {
+    if (!onBreak) return;
+    // The real screen's keys, while it's up.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") dispatch({ type: "skip" });
+      else if (e.key.toLowerCase() === "s") dispatch({ type: "snoozeBreak" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBreak]);
+
+  // Past the day's goal of 12, the app counts without it.
+  const breakNumber = state.breaks + 1;
+
   return (
     <div
       ref={ref}
       role="region"
       aria-label="Interactive preview of the Eyezen menu bar app"
-      className={cn("wallpaper relative isolate overflow-hidden border border-border", className)}
+      className={cn("wallpaper relative isolate overflow-clip border border-border", className)}
     >
-      <MenuBar remaining={state.remaining} onBreak={state.onBreak} paused={state.paused} />
+      <MenuBar remaining={state.remaining} time={timeOfDay(state.now)} paused={state.paused} />
 
       <EditorWindow />
 
       {/*
         A freshly shared Focus Card, peeking up from the bottom of the desktop.
-        It sits under the popover, so the glass blurs it where they overlap.
+        It sits under the panel, so the glass blurs it where they overlap.
       */}
       <div
         aria-hidden
@@ -114,11 +147,12 @@ export function DesktopPreview({ className }: { className?: string }) {
         The entrance animation sits on the glass panel itself: an animated
         wrapper would become the backdrop root and the blur would see nothing.
       */}
-      <div className="absolute inset-x-3 top-[38px] sm:left-auto sm:w-[340px] sm:right-[clamp(12px,9%,128px)]">
+      <div className="absolute inset-x-3 top-[36px] sm:right-[clamp(12px,9%,128px)] sm:left-auto sm:w-[340px]" inert={onBreak}>
         <MenubarPopover
           remaining={state.remaining}
           total={state.total}
           paused={state.paused}
+          breakAt={timeOfDay(state.now + state.remaining)}
           onTogglePause={() => dispatch({ type: "togglePause" })}
           onBreakNow={() => dispatch({ type: "breakNow" })}
           onSnooze={() => dispatch({ type: "snooze" })}
@@ -127,33 +161,29 @@ export function DesktopPreview({ className }: { className?: string }) {
       </div>
 
       <AnimatePresence>
-        {state.onBreak && (
+        {onBreak && (
+          // Over everything, the menu bar too, as on a real Mac.
           <motion.div
             key="break"
-            className="absolute inset-0 z-10 grid place-items-center bg-black/45 p-4 backdrop-blur-xl"
+            className="absolute inset-0 z-30"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="flex w-full justify-center"
-            >
-              <BreakCard
-                exercise={farFocus}
-                remaining={state.breakLeft}
-                total={state.breakTotal}
-                playing={inView}
-                step={0}
-                steps={1}
-                onSecondary={() => dispatch({ type: "snoozeBreak" })}
-                onSkip={() => dispatch({ type: "skip" })}
-              />
-            </motion.div>
+            <BreakScreen
+              className="absolute inset-0"
+              exercise={farFocus}
+              remaining={state.breakLeft}
+              total={BREAK_SECONDS}
+              playing={inView}
+              clock={timeOfDay(state.now)}
+              status={`Break ${breakNumber} today`}
+              secondary={{ label: "Snooze 5 min", hint: "S", onClick: () => dispatch({ type: "snoozeBreak" }) }}
+              onSkip={() => dispatch({ type: "skip" })}
+              skipHint="esc"
+              focusSkip={state.byHand}
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -161,7 +191,7 @@ export function DesktopPreview({ className }: { className?: string }) {
   );
 }
 
-function MenuBar({ remaining, onBreak, paused }: { remaining: number; onBreak: boolean; paused: boolean }) {
+function MenuBar({ remaining, time, paused }: { remaining: number; time: string; paused: boolean }) {
   return (
     <div
       className="relative z-20 flex h-[30px] items-center justify-between bg-[var(--menubar)] px-3 text-[12.5px] text-[var(--menubar-ink)] backdrop-blur-xl"
@@ -179,14 +209,15 @@ function MenuBar({ remaining, onBreak, paused }: { remaining: number; onBreak: b
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <span className="flex items-center gap-1.5 rounded-[5px] bg-[var(--glass-strong)] px-1.5 py-0.5 ring-1 ring-[var(--glass-edge)]">
-          <BrandGlyph size={13} className={paused ? "opacity-50" : "text-primary-ink"} fallback={<Icon icon={ViewIcon} size={13} strokeWidth={1.9} className={paused ? "opacity-50" : "text-primary-ink"} />} />
-          <span className="tabular font-mono text-[11.5px]">{onBreak ? "Break" : formatClock(remaining)}</span>
+        {/* Pressed, with the panel open under it: the menu bar's own colour, like the icons beside it. */}
+        <span className={cn("flex items-center gap-1 rounded-full bg-[var(--menubar-ink)]/12 px-2 py-0.5", paused && "*:opacity-60")}>
+          <BrandGlyph size={15} fallback={<Icon icon={ViewIcon} size={15} strokeWidth={1.9} />} />
+          <span className="tabular font-medium">{formatClock(remaining)}</span>
         </span>
         <Icon icon={Wifi01Icon} size={14} className="hidden sm:block" />
         <Icon icon={BatteryFullIcon} size={16} className="hidden sm:block" />
         <Icon icon={ToggleOnIcon} size={15} className="hidden sm:block" />
-        <span className="tabular">Sun 6:02 PM</span>
+        <span className="tabular">Sun {time}</span>
       </div>
     </div>
   );

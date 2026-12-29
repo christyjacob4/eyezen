@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef } from "react";
 import { useInView } from "motion/react";
-import { BreakCard } from "@/components/replicas/break-card";
+import { BreakScreen } from "@/components/replicas/break-screen";
 import { Icon } from "@/components/ui/icon";
 import { Section, SectionHeader } from "@/components/ui/section";
 import { exercises, longBreakExercises, shortBreakExercises, type Exercise } from "@/lib/exercises";
@@ -82,20 +82,16 @@ export function Exercises() {
         </div>
 
         <div>
-          <div
-            ref={stageRef}
-            className="dark relative grid min-h-[560px] place-items-center overflow-hidden rounded-[20px] border border-border bg-[#0b0d0c] bg-[radial-gradient(70%_60%_at_15%_95%,rgb(22_163_74/0.38),transparent_70%),radial-gradient(60%_60%_at_90%_10%,rgb(56_107_190/0.4),transparent_70%),radial-gradient(45%_45%_at_65%_60%,rgb(217_119_6/0.14),transparent_70%)] p-4 sm:p-8"
-          >
-            <BreakCard
-              className="relative"
+          <div ref={stageRef} className="overflow-hidden rounded-[20px]">
+            <BreakScreen
+              className="min-h-[600px] sm:min-h-[640px]"
               exercise={current}
               remaining={state.remaining}
               total={state.total}
               playing={inView}
-              step={step}
-              steps={group.length}
-              secondaryLabel="Restart"
-              onSecondary={() => dispatch({ type: "restart" })}
+              clock={current.longBreakOnly ? "Long break" : "Eye break"}
+              status={`${step + 1} of ${group.length}`}
+              secondary={{ label: "Restart", onClick: () => dispatch({ type: "restart" }) }}
               onSkip={() => dispatch({ type: "skip" })}
             />
           </div>

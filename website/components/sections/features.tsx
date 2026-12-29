@@ -4,7 +4,11 @@ import { ModeRhythm } from "@/components/replicas/mode-rhythm";
 import { Icon } from "@/components/ui/icon";
 import { LogoMark } from "@/components/ui/logo";
 import { Block, Section, SectionHeader } from "@/components/ui/section";
+import { finishedEnsoPath } from "@/lib/ink";
 import { cn } from "@/lib/utils";
+
+/** The finished brush circle, heavier than life so it reads at this size. */
+const enso = finishedEnsoPath(20);
 
 export function Features() {
   return (
@@ -148,13 +152,19 @@ function Display({ className, stand, laptop }: { className?: string; stand?: boo
   return (
     <div className={cn("flex flex-col items-center", className)}>
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border-[3px] border-[#2a2826] bg-[#1b1d1c]">
-        <div className="wallpaper absolute inset-0 opacity-40" />
-        <div className="absolute inset-0 grid place-items-center bg-black/40">
-          <div className="w-[46%] rounded-[5px] border border-white/15 bg-white/10 px-1.5 py-2 backdrop-blur">
-            <div className="mx-auto size-2 rounded-full border border-[#4ade80]" />
-            <div className="mx-auto mt-1.5 h-[3px] w-3/4 rounded-full bg-white/50" />
-            <div className="mx-auto mt-1 h-[3px] w-1/2 rounded-full bg-white/25" />
-          </div>
+        <div className="ink-paper absolute inset-0 flex flex-col items-center justify-center">
+          <svg viewBox="100 20 360 360" className={laptop ? "w-[22%]" : "w-[30%]"}>
+            <path d={enso} fill="#e9e2d6" fillOpacity={laptop ? 0.55 : 0.88} />
+            {!laptop && (
+              <>
+                <path d="M172 222 212 194 236 207 268 172 300 200 324 186 364 214 388 222Z" fill="#e9e2d6" fillOpacity={0.2} />
+                <path d="M150 222H410" stroke="#e9e2d6" strokeOpacity={0.7} strokeWidth={6} strokeLinecap="round" />
+                <circle cx={268} cy={146} r={8} fill="#9cc5b0" />
+              </>
+            )}
+          </svg>
+          {!laptop && <div className="mt-1.5 h-[3px] w-[34%] rounded-full bg-[#e9e2d6]/70" />}
+          {!laptop && <div className="mt-1 h-[2px] w-[24%] rounded-full bg-[#e9e2d6]/35" />}
         </div>
       </div>
       {stand && (

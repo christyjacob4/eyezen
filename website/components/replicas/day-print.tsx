@@ -131,7 +131,32 @@ export function DayPrintCard({
   );
 }
 
-function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: boolean; square: boolean }) {
+/**
+ * The print as the Today page shows it: in the page's own colours, with its
+ * numbers above and its legend below. Labels move above their rows on phones.
+ */
+export function DayPrintPanel({ print }: { print: DayPrint }) {
+  return (
+    <div className="@container/print">
+      <div
+        className={cn(
+          "[--label:180px] [--u:0.74px]",
+          "[--fc-accent:#14b8a6] [--fc-faint:var(--muted-foreground)] [--fc-muted:var(--muted-foreground)] [--fc-strong:var(--foreground)] [--fc-track:var(--ribbon-track)]",
+          "@max-xl/print:[--cell-gap:2px] @max-xl/print:[--cols:repeat(24,minmax(0,1fr))] @max-xl/print:[--label-col:1/-1] @max-xl/print:[--label-pad:0px]",
+          "@max-xl/print:[--label-top:6px] @max-xl/print:[--spacer:none] @max-xl/print:[--stat-cols:repeat(2,minmax(0,1fr))]",
+        )}
+      >
+        <Stats print={print} showsActive square={false} compact />
+        <PrintGrid print={print} />
+        <div className="mt-3.5">
+          <Legend square={false} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stats({ print, showsActive, square, compact = false }: { print: DayPrint; showsActive: boolean; square: boolean; compact?: boolean }) {
   const stats = [
     ...(showsActive ? [{ value: formatMinutes(Math.round(print.active)), label: "Active" }] : []),
     { value: formatMinutes(Math.round(print.longestFocus)), label: "Longest focus" },
@@ -146,7 +171,7 @@ function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: b
         columnGap: u(square ? 44 : 56),
         rowGap: u(14),
         marginTop: u(square ? 22 : 0),
-        marginBottom: u(square ? 52 : 34),
+        marginBottom: u(square ? 52 : compact ? 22 : 34),
       }}
     >
       {stats.map((s) => (
@@ -154,7 +179,7 @@ function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: b
           <dt className="text-[var(--fc-muted)]" style={{ fontSize: u(square ? 17 : 16), marginTop: u(2) }}>
             {s.label}
           </dt>
-          <dd className="tabular font-medium tracking-[-0.03em] text-[var(--fc-strong)]" style={{ fontSize: u(square ? 30 : 34) }}>
+          <dd className="tabular font-medium tracking-[-0.03em] text-[var(--fc-strong)]" style={{ fontSize: u(square ? 30 : compact ? 25 : 34) }}>
             {s.value}
           </dd>
         </div>

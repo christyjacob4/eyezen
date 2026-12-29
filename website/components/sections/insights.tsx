@@ -44,7 +44,7 @@ export function Insights() {
       <Reveal className="mt-14">
         <DashboardWindow />
         <p className="mt-3 text-[13px] text-muted-foreground">
-          The Today page, with sample data. Hover the ribbon here to see each stretch.
+          The Today page, with sample data. Rest the pointer on a cell in the print to see that hour.
         </p>
       </Reveal>
 
