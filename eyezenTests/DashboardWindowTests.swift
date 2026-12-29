@@ -56,6 +56,9 @@ struct DashboardWindowTests {
         return Layout(sidebar: sidebar.convert(sidebar.bounds, to: nil), overflow: overflow, window: content.frame.width)
     }
 
+    /// With and without the margin macOS 26 puts around it.
+    private static let sidebarWidths = [DashboardView.sidebarWidth, DashboardView.sidebarWidth + DashboardView.sidebarMargin]
+
     nonisolated private static let routes = DashboardView.Page.allCases.map(DashboardRoute.page)
         + SettingsPane.allCases.map(DashboardRoute.settings)
 
@@ -65,11 +68,14 @@ struct DashboardWindowTests {
         model.dashboardRoute = route
         let window = makeWindow(model, width: 1400)
         defer { window.close() }
-        for width in [1400, DashboardView.minimumWidth, 1100] {
+        let widest = try await measure(window).sidebar
+        #expect(widest.minX == 0)
+        #expect(Self.sidebarWidths.contains(widest.width))
+        for width in [DashboardView.minimumWidth, 1100] {
             window.setContentSize(NSSize(width: width, height: 800))
             let layout = try await measure(window)
             #expect(layout.window == width)
-            #expect(layout.sidebar == NSRect(x: 0, y: 0, width: DashboardView.sidebarWidth, height: 800), "at \(Int(width))")
+            #expect(layout.sidebar == widest, "at \(Int(width))")
             #expect(layout.overflow <= 0.5, "at \(Int(width))")
         }
     }
@@ -77,7 +83,7 @@ struct DashboardWindowTests {
     /// Down to the room a card has in the narrowest window, less a scroll bar that's always shown.
     @Test func theYearAndTheDayFitTheirCards() {
         let page: CGFloat = 2 * 28, card: CGFloat = 2 * 16, scrollBar: CGFloat = 17
-        let narrowest = DashboardView.minimumWidth - DashboardView.sidebarWidth - page - card - scrollBar
+        let narrowest = DashboardView.minimumPageWidth - page - card - scrollBar
         for width in stride(from: narrowest, through: 1100, by: 1) {
             for columns in [53, 54] {
                 let (cell, gap) = YearCalendar.metrics(width: width, columns: columns)
@@ -91,7 +97,7 @@ struct DashboardWindowTests {
         let model = makeModel()
         let window = makeWindow(model, width: 1200)
         defer { window.close() }
-        _ = try await measure(window)
+        let width = try await measure(window).sidebar.width
         // Going to Settings and back swaps what's in the sidebar.
         for route in [DashboardRoute.page(.today), .settings(.general), .page(.activity)] {
             model.dashboardRoute = route
@@ -102,9 +108,9 @@ struct DashboardWindowTests {
             #expect(!sidebar.canCollapseFromWindowResize)
 
             split.setPosition(40, ofDividerAt: 0)
-            #expect(try await measure(window).sidebar.width == DashboardView.sidebarWidth)
+            #expect(try await measure(window).sidebar.width == width)
             split.setPosition(400, ofDividerAt: 0)
-            #expect(try await measure(window).sidebar.width == DashboardView.sidebarWidth)
+            #expect(try await measure(window).sidebar.width == width)
         }
     }
 }

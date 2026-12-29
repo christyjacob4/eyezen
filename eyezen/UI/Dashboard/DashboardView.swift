@@ -65,7 +65,7 @@ struct DashboardView: View {
             }
             // A page gets the room beside the sidebar and no more. Left to ask for its own width, a
             // wide one would push the sidebar off the window's edge.
-            .frame(minWidth: Self.minimumWidth - Self.sidebarWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(minWidth: Self.minimumPageWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .toolbar {
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
                     ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
@@ -84,8 +84,11 @@ struct DashboardView: View {
 
     /// The sidebar is always there, always this wide.
     static let sidebarWidth: CGFloat = 210
-    /// The narrowest window every page still fits beside it.
+    /// macOS 26 floats the sidebar and adds this much around it; macOS 27 doesn't.
+    static let sidebarMargin: CGFloat = 8
+    /// The narrowest window, and the room that leaves a page beside the sidebar.
     static let minimumWidth: CGFloat = 860
+    static let minimumPageWidth = minimumWidth - sidebarWidth - sidebarMargin
 
     /// The sidebar trades the dashboard pages for the settings sections and back.
     static let swap: Animation = .smooth(duration: 0.28)
