@@ -23,6 +23,8 @@ final class AppModel {
     let license: LicenseManager
     /// The day's three rings and the awards.
     let rings: RingsModel
+    /// Each finished day's print, kept as a collection.
+    let prints: DayPrintStore
 
     @ObservationIgnored let notifications = NotificationService()
     @ObservationIgnored let media = MediaController()
@@ -74,6 +76,7 @@ final class AppModel {
         self.license = LicenseManager(prefs: prefs, defaults: defaults)
         self.rings = RingsModel(stats: stats, prefs: prefs, defaults: defaults,
                                 liveFocus: { engine.isFocusing ? engine.focusedSeconds : 0 })
+        self.prints = DayPrintStore(context: container.mainContext)
         stats.goalProvider = { prefs.dailyBreakGoal }
         #if DEBUG
         if DemoMode.isOn { license.forcedAccess = DemoMode.proAccess }
@@ -131,6 +134,14 @@ final class AppModel {
 
         Task { await claude.refresh() }
         if !Self.isDemo { Task { await syncFocusFilter() } }
+        // Save each finished day's print, now and every hour after, so a day stays collected
+        // once its activity is purged.
+        Task {
+            while !Task.isCancelled {
+                await collectDayPrints()
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
         #if DEBUG
         DemoMode.present(self)
         #endif

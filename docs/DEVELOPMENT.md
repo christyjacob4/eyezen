@@ -20,7 +20,7 @@ Launch with `-EyezenDemo <screen>` to open a screen with sample data. It uses an
 
 ```bash
 APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
-"$APP" -EyezenDemo dashboard            # also: activity, breaks, exercises, panel, break, longbreak, settings, onboarding, move
+"$APP" -EyezenDemo dashboard            # also: activity, year, breaks, exercises, panel, break, longbreak, settings, onboarding, move
 "$APP" -EyezenDemo settings -EyezenSettingsPane timer  # Settings open in the dashboard, at a pane
 "$APP" -EyezenDemo panel -EyezenAppearance dark
 "$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
@@ -32,6 +32,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
 "$APP" -EyezenDemo medalrender -EyezenSnapshot /tmp/medals  # every award medal (light and dark), the showcase and a detail, as PNGs
+"$APP" -EyezenDemo sharecard -EyezenSnapshot /tmp/cards -EyezenSnapshotDelay 20  # the Focus Card and the last week's day prints, as PNGs
 ```
 
 To try *Move to Applications* without touching `/Applications`, run the app from any disk image with `-EyezenApplicationsDir /tmp/apps`.

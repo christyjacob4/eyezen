@@ -50,7 +50,7 @@ function StepButton({ label, icon, onClick }: { label: string; icon: typeof Plus
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-foreground"
+      className="grid size-7 place-items-center text-muted-foreground transition-colors hover:text-foreground pointer-coarse:size-9"
     >
       <Icon icon={icon} size={12} strokeWidth={2} />
     </button>
@@ -66,7 +66,8 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200",
+        // The pseudo-element widens the touch area without changing how the switch looks.
+        "relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-x-1 before:-inset-y-2.5",
         checked ? "bg-primary" : "bg-surface-3 ring-1 ring-border ring-inset",
       )}
     >

@@ -33,7 +33,7 @@ const faqs: FAQItem[] = [
   },
   {
     q: "Does Eyezen send my activity anywhere?",
-    a: "No. There's no account and no telemetry, and your activity is stored locally with SwiftData. The only thing Eyezen ever checks online is an Eyezen Pro license key. With Pro, you can export your activity as CSV or JSON whenever you want.",
+    a: "No. There's no account and no telemetry, and your activity is stored locally with SwiftData. Eyezen only goes online to check an Eyezen Pro license key, and to fetch a site's icon from that site. With Pro, you can export your activity as CSV or JSON whenever you want.",
   },
   {
     q: "How does it know about my Claude Code sessions?",
@@ -58,7 +58,7 @@ export function FAQ({ items = faqs }: { items?: FAQItem[] }) {
   return (
     <Section id="faq" labelledBy="faq-title" className="border-t border-border">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
-        <div>
+        <div className="lg:sticky lg:top-28 lg:self-start">
           <h2
             id="faq-title"
             className="text-[32px] leading-[1.06] font-medium tracking-[-0.035em] sm:text-[40px] lg:text-[46px]"

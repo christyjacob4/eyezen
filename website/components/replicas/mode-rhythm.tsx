@@ -99,7 +99,7 @@ export function ModeRhythm() {
               aria-pressed={selected}
               onClick={() => setActive(m.id)}
               className={cn(
-                "relative h-8 shrink-0 rounded-[8px] px-3 text-[13px] whitespace-nowrap transition-colors",
+                "relative h-8 shrink-0 rounded-[8px] px-3 text-[13px] whitespace-nowrap transition-colors pointer-coarse:h-10",
                 selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >

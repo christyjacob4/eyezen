@@ -70,16 +70,19 @@ private struct AwardTile: View {
                 Text(progress.award.title)
                     .font(.system(size: 13.5, weight: .semibold))
                     .lineLimit(1)
+                // Two lines whether or not the rule needs them, so the line below sits at the
+                // same height across a row. Nothing shrinks to fit: every tile is set in one size.
                 Text(progress.award.rule)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2, reservesSpace: true)
                 Text(AwardText.short(progress))
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(progress.earned ? Theme.accent : Color.secondary)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !progress.earned, progress.fraction > 0 {
                     ProgressView(value: min(1, progress.fraction))
                         .progressViewStyle(.linear)
@@ -88,7 +91,6 @@ private struct AwardTile: View {
                         .scaleEffect(y: 0.7)
                 }
             }
-            .minimumScaleFactor(0.85)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
@@ -307,7 +309,9 @@ enum AwardText {
     /// The same, short enough for a tile: "140 hours so far", "Earned 38 times", "Earned 3 May", "14 of 20 days".
     static func short(_ progress: AwardProgress) -> String {
         guard progress.earned else {
-            return progress.detail.split(separator: ",").first.map(String.init) ?? progress.detail
+            // The first clause only: "A day was missed this month", without the sentence after it.
+            let clause = progress.detail.split(separator: ",").first.map(String.init) ?? progress.detail
+            return clause.components(separatedBy: ". ").first ?? clause
         }
         if progress.award.family == .milestone, !progress.summary.isEmpty { return progress.summary }
         if progress.award.repeats, progress.count > 1 { return "Earned \(progress.count) times" }

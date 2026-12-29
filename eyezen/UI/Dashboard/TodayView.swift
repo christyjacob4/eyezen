@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 struct TodayView: View {
@@ -10,6 +9,7 @@ struct TodayView: View {
     /// The day `claudeSessions` belong to; until they've loaded for this one, the card waits.
     @State private var claudeDay: Date?
     @State private var sharing = false
+    @State private var dayPrint: DayPrint?
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
     private var summary: ActivitySummary { report.summary }
@@ -29,7 +29,7 @@ struct TodayView: View {
             ProLocked(feature: .activityInsights) {
                 VStack(alignment: .leading, spacing: 18) {
                     if !report.insights.isEmpty { insights }
-                    dayChart
+                    printCard
 
                     // Both cards as tall as the taller one.
                     HStack(alignment: .top, spacing: 12) {
@@ -48,6 +48,7 @@ struct TodayView: View {
             // Nothing here waits: activity changes every few seconds while you work.
             while !Task.isCancelled {
                 report = DayReport.make(model: model, day: day, claude: claudeDay == day ? claudeSessions : [])
+                dayPrint = model.dayPrint(for: day)
                 try? await Task.sleep(for: .seconds(30))
             }
         }
@@ -157,41 +158,23 @@ struct TodayView: View {
         }
     }
 
-    // MARK: Chart
+    // MARK: Day print
 
-    private var dayChart: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Your day", trailing: summary.total > 0 ? "by category" : nil)
-            if summary.hours.isEmpty {
-                EmptyHint(symbol: "chart.bar.xaxis", title: "No activity yet",
-                          message: model.prefs.trackingEnabled ? "Keep working; Eyezen records which apps have your attention."
+    private var printCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Your day", trailing: "hour by hour")
+            if let dayPrint, dayPrint.isCollected {
+                DayPrintStats(print: dayPrint, valueSize: 18, labelSize: 11, spacing: 28)
+                FittedDayPrint(print: dayPrint)
+                DayPrintLegend()
+            } else {
+                EmptyHint(symbol: "square.grid.3x3", title: "No activity yet",
+                          message: model.prefs.trackingEnabled ? "Keep working; your day print fills in hour by hour."
                                                                 : "Activity insights are off. Turn them on in Settings › Activity.")
                     .frame(height: 180)
-            } else {
-                DayChart(hours: summary.hours, breakHours: breakTimes.map(Self.fractionalHour), range: hourRange)
-                    .frame(height: 210)
-                if !breakTimes.isEmpty {
-                    Label("Dots mark your breaks", systemImage: "circle.fill")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                        .symbolRenderingMode(.monochrome)
-                        .imageScale(.small)
-                }
             }
         }
         .card(padding: 16)
-    }
-
-    private var hourRange: ClosedRange<Int> {
-        let hours = summary.hours.map(\.hour)
-        let low = min(hours.min() ?? 9, 9)
-        let high = max(hours.max() ?? 18, isToday ? Calendar.current.component(.hour, from: .now) : 17, low + 8)
-        return low...min(23, high)
-    }
-
-    private static func fractionalHour(_ date: Date) -> Double {
-        let calendar = Calendar.current
-        return Double(calendar.component(.hour, from: date)) + Double(calendar.component(.minute, from: date)) / 60
     }
 
     // MARK: Apps & sites
@@ -272,62 +255,6 @@ struct TodayView: View {
             }
         }
         .card(padding: 16)
-    }
-}
-
-/// Hourly stacked bars by category, with dots marking breaks.
-private struct DayChart: View {
-    let hours: [ActivitySummary.HourSlice]
-    let breakHours: [Double]
-    let range: ClosedRange<Int>
-
-    /// The top of the scale: just over an hour, or more if an hour somehow holds more, so a
-    /// bar never draws outside the card.
-    private var top: Double {
-        let peak = Dictionary(grouping: hours, by: \.hour).values.map { $0.reduce(0) { $0 + $1.duration } }.max() ?? 0
-        return max(66, peak / 60 * 1.08)
-    }
-
-    private static let categoryNames = ActivityCategory.allCases.map(\.title)
-    private static let categoryColors = ActivityCategory.allCases.map(\.color)
-
-    var body: some View {
-        Chart {
-            ForEach(hours) { slice in
-                BarMark(x: .value("Hour", slice.hour), y: .value("Minutes", slice.duration / 60),
-                        width: .fixed(max(8, min(30, 380 / CGFloat(range.count)))))
-                    .foregroundStyle(by: .value("Category", slice.category.title))
-                    .cornerRadius(3)
-            }
-            ForEach(breakHours, id: \.self) { hour in
-                PointMark(x: .value("Hour", hour - 0.5), y: .value("Minutes", top - 4))
-                    .symbolSize(18)
-                    .foregroundStyle(Theme.calm)
-            }
-        }
-        .chartForegroundStyleScale(domain: Self.categoryNames, range: Self.categoryColors)
-        .chartXScale(domain: Double(range.lowerBound) - 0.5...Double(range.upperBound) + 0.5)
-        .chartYScale(domain: 0...top)
-        .chartXAxis {
-            AxisMarks(values: Array(stride(from: range.lowerBound, through: range.upperBound, by: range.count > 12 ? 2 : 1))) { value in
-                AxisValueLabel {
-                    if let hour = value.as(Int.self) { Text(Self.label(hour)) }
-                }
-            }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading, values: [0, 30, 60]) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
-                AxisValueLabel { if let minutes = value.as(Int.self) { Text("\(minutes)m") } }
-            }
-        }
-        .chartLegend(position: .bottom, alignment: .leading, spacing: 12)
-    }
-
-    private static func label(_ hour: Int) -> String {
-        var components = DateComponents()
-        components.hour = hour
-        return (Calendar.current.date(from: components) ?? .now).formatted(.dateTime.hour())
     }
 }
 
