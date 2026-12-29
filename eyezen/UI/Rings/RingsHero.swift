@@ -199,6 +199,8 @@ struct WeekRingsStrip: View {
 
 /// The menu bar panel's rings card, in place of today's three stat tiles.
 struct RingsCard: View {
+    let open: () -> Void
+
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
 
@@ -206,21 +208,23 @@ struct RingsCard: View {
         let rings = model.rings
         let goals = rings.goals
         let record = rings.record(on: .now) ?? RingDay(date: Calendar.current.startOfDay(for: .now))
-        HStack(spacing: 16) {
-            RingsView(rings: rings.today, lineWidth: 9)
-                .frame(width: 84, height: 84)
-            VStack(alignment: .leading, spacing: 7) {
-                row("Focus", RingPalette.focusText(scheme), Format.duration(record.focus), "/ \(Format.duration(goals.focus))")
-                row("Rest", RingPalette.restText(scheme), "\(record.rested)", "/ \(goals.rest) breaks")
-                row("Eyes", RingPalette.eyesText(scheme), "\(record.eyeExercises)", "/ \(goals.eyes) exercises")
+        Button(action: open) {
+            HStack(spacing: 16) {
+                RingsView(rings: rings.today, lineWidth: 9)
+                    .frame(width: 84, height: 84)
+                VStack(alignment: .leading, spacing: 7) {
+                    row("Focus", RingPalette.focusText(scheme), Format.duration(record.focus), "/ \(Format.duration(goals.focus))")
+                    row("Rest", RingPalette.restText(scheme), "\(record.rested)", "/ \(goals.rest) breaks")
+                    row("Eyes", RingPalette.eyesText(scheme), "\(record.eyeExercises)", "/ \(goals.eyes) exercises")
+                }
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.cardStroke))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.cardStroke))
-        .contentShape(Rectangle())
-        .onTapGesture { model.openDashboard(.today) }
+        .buttonStyle(.plain)
         .help("Open today in the dashboard")
     }
 

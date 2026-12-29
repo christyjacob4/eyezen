@@ -158,6 +158,12 @@ final class Preferences {
     var skipWeekendsActive: Bool { skipWeekends && proUnlocked }
     var workingHoursActive: Bool { workingHoursEnabled && proUnlocked }
 
+    /// Whether anything can hold the timer by itself.
+    var smartPauseOn: Bool {
+        pauseForCalls || pauseWhenIdle || pauseWhenLocked || pauseForFullscreen || pauseForGames
+            || !focusAppBundleIDs.isEmpty || skipWeekendsActive || workingHoursActive
+    }
+
     static let defaultBreakStartSound = "Glass"
     static let defaultBreakEndSound = "Hero"
 

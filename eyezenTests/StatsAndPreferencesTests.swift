@@ -129,6 +129,19 @@ struct PreferencesTests {
         #expect(prefs.timerConfig == TimerConfig(focus: 2700, shortBreak: 90, longBreak: nil, longBreakEvery: 3))
     }
 
+    @Test func smartPauseIsOffOnlyWhenNothingCanHoldTheTimer() {
+        let prefs = Preferences(defaults: makeDefaults())
+        #expect(prefs.smartPauseOn)
+        prefs.pauseForCalls = false
+        prefs.pauseWhenIdle = false
+        prefs.pauseWhenLocked = false
+        prefs.pauseForFullscreen = false
+        prefs.pauseForGames = false
+        #expect(!prefs.smartPauseOn)
+        prefs.focusAppBundleIDs = ["com.apple.iWork.Keynote"]
+        #expect(prefs.smartPauseOn)
+    }
+
     @Test func resetKeepsOnboardingState() {
         let prefs = Preferences(defaults: makeDefaults())
         prefs.onboardingVersion = Preferences.currentOnboardingVersion

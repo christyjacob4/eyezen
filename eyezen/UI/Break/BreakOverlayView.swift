@@ -87,8 +87,10 @@ struct BreakOverlayView: View {
                 Text("\(plan.kind.title), step \(current.index + 1) of \(plan.steps.count)")
             } else {
                 let today = model.stats.today
-                let rested = (today?.breaksCompleted ?? 0) + (today?.naturalBreaks ?? 0)
-                Text("Break \(rested + 1) of \(prefs.dailyBreakGoal) today").monospacedDigit()
+                let number = (today?.breaksCompleted ?? 0) + (today?.naturalBreaks ?? 0) + 1
+                // Past the day's goal, "13 of 12" would only confuse.
+                Text(number > prefs.dailyBreakGoal ? "Break \(number) today" : "Break \(number) of \(prefs.dailyBreakGoal) today")
+                    .monospacedDigit()
             }
         }
         .font(.system(size: 13))
@@ -96,28 +98,33 @@ struct BreakOverlayView: View {
     }
 
     private func bottomBar(_ step: BreakStep?) -> some View {
-        HStack {
-            if engine.snoozesLeft > 0 {
-                QuietButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", help: "Postpone this break (\(engine.snoozesLeft) left)") {
-                    engine.snooze()
+        // Layered, so the middle stays under the exercise whatever the corners hold.
+        ZStack {
+            HStack {
+                if engine.snoozesLeft > 0 {
+                    QuietButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", help: "Postpone this break (\(engine.snoozesLeft) left)") {
+                        engine.snooze()
+                    }
+                }
+                Spacer()
+                if prefs.strictModeActive {
+                    Text("Strict mode is on")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Ink.color.opacity(0.62))
+                        .padding(.horizontal, QuietButton.inset)
+                        .frame(minHeight: 44)
+                } else {
+                    QuietButton(title: "Skip", key: "esc", help: "Skip this break") {
+                        engine.skipBreak()
+                    }
                 }
             }
-            Spacer()
             if let step, !step.exercise.why.isEmpty {
                 WhyButton(exercise: step.exercise)
             }
-            Spacer()
-            if prefs.strictModeActive {
-                Text("Strict mode is on")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Ink.color.opacity(0.5))
-                    .padding(.horizontal, 14)
-            } else {
-                QuietButton(title: "Skip", key: "esc", help: "Skip this break") {
-                    engine.skipBreak()
-                }
-            }
         }
+        // The words line up with the clock and count above; the buttons' extra click area hangs outside.
+        .padding(.horizontal, -QuietButton.inset)
     }
 
     // MARK: Other displays
@@ -128,14 +135,9 @@ struct BreakOverlayView: View {
         ZStack {
             Color.black.opacity(0.4)
             VStack(spacing: 16) {
-                Canvas { context, size in
-                    let scale = size.width / 380
-                    context.translateBy(x: size.width / 2 - 280 * scale, y: size.height / 2 - 200 * scale)
-                    context.scaleBy(x: scale, y: scale)
-                    Enso.draw(in: context, progress: 1, weight: 10)
-                }
-                .frame(width: 64, height: 64)
-                .opacity(0.6)
+                FinishedEnso(weight: 10)
+                    .frame(width: 64, height: 64)
+                    .opacity(0.6)
                 Text("Resting your eyes")
                     .font(.system(size: 17, design: .serif).italic())
                     .foregroundStyle(Ink.color.opacity(0.5))
@@ -232,6 +234,9 @@ private struct QuietButton: View {
     let help: String
     let action: () -> Void
 
+    /// Room to click either side of the words.
+    static let inset: CGFloat = 14
+
     @State private var hovering = false
 
     var body: some View {
@@ -247,7 +252,7 @@ private struct QuietButton: View {
             }
             .font(.system(size: 13))
             .foregroundStyle(Ink.color.opacity(hovering ? 0.9 : 0.62))
-            .padding(.horizontal, 14)
+            .padding(.horizontal, Self.inset)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -262,6 +267,7 @@ private struct QuietButton: View {
 private struct WhyButton: View {
     let exercise: Exercise
     @State private var showing = false
+    @State private var hovering = false
 
     var body: some View {
         Button {
@@ -269,12 +275,14 @@ private struct WhyButton: View {
         } label: {
             Text("Why this helps")
                 .font(.system(size: 13))
-                .foregroundStyle(Ink.color.opacity(0.55))
-                .padding(.horizontal, 14)
+                .foregroundStyle(Ink.color.opacity(hovering || showing ? 0.9 : 0.62))
+                .padding(.horizontal, QuietButton.inset)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
         .popover(isPresented: $showing, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(exercise.why)

@@ -186,7 +186,7 @@ struct MenuBarPanel: View {
     private var stats: some View {
         // With Pro (or in the free week), today's rings; otherwise today's numbers.
         if prefs.proUnlocked {
-            RingsCard()
+            RingsCard { go { model.openDashboard(.today) } }
         } else {
             let _ = model.stats.revision
             let day = model.stats.today
@@ -257,8 +257,15 @@ struct MenuBarPanel: View {
                 Label(reason.label, systemImage: reason.symbol)
                     .foregroundStyle(Theme.warning)
             } else {
-                Label("Smart pause on", systemImage: "checkmark.shield")
-                    .foregroundStyle(.secondary)
+                Button {
+                    go { model.openSettings(.smartPause) }
+                } label: {
+                    Label(prefs.smartPauseOn ? "Smart pause on" : "Smart pause off",
+                          systemImage: prefs.smartPauseOn ? "checkmark.shield" : "shield.slash")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Choose what pauses the timer")
             }
             Spacer()
             Button {

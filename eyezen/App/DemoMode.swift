@@ -412,7 +412,11 @@ enum DemoMode {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         model.prefs.breakBackdrop = .paper
         model.suppressesBreakOverlay = true
+        // Begun a few seconds ago, so the ensō and the guide have something to show.
+        model.engine.now = { Date.now.addingTimeInterval(-14) }
         model.engine.startBreak(kind: .long, duration: 300)
+        model.engine.now = { Date.now }
+        model.engine.tick()
         func write(_ name: String, _ view: some View, scale: CGFloat = 1) {
             let renderer = ImageRenderer(content: view)
             renderer.scale = scale

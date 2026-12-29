@@ -76,17 +76,6 @@ struct OnboardingView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
-                ForEach(OnboardingStep.allCases.dropFirst(), id: \.self) { s in
-                    Capsule()
-                        .fill(s == step ? Theme.accent : Color.primary.opacity(s.rawValue < step.rawValue ? 0.35 : 0.14))
-                        .frame(width: s == step ? 20 : 6, height: 6)
-                }
-            }
-            .animation(.smooth, value: step)
-
-            Spacer()
-
             if step == .ready {
                 Button("Open Dashboard") { finish(openDashboard: true) }
                     .buttonStyle(QuietButtonStyle())
@@ -99,10 +88,26 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 28)
         .frame(height: 64)
+        // In the middle of the window whatever the buttons' widths; the last screen has two
+        // buttons and nothing left to count.
+        .overlay { if step != .ready { dots.transition(.opacity) } }
         .background(alignment: .top) {
             Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
         }
         .background(Color.primary.opacity(0.025))
+    }
+
+    private var dots: some View {
+        HStack(spacing: 6) {
+            ForEach(OnboardingStep.allCases.dropFirst(), id: \.self) { s in
+                Capsule()
+                    .fill(s == step ? Theme.accent : Color.primary.opacity(s.rawValue < step.rawValue ? 0.35 : 0.14))
+                    .frame(width: s == step ? 20 : 6, height: 6)
+            }
+        }
+        .animation(.smooth, value: step)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step.rawValue) of \(OnboardingStep.allCases.count - 1)")
     }
 }
 
@@ -178,7 +183,7 @@ private struct WelcomeStep: View {
                 .opacity(appeared ? 1 : 0)
             Text("Takes about a minute")
                 .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .padding(.top, 12)
                 .opacity(appeared ? 1 : 0)
             Spacer(minLength: 20)
@@ -226,7 +231,7 @@ private struct MenuBarStep: View {
     }
 }
 
-/// A miniature menu bar with Eyezen's ring highlighted and its popover open.
+/// A miniature menu bar with Eyezen's eye pressed and its panel open beneath it.
 private struct MenuBarMock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
@@ -240,9 +245,9 @@ private struct MenuBarMock: View {
                 Text("Edit").font(.system(size: 12))
                 Spacer()
                 StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 744, duration: 1200), time: "12:24")
-                    .padding(.horizontal, 2)
-                    .padding(.vertical, 3)
-                    .background(Theme.accent.opacity(0.18), in: Capsule())
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.12), in: Capsule())
                     .overlay(
                         Capsule()
                             .strokeBorder(Theme.accent.opacity(pulse ? 0 : 0.7), lineWidth: 1.5)
@@ -257,8 +262,9 @@ private struct MenuBarMock: View {
             .frame(height: 28)
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
-            PopoverMock()
-                .padding(.trailing, 120)
+            // Dropping from the eye, as the real panel does.
+            PanelMock()
+                .padding(.trailing, 24)
         }
         .frame(width: 600)
         .foregroundStyle(.primary.opacity(0.85))
@@ -269,36 +275,52 @@ private struct MenuBarMock: View {
     }
 }
 
-private struct PopoverMock: View {
+/// The top of the menu bar panel: the timer on its green card.
+private struct PanelMock: View {
+    private let card = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
     var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                ProgressRing(progress: 0.62, lineWidth: 5)
-                VStack(spacing: 0) {
-                    Text("12:24").font(Theme.countdown(15))
-                    Text("to break").font(.system(size: 8)).foregroundStyle(.secondary)
+        VStack(spacing: 9) {
+            HStack(spacing: 11) {
+                ZStack {
+                    ProgressRing(progress: 0.62, lineWidth: 4.5)
+                    Text("12:24").font(Theme.countdown(12.5))
                 }
+                .frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("Focusing", systemImage: "eye")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                    Text("Break at 9:53").font(.system(size: 13, weight: .semibold))
+                }
+                Spacer(minLength: 0)
             }
-            .frame(width: 64, height: 64)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Eye Care · 20m/20s").font(.system(size: 11, weight: .semibold))
-                HStack(spacing: 6) {
-                    mini("pause.fill", "Pause")
-                    mini("leaf.fill", "Break")
-                }
-                Text("3h 12m focused · 7 breaks").font(.system(size: 10)).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                mini("Pause", symbol: "pause.fill")
+                mini("Break now", symbol: "leaf.fill", prominent: true)
+                mini("+5m")
             }
         }
-        .padding(14)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(10)
+        .background(Theme.accent.opacity(0.09), in: card)
+        .overlay(card.strokeBorder(Theme.accent.opacity(0.18), lineWidth: 1))
+        .padding(9)
+        .frame(width: 276)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityHidden(true)
     }
 
-    private func mini(_ symbol: String, _ title: String) -> some View {
-        Label(title, systemImage: symbol)
-            .font(.system(size: 10, weight: .medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.primary.opacity(0.07), in: Capsule())
+    private func mini(_ title: String, symbol: String? = nil, prominent: Bool = false) -> some View {
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 8.5)) }
+            Text(title).fixedSize()
+        }
+        .font(.system(size: 10, weight: .medium))
+        .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+        .padding(.horizontal, 9)
+        .frame(height: 22)
+        .frame(maxWidth: symbol == nil ? nil : .infinity)
+        .background(prominent ? AnyShapeStyle(Color(hex: 0x15803D)) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
     }
 }
 
@@ -366,7 +388,7 @@ private struct RhythmCard: View {
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .frame(width: 214, height: 228, alignment: .topLeading)
+            .frame(width: 214, height: 206, alignment: .topLeading)
             .glassEffect(.regular.tint(selected ? Theme.accent.opacity(0.12) : .clear),
                          in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
@@ -439,15 +461,21 @@ private struct TryBreakStep: View {
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .fill(RadialGradient(colors: BreakBackdropView.colors(for: .paper), center: UnitPoint(x: 0.5, y: 0.4),
                                                  startRadius: 0, endRadius: 240))
-                        ExerciseGuideView(style: .distance,
-                                          elapsed: finished ? duration : (startedAt == nil ? 6 : elapsed),
-                                          duration: finished || startedAt != nil ? duration : .greatestFiniteMagnitude)
-                            .padding(10)
                         if finished {
+                            // The circle the break painted, whole, with nothing left inside but the tick.
+                            FinishedEnso()
+                                .padding(.vertical, 5)
+                                .transition(.opacity)
                             Image(systemName: "checkmark")
-                                .font(.system(size: 22, weight: .semibold))
+                                .font(.system(size: 30, weight: .medium))
                                 .foregroundStyle(Ink.jade)
-                                .transition(.scale.combined(with: .opacity))
+                                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        } else {
+                            ExerciseGuideView(style: .distance,
+                                              elapsed: startedAt == nil ? 6 : elapsed,
+                                              duration: startedAt == nil ? .greatestFiniteMagnitude : duration)
+                                .padding(10)
+                                .transition(.opacity)
                         }
                     }
                     .frame(width: 308, height: 220)
@@ -464,11 +492,11 @@ private struct TryBreakStep: View {
                     if let startedAt {
                         TimelineView(.periodic(from: startedAt, by: 1)) { context in
                             let left = max(0, Int(ceil(duration - context.date.timeIntervalSince(startedAt))))
-                            Text("\(left) s · keep looking far away")
+                            // The break screen's own words for the time left.
+                            Text(left == 1 ? "1 second left" : "\(left) seconds left")
                                 .font(.system(size: 13, weight: .medium))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
-                                .contentTransition(.numericText(countsDown: true))
                         }
                     } else {
                         Button {
@@ -505,7 +533,7 @@ private struct SmartPauseStep: View {
         ("video.fill", "Calls", "Camera or mic in use"),
         ("gamecontroller.fill", "Games", "Any game in front"),
         ("moon.zzz.fill", "Away", "Counts as a break"),
-        ("lock.fill", "Locked", "Screen locked or asleep"),
+        ("lock.fill", "Screen off", "Locked or asleep"),
         ("moon.fill", "Focus", "Per-Focus filters"),
         ("calendar", "Schedule", "Working hours only"),
     ]
@@ -535,7 +563,6 @@ private struct SmartPauseStep: View {
                     .offset(y: index < shown ? 0 : 10)
                 }
             }
-            .padding(.top, 34)
         } footer: {
             Button {
                 Permissions.openFocusSettings()

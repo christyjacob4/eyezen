@@ -114,6 +114,21 @@ enum Enso {
     }
 }
 
+/// The whole circle on its own, filling its frame: a break that's done.
+struct FinishedEnso: View {
+    var weight: CGFloat = 8
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / (Enso.radius * 2 + 40)
+            context.translateBy(x: size.width / 2 - Enso.center.x * scale, y: size.height / 2 - Enso.center.y * scale)
+            context.scaleBy(x: scale, y: scale)
+            Enso.draw(in: context, progress: 1, weight: weight)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - The guides
 
 /// Each exercise in a few strokes of ink, drawn in the 560 × 400 design space.
@@ -156,7 +171,7 @@ private enum InkGuides {
             let r = 3.5 + 1.1 * (t > 4 ? (0.5 - 0.5 * cos(2 * .pi * (t - 4) / 5)) : 0)
             dot(context, CGPoint(x: 268, y: 158), r, Ink.jade.opacity(point))
         }
-        cue(context, "Let your eyes rest far away", min(1, t / 1.5))
+        cue(context, "Let your eyes rest far away", min(1, t / 1.5), y: 300)
     }
 
     // MARK: Blink reset
@@ -291,9 +306,9 @@ private enum InkGuides {
             leaf.addCurve(to: CGPoint(x: 238, y: 136), control1: CGPoint(x: 262, y: 160), control2: CGPoint(x: 248, y: 150))
             stalk.stroke(leaf, with: .color(ink.opacity(leaves)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
-        cue(context, "Reach up tall", keyframes(p, [(0, 1), (0.26, 1), (0.29, 0), (0.97, 0), (1, 1)]), y: 334)
-        cue(context, "Tilt your head left", window(p, 0.3, 0.58), y: 334)
-        cue(context, "Now to the right", window(p, 0.62, 0.9), y: 334)
+        cue(context, "Reach up tall", keyframes(p, [(0, 1), (0.26, 1), (0.29, 0), (0.97, 0), (1, 1)]), y: 328)
+        cue(context, "Tilt your head left", window(p, 0.3, 0.58), y: 328)
+        cue(context, "Now to the right", window(p, 0.62, 0.9), y: 328)
     }
 
     // MARK: Grab some water
@@ -341,7 +356,7 @@ private enum InkGuides {
                 .offsetBy(dx: x, dy: y)
             context.fill(footprint, with: .color(ink.opacity(opacity)))
         }
-        cue(context, "Step away for a while", 1, y: 330)
+        cue(context, "Step away for a while", 1, y: 322)
     }
 
     // MARK: Helpers
