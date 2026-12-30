@@ -1,389 +1,283 @@
 import SwiftUI
 
-/// The break screen's ink: a warm off-white on dark paper, with one jade accent.
-enum Ink {
-    static let color = Color(hex: 0xE9E2D6)
-    static let jade = Color(hex: 0x9CC5B0)
-    static let paper = Color(hex: 0x1C1A17)
+/// The colours a guide is drawn in, for the ground it's on.
+struct GuideInks {
+    let main: Color
+    let accent: Color
+    let soft: Color
+
+    /// On sky, leaf, sun or pale.
+    static let onPaint = GuideInks(main: Paint.ink, accent: Paint.sun, soft: Paint.cream)
+    /// On the night meadow and the other dark backdrops.
+    static let onDark = GuideInks(main: Paint.cream, accent: Paint.sun, soft: Color(hex: 0x7F9BC9))
 }
 
-/// An exercise's guide, drawn in ink inside an ensō that paints itself over the step: the
-/// circle is the time. Everything is worked out from `elapsed`, so it keeps in step with the
-/// countdown and is cheap to draw.
+/// An exercise acted out on a dot display, 44 dots by 34. Everything is worked out from `elapsed`,
+/// so it keeps in step with the countdown and is cheap to draw.
 struct ExerciseGuideView: View {
     let style: GuideStyle
-    let elapsed: TimeInterval
-    let duration: TimeInterval
+    /// Seconds into the exercise, or nil for a telling still moment.
+    let elapsed: TimeInterval?
+    var inks: GuideInks = .onPaint
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The space the guides are drawn in; the canvas scales it to fit.
-    static let design = CGSize(width: 560, height: 400)
+    static let columns = 44, rows = 34
 
     var body: some View {
         Canvas { context, size in
-            let scale = min(size.width / Self.design.width, size.height / Self.design.height)
-            context.translateBy(x: (size.width - Self.design.width * scale) / 2,
-                                y: (size.height - Self.design.height * scale) / 2)
-            context.scaleBy(x: scale, y: scale)
-
-            let progress = duration > 0 ? min(1, max(0, elapsed / duration)) : 1
-            Enso.draw(in: context, progress: progress)
-
-            // With Reduce Motion, each guide holds a still moment; the ensō still fills.
-            let t = reduceMotion ? Self.stillMoment(style) : elapsed
-            switch style {
-            case .distance: InkGuides.distance(context, t)
-            case .blink: InkGuides.blink(context, t)
-            case .movement: InkGuides.movement(context, t)
-            case .nearFar: InkGuides.nearFar(context, t)
-            case .breathe: InkGuides.breathe(context, t)
-            case .stretch: InkGuides.stretch(context, t)
-            case .hydrate: InkGuides.hydrate(context, t)
-            case .walk: InkGuides.walk(context, t)
+            // With Reduce Motion, each guide holds a still moment; the ring still counts down.
+            let t = (reduceMotion ? nil : elapsed) ?? DotGuides.stillMoment(style)
+            let pitch = min(size.width / CGFloat(Self.columns), size.height / CGFloat(Self.rows))
+            let left = (size.width - pitch * CGFloat(Self.columns)) / 2, top = (size.height - pitch * CGFloat(Self.rows)) / 2
+            var paths: [DotGuides.Ink: Path] = [:]
+            for y in 0..<Self.rows {
+                for x in 0..<Self.columns {
+                    guard let spot = DotGuides.spot(style, Double(x), Double(y), t), spot.size > 0.06 else { continue }
+                    paths[spot.ink, default: Path()].addDot(CGPoint(x: left + (CGFloat(x) + 0.5) * pitch, y: top + (CGFloat(y) + 0.5) * pitch),
+                                                            pitch * 0.88 * min(1, spot.size))
+                }
+            }
+            for (ink, path) in paths {
+                context.fill(path, with: .color(ink == .main ? inks.main : ink == .accent ? inks.accent : inks.soft))
             }
         }
         .accessibilityHidden(true)
     }
+}
 
-    private static func stillMoment(_ style: GuideStyle) -> TimeInterval {
+/// The guides, each a function from a dot's place and the time to its ink and size. Pure, so
+/// they're unit-tested.
+nonisolated enum DotGuides {
+    enum Ink: Hashable, Sendable { case main, accent, soft }
+    typealias Spot = (ink: Ink, size: Double)
+
+    private static let middle = (x: 21.5, y: 16.5)
+
+    static func spot(_ style: GuideStyle, _ x: Double, _ y: Double, _ t: Double) -> Spot? {
         switch style {
-        case .distance: 8
+        case .distance: distance(x, y, t)
+        case .blink: blink(x, y, t)
+        case .movement: movement(x, y, t)
+        case .nearFar: nearFar(x, y, t)
+        case .breathe: breathe(x, y, t)
+        case .stretch: stretch(x, y, t)
+        case .hydrate: hydrate(x, y, t)
+        case .walk: walk(x, y, t)
+        }
+    }
+
+    static func stillMoment(_ style: GuideStyle) -> TimeInterval {
+        switch style {
+        case .distance: 6
         case .blink: 0
         case .movement: 2
         case .nearFar: 1
-        case .breathe: 4
-        case .stretch: 3
-        case .hydrate: 1.8
+        case .breathe: 3.4
+        case .stretch: 2.6
+        case .hydrate: 1
         case .walk: 4.2
         }
     }
-}
 
-// MARK: - The ensō
-
-/// A brush circle, open at the top left, painted clockwise as `progress` goes from 0 to 1. The
-/// stroke presses in at the start, swells and eases along the way, and thins towards its tail.
-enum Enso {
-    static let center = CGPoint(x: 280, y: 200)
-    static let radius: CGFloat = 170
-    /// Just left of twelve o'clock.
-    static let start = -100.0
-    static let sweep = 330.0
-
-    static func draw(in context: GraphicsContext, progress: Double, weight: CGFloat = 8) {
-        let drawn = sweep * min(1, max(0, progress))
-        guard drawn > 0.2 else { return }
-
-        /// Half the stroke's width at an angle along the circle: it presses in at the start,
-        /// swells and eases with the brush, and thins towards the tail.
-        func halfWidth(_ angle: Double) -> CGFloat {
-            let along = (angle - start) / sweep
-            let pressure = 0.82 + 0.18 * sin(along * 9 + 1.3) + 0.04 * sin(angle * 0.21)
-            let taper = min(1, 0.55 + along * 12) * (1 - 0.6 * pow(along, 3))
-            return weight * pressure * taper / 2
+    /// What to do this second, for the guides that lead you through something.
+    static func cue(_ style: GuideStyle, _ t: Double) -> String? {
+        switch style {
+        case .distance: return nil
+        case .blink:
+            let p = phase(t, blinkCycle)
+            return p < 0.24 ? "Open" : p < 0.4 ? "Close" : p < 0.6 ? "Squeeze" : "Open wide"
+        case .movement: return "Head still"
+        case .nearFar: return phase(t, 8) < 0.43 || phase(t, 8) > 0.95 ? "Near: your thumb" : "Far: the horizon"
+        case .breathe: return phase(t, 10) < 0.4 ? "Breathe in" : "Breathe out"
+        case .stretch:
+            let p = phase(t, 10)
+            return p < 0.3 ? "Reach up tall" : p < 0.6 ? "Lean left" : p < 0.9 ? "Now right" : "And back"
+        case .hydrate: return "A few slow sips"
+        case .walk: return "Step away for a while"
         }
-        func point(_ angle: Double, _ r: CGFloat) -> CGPoint {
-            CGPoint(x: center.x + r * cos(angle * .pi / 180), y: center.y + r * sin(angle * .pi / 180))
-        }
-
-        // One filled outline, its edges following the brush's width, so the stroke is smooth.
-        let steps = max(4, Int(drawn))
-        let angles = (0...steps).map { start + drawn * Double($0) / Double(steps) }
-        var stroke = Path()
-        stroke.move(to: point(angles[0], radius + halfWidth(angles[0])))
-        for angle in angles.dropFirst() { stroke.addLine(to: point(angle, radius + halfWidth(angle))) }
-        for angle in angles.reversed() { stroke.addLine(to: point(angle, radius - halfWidth(angle))) }
-        stroke.closeSubpath()
-
-        context.drawLayer { layer in
-            // Filled opaque and faded as one, so the rounded ends don't show through the body.
-            layer.opacity = 0.88
-            layer.fill(stroke, with: .color(Ink.color))
-            for angle in [angles[0], angles[angles.count - 1]] {
-                let end = point(angle, radius), r = halfWidth(angle)
-                layer.fill(Path(ellipseIn: CGRect(x: end.x - r, y: end.y - r, width: r * 2, height: r * 2)), with: .color(Ink.color))
-            }
-        }
-        // A dry edge just outside, trailing a little behind.
-        let dry = max(0, drawn - 18)
-        guard dry > 0.2 else { return }
-        var edge = Path()
-        edge.addArc(center: center, radius: radius + 5, startAngle: .degrees(start + 4), endAngle: .degrees(start + 4 + dry * 0.94), clockwise: false)
-        context.stroke(edge, with: .color(Ink.color.opacity(0.22)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
     }
-}
-
-/// The whole circle on its own, filling its frame: a break that's done.
-struct FinishedEnso: View {
-    var weight: CGFloat = 8
-
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width, size.height) / (Enso.radius * 2 + 40)
-            context.translateBy(x: size.width / 2 - Enso.center.x * scale, y: size.height / 2 - Enso.center.y * scale)
-            context.scaleBy(x: scale, y: scale)
-            Enso.draw(in: context, progress: 1, weight: weight)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - The guides
-
-/// Each exercise in a few strokes of ink, drawn in the 560 × 400 design space.
-private enum InkGuides {
-    static let ink = Ink.color
-    static let middle = CGPoint(x: 280, y: 196)
 
     // MARK: Look into the distance
 
-    /// A horizon draws itself, far hills settle in, mist drifts, and a small jade point
-    /// appears far off for the eyes to rest on.
-    static func distance(_ context: GraphicsContext, _ t: Double) {
-        let hills = min(1, max(0, (t - 0.8) / 3)) * 0.13
-        if hills > 0 {
-            var path = Path()
-            path.move(to: CGPoint(x: 172, y: 222))
-            for (x, y) in [(212, 194), (236, 207), (268, 172), (300, 200), (324, 186), (364, 214), (388, 222)] {
-                path.addLine(to: CGPoint(x: x, y: y))
-            }
-            path.closeSubpath()
-            context.fill(path, with: .color(ink.opacity(hills)))
+    /// Hills, a pine and a sun that sinks a little as you look.
+    private static func distance(_ gx: Double, _ gy: Double, _ t: Double) -> Spot? {
+        let x = gx - 3, y = gy - 4
+        let sunk = min(1, t / 24) * 6
+        guard x >= 0, x < 38, y < 26 else { return nil }
+        let far = 15 + sin(x * 0.24 + 0.6) * 2.4 - cos(x * 0.11) * 1.5
+        let near = 20.5 - sin(x * 0.13 + 1.1) * 2.6
+        let trunk = abs(x - 8)
+        let tier = y >= 6 && y <= 18 ? (y - 6).truncatingRemainder(dividingBy: 4) + 0.6 + ((y - 6) / 4).rounded(.down) * 0.7 : -1
+        if trunk <= tier || (trunk < 1 && y > 17 && y < 22) || y >= near { return (.main, 1) }
+        if y >= far { return (Int(x + y).isMultiple(of: 2) ? .soft : .main, 1) }
+        if hypot(x - 26.5, y - 6.5 - sunk) < 5.6 { return (.accent, 1) }
+        let drift = (t / 2.2).rounded(.down)
+        for (cx, cy, wide) in [(15.0, 2.0, 3.0), (33.0, 7.0, 2.0)] {
+            let dx = (x - cx - drift + 19).truncatingRemainder(dividingBy: 38)
+            let along = abs((dx < 0 ? dx + 38 : dx) - 19)
+            if (y == cy && along < wide - 1) || (y == cy + 1 && along < wide) { return (.soft, 1) }
         }
-
-        let drawn = ease(min(1, t / 2.6))
-        var horizon = Path()
-        horizon.move(to: CGPoint(x: 150, y: 222))
-        horizon.addLine(to: CGPoint(x: 150 + 260 * drawn, y: 222))
-        context.stroke(horizon, with: .color(ink.opacity(0.7)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-
-        for (y, width, left, reach, period, phase) in [(240.0, 280.0, 140.0, 22.0, 14.0, 0.0), (259.0, 200.0, 180.0, 16.0, 19.0, Double.pi)] {
-            let x = left + reach * sin(2 * .pi * t / period + phase)
-            let band = CGRect(x: x, y: y - 6, width: width, height: 12)
-            context.fill(Path(roundedRect: band, cornerRadius: 6),
-                         with: .linearGradient(Gradient(colors: [ink.opacity(0), ink.opacity(0.13), ink.opacity(0)]),
-                                               startPoint: CGPoint(x: band.minX, y: y), endPoint: CGPoint(x: band.maxX, y: y)))
-        }
-
-        let point = min(1, max(0, (t - 2.4) / 1.6))
-        if point > 0 {
-            let r = 3.5 + 1.1 * (t > 4 ? (0.5 - 0.5 * cos(2 * .pi * (t - 4) / 5)) : 0)
-            dot(context, CGPoint(x: 268, y: 158), r, Ink.jade.opacity(point))
-        }
-        cue(context, "Let your eyes rest far away", min(1, t / 1.5), y: 300)
+        return nil
     }
 
     // MARK: Blink reset
 
-    /// A drop of ink that shrinks as you close your eyes, tightens as you squeeze, then blooms
-    /// outward as you open wide.
-    static func blink(_ context: GraphicsContext, _ t: Double) {
-        let p = phase(t, 3.2)
-        let r = keyframes(p, [(0, 30), (0.25, 30), (0.38, 5), (0.49, 3.5), (0.6, 5), (0.78, 44), (1, 30)])
-        let drop = CGRect(x: middle.x - r, y: middle.y - 4 - r, width: r * 2, height: r * 2)
-        context.fill(Path(ellipseIn: drop),
-                     with: .radialGradient(Gradient(stops: [.init(color: ink.opacity(0.95), location: 0),
-                                                            .init(color: ink.opacity(0.7), location: 0.7),
-                                                            .init(color: ink.opacity(0), location: 1)]),
-                                           center: CGPoint(x: drop.midX, y: drop.midY), startRadius: 0, endRadius: r))
-        if p > 0.64 {
-            let grown = ease(min(1, max(0, (p - 0.66) / 0.34)), out: true)
-            let ring = 44 + 64 * grown
-            let opacity = p < 0.7 ? (p - 0.64) / 0.06 * 0.5 : 0.5 * (1 - (p - 0.7) / 0.3)
-            context.stroke(Path(ellipseIn: CGRect(x: middle.x - ring, y: middle.y - 4 - ring, width: ring * 2, height: ring * 2)),
-                           with: .color(ink.opacity(max(0, opacity))), lineWidth: 1.5)
+    static let blinkCycle = 3.2
+
+    /// An eye that closes, squeezes and opens wide.
+    private static func blink(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
+        let p = phase(t, blinkCycle)
+        let lid = keyframes(p, [(0, 0), (0.24, 0), (0.38, 1), (0.6, 1), (0.74, -0.1), (1, 0)])
+        let squeeze = keyframes(p, [(0, 0), (0.4, 0), (0.48, 1), (0.56, 1), (0.62, 0), (1, 0)])
+        let dx = (x - middle.x) / (20.6 - 3 * squeeze)
+        guard abs(dx) <= 1 else { return nil }
+        let reach = 12.4 * pow(1 - dx * dx, 0.72)
+        let low = middle.y + reach * (1 - 0.45 * max(0, lid))
+        let high = middle.y - reach + max(-0.1, lid) * (low - middle.y + reach - 1.2)
+        if lid > 0.93 {
+            // Shut: a curved line, and lashes under it.
+            if abs(y - low) < 0.95 + 0.4 * squeeze { return (.main, 1) }
+            guard y > low, y < low + 3.6 else { return nil }
+            let splay: Double = 1 + (y - low) * 0.03
+            let lashes: [Double] = [-0.62, -0.31, 0, 0.31, 0.62]
+            return lashes.contains { (lash: Double) -> Bool in abs(dx - lash * splay) < 0.028 } ? (.main, 1) : nil
         }
-        // One after another, each gone before the next comes in.
-        cue(context, "Close", window(p, 0.22, 0.38))
-        cue(context, "Squeeze", window(p, 0.38, 0.58))
-        cue(context, "Open wide", window(p, 0.58, 0.86))
+        guard y >= high - 0.5, y <= low + 0.5 else { return nil }
+        if y < high + 1.15 || y > low - 1.15 || abs(dx) > 0.965 { return (.main, 1) }
+        let away = hypot(x - middle.x, y - middle.y)
+        if away < 2.9 { return (.accent, 1) }
+        return away < 8.3 ? (.main, 1) : (.soft, 1)
     }
 
     // MARK: Follow the dot
 
-    /// A drop of ink loops a lying figure eight, its trail fading behind it.
-    static func movement(_ context: GraphicsContext, _ t: Double) {
-        func point(_ time: Double) -> CGPoint {
+    /// A dot looping a lying figure eight, with a fading tail and the path in small dots.
+    private static func movement(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
+        func place(_ time: Double) -> (x: Double, y: Double) {
             let angle = 2 * Double.pi * time / 9
-            return CGPoint(x: 280 + 124 * sin(angle), y: 196 + 128 * sin(angle) * cos(angle))
+            return (middle.x + 18 * sin(angle), middle.y + 21 * sin(angle) * cos(angle))
         }
-        var trace = Path()
-        for i in 0...120 {
-            let p = point(9 * Double(i) / 120)
-            i == 0 ? trace.move(to: p) : trace.addLine(to: p)
+        let here = place(t)
+        let away = hypot(x - here.x, y - here.y)
+        if away < 3.4 { return (.accent, min(1, 1.5 - away / 3.4)) }
+        for (lag, r) in [(0.22, 2.2), (0.42, 1.7), (0.62, 1.2)] {
+            let past = place(t - lag)
+            let d = hypot(x - past.x, y - past.y)
+            if d < r { return (.main, 0.8 - 0.8 * lag) }
         }
-        context.stroke(trace, with: .color(ink.opacity(0.07)), lineWidth: 1.5)
-
-        for (lag, r, opacity) in [(0.36, 3.0, 0.14), (0.24, 4.5, 0.24), (0.12, 6.0, 0.42)] {
-            dot(context, point(t - lag), r, ink.opacity(opacity))
-        }
-        let here = point(t)
-        dot(context, here, 18, Ink.jade.opacity(0.12))
-        dot(context, here, 8, ink)
-        cue(context, "Follow it, head still", 1)
+        return onPath.contains(Int(x) + Int(y) * 100) ? (.main, 0.34) : nil
     }
+
+    private static let onPath: Set<Int> = {
+        var cells: Set<Int> = []
+        for step in 0..<400 {
+            let angle = 2 * Double.pi * Double(step) / 400
+            let x = middle.x + 18 * sin(angle), y = middle.y + 21 * sin(angle) * cos(angle)
+            cells.insert(Int(x.rounded()) + Int(y.rounded()) * 100)
+        }
+        return cells
+    }()
 
     // MARK: Near and far
 
-    /// A soft blot of ink, near and out of focus, tightens into a crisp point far away, then
-    /// comes back.
-    static func nearFar(_ context: GraphicsContext, _ t: Double) {
+    /// A big soft disc, close up, that shrinks to one bright dot on the horizon and comes back.
+    private static func nearFar(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
         let p = phase(t, 8)
-        let horizon = keyframes(p, [(0, 0), (0.42, 0), (0.52, 0.35), (0.9, 0.35), (1, 0)])
-        if horizon > 0 {
-            var line = Path()
-            line.move(to: CGPoint(x: 176, y: 214))
-            line.addLine(to: CGPoint(x: 384, y: 214))
-            context.stroke(line, with: .color(ink.opacity(horizon)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+        let r = keyframes(p, [(0, 14), (0.38, 14), (0.5, 1.7), (0.9, 1.7), (1, 14)])
+        let centre = (x: middle.x, y: keyframes(p, [(0, 16.5), (0.38, 16.5), (0.5, 18), (0.9, 18), (1, 16.5)]))
+        let away = hypot(x - centre.x, y - centre.y)
+        if away <= r {
+            // Out of focus up close: the dots shrink towards the edge.
+            let near = (r - 1.7) / 12.3
+            return (r < 4 ? .accent : .main, 1 - near * 0.75 * pow(away / r, 1.6))
         }
-        let r = keyframes(p, [(0, 80), (0.4, 80), (0.5, 12), (0.9, 12), (1, 80)])
-        let near = keyframes(p, [(0, 0.5), (0.4, 0.5), (0.5, 0), (0.9, 0), (1, 0.5)])
-        if near > 0.01 {
-            context.drawLayer { layer in
-                layer.addFilter(.blur(radius: 10))
-                dot(layer, CGPoint(x: 280, y: 198), r, ink.opacity(near))
-            }
-        }
-        let far = keyframes(p, [(0, 0), (0.44, 0), (0.5, 1), (0.9, 1), (0.96, 0), (1, 0)])
-        if far > 0.01 { dot(context, CGPoint(x: 280, y: 206), 3.5, Ink.jade.opacity(far)) }
-        cue(context, "Near: your thumb", keyframes(p, [(0, 1), (0.38, 1), (0.42, 0), (0.96, 0), (1, 1)]))
-        cue(context, "Far: the horizon", keyframes(p, [(0, 0), (0.44, 0), (0.48, 1), (0.9, 1), (0.94, 0), (1, 0)]))
+        let horizon = keyframes(p, [(0, 0), (0.44, 0), (0.54, 1), (0.88, 1), (0.96, 0), (1, 0)])
+        return y == 21 && horizon > 0.05 ? (.main, 0.42 * horizon) : nil
     }
 
     // MARK: Palming
 
-    /// A wash of ink that swells as you breathe in and settles as you breathe out.
-    static func breathe(_ context: GraphicsContext, _ t: Double) {
-        let p = phase(t, 10)
-        // A little above the middle, so the widest breath stays clear of the words.
-        let middle = CGPoint(x: 280, y: 184)
-        let r = keyframes(p, [(0, 52), (0.4, 100), (1, 52)])
-        let rect = CGRect(x: middle.x - r, y: middle.y - r, width: r * 2, height: r * 2)
-        context.fill(Path(ellipseIn: rect),
-                     with: .radialGradient(Gradient(stops: [.init(color: ink.opacity(0.32), location: 0),
-                                                            .init(color: ink.opacity(0.1), location: 0.6),
-                                                            .init(color: ink.opacity(0), location: 1)]),
-                                           center: middle, startRadius: 0, endRadius: r))
-        let ring = keyframes(p, [(0, 76), (0.4, 114), (1, 76)])
-        context.stroke(Path(ellipseIn: CGRect(x: middle.x - ring, y: middle.y - ring, width: ring * 2, height: ring * 2)),
-                       with: .color(ink.opacity(0.22)), lineWidth: 1)
-        dot(context, middle, 4, Ink.jade.opacity(0.8))
-        cue(context, "Breathe in", keyframes(p, [(0, 1), (0.37, 1), (0.4, 0), (0.97, 0), (1, 1)]))
-        cue(context, "Breathe out", keyframes(p, [(0, 0), (0.41, 0), (0.44, 1), (0.93, 1), (0.96, 0), (1, 0)]))
+    /// A disc of halftone that swells as you breathe in and settles as you breathe out.
+    private static func breathe(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
+        let r = keyframes(phase(t, 10), [(0, 7), (0.4, 16.4), (1, 7)])
+        let away = hypot(x - middle.x, y - middle.y)
+        guard away < r else { return nil }
+        if away < 1.8 { return (.accent, 1) }
+        return (.soft, min(1, 0.2 + 1.25 * (1 - away / r)))
     }
 
     // MARK: Stand and stretch
 
-    /// A stalk of bamboo grows tall, then sways one way and the other.
-    static func stretch(_ context: GraphicsContext, _ t: Double) {
+    /// Someone reaching up, then leaning one way and the other.
+    private static func stretch(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
         let p = phase(t, 10)
-        let tilt = keyframes(p, [(0, 0), (0.28, 0), (0.46, -9), (0.6, 0), (0.8, 9), (1, 0)])
-        var stalk = context
-        stalk.translateBy(x: 280, y: 300)
-        stalk.rotate(by: .degrees(tilt))
-        stalk.translateBy(x: -280, y: -300)
-
-        let grown = ease(min(1, t / 2.4), out: true)
-        var line = Path()
-        line.move(to: CGPoint(x: 280, y: 300))
-        line.addLine(to: CGPoint(x: 280, y: 300 - 216 * grown))
-        stalk.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-
-        let joints = min(1, max(0, (t - 2) / 0.8))
-        if joints > 0 {
-            for y in [250.0, 190.0, 136.0] {
-                var gap = Path()
-                gap.move(to: CGPoint(x: 274, y: y))
-                gap.addLine(to: CGPoint(x: 286, y: y))
-                stalk.stroke(gap, with: .color(Ink.paper.opacity(joints)), lineWidth: 2.5)
-            }
+        let reach = keyframes(p, [(0, 0), (0.18, 1), (0.92, 1), (1, 0)])
+        let lean = keyframes(p, [(0, 0), (0.3, 0), (0.42, -1), (0.54, -1), (0.72, 1), (0.84, 1), (0.95, 0), (1, 0)]) * 15 * .pi / 180
+        func line(_ ax: Double, _ ay: Double, _ bx: Double, _ by: Double, _ r: Double, _ px: Double, _ py: Double) -> Bool {
+            let vx = bx - ax, vy = by - ay
+            let along = min(1, max(0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)))
+            return hypot(px - ax - along * vx, py - ay - along * vy) < r
         }
-        let leaves = min(1, max(0, (t - 2.2) / 1.2)) * 0.85
-        if leaves > 0 {
-            var leaf = Path()
-            leaf.move(to: CGPoint(x: 283, y: 120))
-            leaf.addCurve(to: CGPoint(x: 328, y: 84), control1: CGPoint(x: 300, y: 112), control2: CGPoint(x: 316, y: 100))
-            leaf.move(to: CGPoint(x: 277, y: 168))
-            leaf.addCurve(to: CGPoint(x: 238, y: 136), control1: CGPoint(x: 262, y: 160), control2: CGPoint(x: 248, y: 150))
-            stalk.stroke(leaf, with: .color(ink.opacity(leaves)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        // Legs stay put.
+        for side in [-1.0, 1] where line(middle.x + side * 1.4, 21.5, middle.x + side * 4, 32.4, 1.25, x, y) || (y > 31.6 && y < 33 && abs(x - middle.x - side * 5) < 1.7) {
+            return (.main, 1)
         }
-        cue(context, "Reach up tall", keyframes(p, [(0, 1), (0.26, 1), (0.29, 0), (0.97, 0), (1, 1)]), y: 328)
-        cue(context, "Tilt your head left", window(p, 0.3, 0.58), y: 328)
-        cue(context, "Now to the right", window(p, 0.62, 0.9), y: 328)
+        // Everything above the hips leans together.
+        let hx = x - middle.x, hy = y - 21.5
+        let ux = middle.x + hx * cos(-lean) - hy * sin(-lean), uy = 21.5 + hx * sin(-lean) + hy * cos(-lean)
+        if hypot(ux - middle.x, uy - 8.2) < 2.9 { return (.main, 1) }
+        if line(middle.x, 13.6, middle.x, 21.5, 2.3, ux, uy) { return (.main, 1) }
+        for side in [-1.0, 1] {
+            let angle = (75 - 137 * reach) * .pi / 180
+            let ex = middle.x + side * (3 + 5.4 * cos(angle)), ey = 13 + 5.4 * sin(angle)
+            let hand = (75 - 157 * reach) * .pi / 180
+            let gx = ex + side * 5.2 * cos(hand), gy = ey + 5.2 * sin(hand)
+            if hypot(ux - gx, uy - gy) < 1.25 { return (.accent, 1) }
+            if line(middle.x + side * 2, 13, ex, ey, 1.1, ux, uy) || line(ex, ey, gx, gy, 1.05, ux, uy) { return (.main, 1) }
+        }
+        return nil
     }
 
     // MARK: Grab some water
 
-    /// A drop falls and rings spread across still water.
-    static func hydrate(_ context: GraphicsContext, _ t: Double) {
-        let p = phase(t, 4)
-        var surface = Path()
-        surface.move(to: CGPoint(x: 150, y: 236))
-        surface.addLine(to: CGPoint(x: 410, y: 236))
-        context.stroke(surface, with: .color(ink.opacity(0.22)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-
-        let fall = p < 0.1 ? 0 : 102 * pow(min(1, (p - 0.1) / 0.22), 2)
-        let shown = keyframes(p, [(0, 0), (0.1, 0.9), (0.3, 0.9), (0.33, 0), (1, 0)])
-        if shown > 0.01 {
-            var drop = Path()
-            drop.move(to: CGPoint(x: 280, y: 96))
-            drop.addCurve(to: CGPoint(x: 293, y: 127), control1: CGPoint(x: 288, y: 110), control2: CGPoint(x: 293, y: 119))
-            drop.addArc(center: CGPoint(x: 280, y: 127), radius: 13, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-            drop.addCurve(to: CGPoint(x: 280, y: 96), control1: CGPoint(x: 267, y: 119), control2: CGPoint(x: 272, y: 110))
-            context.fill(drop.offsetBy(dx: 0, dy: fall), with: .color(ink.opacity(shown)))
-        }
-        for (start, rx, ry, color, opacity) in [(0.32, 150.0, 24.0, ink, 0.6), (0.42, 100.0, 16.0, Ink.jade, 0.55)] where p > start {
-            let q = ease((p - start) / (1 - start), out: true)
-            let width = 2 + (rx - 2) * q, height = 0.5 + (ry - 0.5) * q
-            context.stroke(Path(ellipseIn: CGRect(x: 280 - width, y: 236 - height, width: width * 2, height: height * 2)),
-                           with: .color(color.opacity(opacity * (1 - q))), lineWidth: 1.4)
-        }
-        cue(context, "A few slow sips", 1)
+    /// A glass that empties a sip at a time, then fills again.
+    private static func hydrate(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
+        guard y >= 3, y <= 31 else { return nil }
+        let half = 10.5 - (y - 3) / 28 * 3.4
+        let across = abs(x - middle.x)
+        guard across <= half else { return nil }
+        if across > half - 1.35 || y > 29.6 { return (.main, 1) }
+        let level = keyframes(phase(t, 12), [(0, 7), (0.1, 7), (0.18, 11), (0.3, 11), (0.38, 15.5), (0.5, 15.5), (0.58, 20), (0.78, 20), (0.94, 7), (1, 7)])
+        let surface = level + sin(x * 0.7 + t * 2.4) * 0.55
+        return y >= surface && across < half - 2.2 ? (.soft, y < surface + 1 ? 0.8 : 1) : nil
     }
 
     // MARK: Take a short walk
 
-    /// Footprints in ink appear one after another, heading off up the page.
-    static func walk(_ context: GraphicsContext, _ t: Double) {
-        let prints: [(Double, Double)] = [(200, 292), (210, 262), (243, 252), (252, 222), (286, 210), (295, 180), (329, 168), (338, 138)]
-        for (i, (x, y)) in prints.enumerated() {
-            let begin = Double(i) * 0.55
-            guard t >= begin else { continue }
-            let p = phase(t - begin, 6)
-            let opacity = keyframes(p, [(0, 0), (0.06, 0.85), (0.5, 0.85), (0.75, 0), (1, 0)])
-            guard opacity > 0.01 else { continue }
-            let footprint = Path(ellipseIn: CGRect(x: -6, y: -9.5, width: 12, height: 19))
-                .applying(CGAffineTransform(rotationAngle: 38 * .pi / 180))
-                .offsetBy(dx: x, dy: y)
-            context.fill(footprint, with: .color(ink.opacity(opacity)))
+    /// Footprints, one after another, heading off up the hill.
+    private static func walk(_ x: Double, _ y: Double, _ t: Double) -> Spot? {
+        for step in 0..<7 {
+            // The first is already down when the exercise starts.
+            let begin = Double(step) * 0.6 - 0.4
+            let shown = keyframes(phase(t - begin, 7), [(0, 0), (0.05, 1), (0.6, 1), (0.8, 0), (1, 0)])
+            guard t >= begin, shown > 0.05 else { continue }
+            let left = step.isMultiple(of: 2)
+            let cx = 8 + Double(step) * 4.6 + (left ? -1.6 : 1.6), cy = 29 - Double(step) * 3.9 + (left ? -1.4 : 1.8)
+            // Turned to point the way you're walking.
+            let angle = 48 * Double.pi / 180
+            let dx = x - cx, dy = y - cy
+            let ux = dx * cos(-angle) - dy * sin(-angle), uy = dx * sin(-angle) + dy * cos(-angle)
+            let sole = hypot(ux / 1.65, (uy + 1) / 2.4) < 1, heel = hypot(ux / 1.15, (uy - 3.1) / 1.2) < 1
+            if sole || heel { return (.main, shown) }
         }
-        cue(context, "Step away for a while", 1, y: 322)
-    }
-
-    // MARK: Helpers
-
-    static func cue(_ context: GraphicsContext, _ text: String, _ opacity: Double, y: CGFloat = 318) {
-        guard opacity > 0.01 else { return }
-        context.draw(Text(text)
-                        .font(.system(size: 19, weight: .regular, design: .serif).italic())
-                        .foregroundStyle(ink.opacity(0.78 * min(1, opacity))),
-                     at: CGPoint(x: 280, y: y), anchor: .center)
-    }
-
-    static func dot(_ context: GraphicsContext, _ center: CGPoint, _ r: CGFloat, _ color: Color) {
-        context.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .color(color))
+        return nil
     }
 
     /// Where `t` is in a repeating cycle, from 0 to 1.
     static func phase(_ t: Double, _ cycle: Double) -> Double {
         let p = t.truncatingRemainder(dividingBy: cycle) / cycle
         return p < 0 ? p + 1 : p
-    }
-
-    /// Fully shown from `start` to `end`, fading in and out over a short stretch either side.
-    static func window(_ p: Double, _ start: Double, _ end: Double, fade: Double = 0.04) -> Double {
-        keyframes(p, [(0, 0), (start, 0), (start + fade, 1), (end - fade, 1), (end, 0), (1, 0)])
     }
 }
 
@@ -404,4 +298,51 @@ nonisolated func ease(_ x: Double, out: Bool = false) -> Double {
     let x = min(1, max(0, x))
     if out { return 1 - pow(1 - x, 3) }
     return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2
+}
+
+// MARK: - The ring
+
+/// The guide inside a ring of dots, one for each second (or a share of a longer step). They go
+/// out one by one, clockwise from the top.
+struct GuideInRing: View {
+    let style: GuideStyle
+    /// Nil before it starts: a full ring and a still picture.
+    let elapsed: TimeInterval?
+    let duration: TimeInterval
+    var inks: GuideInks = .onPaint
+    var showsCue = true
+
+    var body: some View {
+        GeometryReader { geometry in
+            let side = min(geometry.size.width, geometry.size.height)
+            let dot = side * 0.027
+            let count = Int(min(60, max(8, duration)).rounded())
+            let left = max(0, 1 - (elapsed ?? 0) / max(duration, 0.1))
+            ZStack {
+                Canvas { context, size in
+                    let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = side / 2 - dot
+                    var on = Path(), off = Path()
+                    let gone = (1 - left) * Double(count)
+                    for index in 0..<count {
+                        let angle = 2 * Double.pi * (Double(index) + 0.5) / Double(count) - .pi / 2
+                        let point = CGPoint(x: centre.x + radius * cos(angle), y: centre.y + radius * sin(angle))
+                        let spent = min(1, max(0, gone - Double(index)))
+                        if spent < 1 { on.addDot(point, dot * 1.5 * (1 - 0.6 * spent)) } else { off.addDot(point, dot * 0.6) }
+                    }
+                    context.fill(off, with: .color(inks.main.opacity(0.45)))
+                    context.fill(on, with: .color(inks.main))
+                }
+                ExerciseGuideView(style: style, elapsed: elapsed, inks: inks)
+                    .frame(width: side * 0.68, height: side * 0.53)
+                    .offset(y: showsCue ? -side * 0.035 : 0)
+                if showsCue, let cue = DotGuides.cue(style, elapsed ?? 0) {
+                    Text(cue)
+                        .font(.heading(max(13, side * 0.046)))
+                        .foregroundStyle(inks.main)
+                        .offset(y: side * 0.325)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+    }
 }

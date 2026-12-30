@@ -27,7 +27,7 @@ struct TodayView: View {
             }
             // Where the time went is Pro; the day's focus, breaks and streak above stay free.
             ProLocked(feature: .activityInsights) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     if !report.insights.isEmpty { insights }
                     printCard
 
@@ -85,44 +85,21 @@ struct TodayView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 28) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(isToday ? "Focused today" : "Focused")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                    BigDuration(seconds: report.focus, size: 44)
-                    HStack(spacing: 8) {
-                        if let trend = report.trend {
-                            TrendChip(change: trend)
-                        }
-                        if summary.total > 0 {
-                            Text("\(Format.duration(summary.total)) on screen")
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .help(summary.firstActivity.map { "First activity at \(Format.time($0))" } ?? "")
-                        }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 28) {
+                    focusTotal
+                    Spacer(minLength: 12)
+                    metrics
+                    shareButton
+                }
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .top) {
+                        focusTotal
+                        Spacer(minLength: 12)
+                        shareButton
                     }
+                    HStack(alignment: .center, spacing: 32) { metrics }
                 }
-                Spacer(minLength: 12)
-                HeroMetric(symbol: "leaf.fill", value: "\(report.rested)",
-                           label: report.rested >= report.goal ? "breaks, goal met" : "of \(report.goal) breaks", tint: Theme.calm)
-                HeroMetric(symbol: "flame.fill", value: "\(report.streak)", label: report.streak == 1 ? "day streak" : "day streak",
-                           tint: Color(hex: 0xFB923C))
-                ScoreRing(value: report.eyeScore ?? 0, label: "eye score", lineWidth: 7, numberSize: 20)
-                    .frame(width: 68, height: 68)
-                    .opacity(report.eyeScore == nil ? 0.45 : 1)
-                    .help("Breaks you rested for, out of the breaks that came up")
-                // The Focus Card is part of Pro.
-                let canShare = model.license.isUnlocked
-                Button {
-                    if canShare { sharing = true } else { model.openSettings(.pro) }
-                } label: {
-                    Label("Share", systemImage: canShare ? "square.and.arrow.up" : "lock.fill")
-                }
-                .buttonStyle(BrandButtonStyle())
-                .disabled(report.focus == 0 && summary.total == 0)
-                .help(canShare ? "Make a picture of your day to share" : "Sharing your day is part of Eyezen Pro")
             }
 
             if model.license.isUnlocked, summary.total > 0 || !breakTimes.isEmpty {
@@ -133,17 +110,62 @@ struct TodayView: View {
                         Spacer(minLength: 8)
                         if !breakTimes.isEmpty {
                             HStack(spacing: 5) {
-                                Capsule().fill(Theme.calm).frame(width: 3.5, height: 9)
+                                Circle().fill(Theme.calm).frame(width: 7, height: 7)
                                 Text(breakTimes.count == 1 ? "1 break" : "\(breakTimes.count) breaks")
                                     .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.soft)
                             }
                         }
                     }
                 }
             }
         }
-        .card(padding: 18)
+        .display(padding: 22)
+    }
+
+    private var focusTotal: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(isToday ? "Focused today" : "Focused")
+                .font(.system(size: 13))
+                .foregroundStyle(.soft)
+            BigDuration(seconds: report.focus, size: 58)
+            HStack(spacing: 8) {
+                if let trend = report.trend {
+                    TrendChip(change: trend)
+                }
+                if summary.total > 0 {
+                    Text("\(Format.duration(summary.total)) on screen")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.soft)
+                        .help(summary.firstActivity.map { "First activity at \(Format.time($0))" } ?? "")
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder private var metrics: some View {
+        HeroMetric(symbol: "leaf.fill", value: "\(report.rested)",
+                   label: report.rested >= report.goal ? "breaks, goal met" : "of \(report.goal) breaks", tint: Paint.sun)
+        HeroMetric(symbol: "flame.fill", value: "\(report.streak)", label: "day streak", tint: Paint.sun)
+        ScoreRing(value: report.eyeScore ?? 0, label: "eye score", lineWidth: 6, numberSize: 24)
+            .frame(width: 82, height: 82)
+            .opacity(report.eyeScore == nil ? 0.45 : 1)
+            .help("Breaks you rested for, out of the breaks that came up")
+    }
+
+    /// The Focus Card is part of Pro.
+    private var shareButton: some View {
+        let canShare = model.license.isUnlocked
+        return Button {
+            if canShare { sharing = true } else { model.openSettings(.pro) }
+        } label: {
+            Label("Share", systemImage: canShare ? "square.and.arrow.up" : "lock.fill")
+        }
+        .buttonStyle(FlatButtonStyle(kind: .paint(Paint.sky)))
+        .fixedSize()
+        .disabled(report.focus == 0 && summary.total == 0)
+        .help(canShare ? "Make a picture of your day to share" : "Sharing your day is part of Eyezen Pro")
     }
 
     // MARK: Insights
@@ -240,7 +262,7 @@ struct TodayView: View {
             } else if claudeDay != day {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Reading your Claude Code sessions…").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("Reading your Claude Code sessions…").font(.system(size: 12)).foregroundStyle(.soft)
                 }
                 .frame(maxWidth: .infinity, minHeight: 60)
             } else if claudeSessions.isEmpty {
@@ -248,7 +270,7 @@ struct TodayView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(claudeSessions.prefix(12).enumerated()), id: \.element.id) { index, session in
-                        if index > 0 { Divider().padding(.leading, 38) }
+                        if index > 0 { Hairline().padding(.leading, 38) }
                         ClaudeSessionRow(session: session)
                     }
                 }
@@ -267,7 +289,7 @@ struct ClaudeSessionRow: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color(hex: 0xD97757))
                 .frame(width: 26, height: 26)
-                .background(Color(hex: 0xD97757).opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(Color(hex: 0xD97757).opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.title)
                     .font(.system(size: 12.5, weight: .medium))
@@ -280,7 +302,7 @@ struct ClaudeSessionRow: View {
                     Text("\(session.promptCount) prompt\(session.promptCount == 1 ? "" : "s")")
                 }
                 .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .lineLimit(1)
             }
             Spacer(minLength: 12)
@@ -290,7 +312,7 @@ struct ClaudeSessionRow: View {
                     .monospacedDigit()
                 Text(Format.timeRange(session.firstActivity, session.lastActivity))
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .monospacedDigit()
             }
         }
@@ -301,34 +323,30 @@ struct ClaudeSessionRow: View {
 struct BigStat: View {
     let title: String
     let value: String
-    let symbol: String
-    let tint: Color
+    let paint: Color
     var caption: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 22, height: 22)
-                    .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text(title)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 12.5))
+                .foregroundStyle(.soft)
+                .lineLimit(1)
             Text(value)
-                .font(.system(size: 24, weight: .medium, design: .rounded))
+                .title(34)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                // The same height whatever the value, so a row of these lines up.
+                .frame(height: 42)
             Text(caption ?? " ")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
+                .font(.system(size: 12))
+                .foregroundStyle(.soft)
+                .lineLimit(2, reservesSpace: true)
         }
-        .card(padding: 14)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .block(paint, padding: 14)
     }
 }
 
@@ -346,13 +364,14 @@ struct HeroMetric: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(tint)
                 Text(value)
-                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .font(.display(30))
                     .monospacedDigit()
             }
             Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12))
+                .foregroundStyle(.soft)
         }
+        .fixedSize()
     }
 }
 
@@ -362,13 +381,13 @@ struct TrendChip: View {
 
     var body: some View {
         let up = change >= 0
-        let tint = up ? Theme.accent : Color(hex: 0xF97316)
+        let tint = up ? RingPalette.focusText(.dark) : Paint.sun
         Label("\(up ? "+" : "−")\(Int((abs(change) * 100).rounded()))% vs. avg",
               systemImage: up ? "arrow.up.right" : "arrow.down.right")
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 11.5, weight: .medium))
             .foregroundStyle(tint)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(tint.opacity(0.14), in: Capsule())
+            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
     }
 }

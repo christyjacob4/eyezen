@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 struct BreaksView: View {
@@ -20,16 +19,15 @@ struct BreaksView: View {
         let activeDays = max(1, days.filter { $0.focus > 0 || $0.rested > 0 }.count)
 
         DashboardPage(title: "Breaks", subtitle: "Rest is part of the work. Here's how you've been doing.") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-                BigStat(title: "Breaks this week", value: "\(rested)", symbol: "leaf", tint: Theme.calm,
-                        caption: "\(skipped) skipped")
+            HStack(alignment: .top, spacing: 12) {
+                BigStat(title: "Breaks this week", value: "\(rested)", paint: Paint.sun, caption: "\(skipped) skipped")
                 BigStat(title: "Taken vs. due", value: rested + skipped > 0 ? Format.percent(Double(rested) / Double(rested + skipped)) : "–",
-                        symbol: "checkmark.circle", tint: Theme.accent, caption: "Completed or away")
-                BigStat(title: "Streak", value: "\(model.stats.currentStreak()) days", symbol: "flame", tint: .orange,
-                        caption: "Days with at least one break")
-                BigStat(title: "Avg. focus / day", value: Format.duration(focus / Double(activeDays)), symbol: "scope",
-                        tint: .blue, caption: "Across active days")
+                        paint: Paint.sky, caption: "Completed or away")
+                BigStat(title: "Streak", value: "\(model.stats.currentStreak()) days", paint: Paint.leaf, caption: "Days with at least one break")
+                BigStat(title: "Avg. focus / day", value: Format.duration(focus / Double(activeDays)), paint: Paint.pale,
+                        caption: "Across active days")
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             // Earlier weeks and the year's heatmap are part of Pro; this week stays free.
             ProLocked(feature: .history) { heatmapCard }
@@ -51,19 +49,18 @@ struct BreaksView: View {
                           trailing: recent.isEmpty ? nil : "\(Int(total / 3600))h across \(recent.count) days")
             FocusHeatmap(focusByDay: byDay)
             if let best {
-                Label("Best day: \(best.date.formatted(.dateTime.weekday(.wide).month().day())), \(Format.duration(best.totalFocusTime)) focused",
-                      systemImage: "trophy.fill")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                Text("Best day: \(best.date.formatted(.dateTime.weekday(.wide).month().day())), \(Format.duration(best.totalFocusTime)) focused")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.soft)
             }
         }
-        .card(padding: 16)
+        .display(padding: 20)
     }
 
     private func weekChart(_ days: [StatsStore.DayStat]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(weekTitle(days)).font(.system(size: 12, weight: .semibold))
+                Text(weekTitle(days)).title(17)
                 Spacer()
                 ControlGroup {
                     let locked = !model.license.isUnlocked
@@ -77,32 +74,30 @@ struct BreaksView: View {
                 .controlSize(.small)
                 .fixedSize()
             }
-            Chart {
+            HStack(alignment: .top, spacing: 14) {
                 ForEach(days) { day in
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value("Breaks", day.completed))
-                        .foregroundStyle(by: .value("Type", "Taken"))
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value("Breaks", day.natural))
-                        .foregroundStyle(by: .value("Type", "Away"))
-                    BarMark(x: .value("Day", day.date, unit: .day), y: .value("Breaks", day.skipped))
-                        .foregroundStyle(by: .value("Type", "Skipped"))
-                }
-                RuleMark(y: .value("Goal", model.prefs.dailyBreakGoal))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .foregroundStyle(.secondary)
-                    .annotation(position: .top, alignment: .trailing) {
-                        Text("Goal").font(.system(size: 10)).foregroundStyle(.secondary)
-                    }
-            }
-            .chartForegroundStyleScale(["Taken": Theme.accent, "Away": Theme.calm, "Skipped": Color.primary.opacity(0.18)])
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .day)) { _ in
-                    AxisValueLabel(format: .dateTime.weekday(.abbreviated), centered: true)
+                    BreakTally(day: day, goal: model.prefs.dailyBreakGoal)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .chartLegend(position: .bottom, alignment: .leading)
-            .frame(height: 220)
+            HStack(spacing: 14) {
+                key("Taken", Paint.leaf)
+                key("Away", Color(hex: 0x7FA8F2))
+                key("Skipped", Theme.unlit)
+                Spacer()
+                Text("A dot is a break, up to your goal of \(model.prefs.dailyBreakGoal)").lineLimit(1)
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(.soft)
         }
         .card(padding: 16)
+    }
+
+    private func key(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 9, height: 9)
+            Text(title)
+        }
     }
 
     private func weekTitle(_ days: [StatsStore.DayStat]) -> String {
@@ -121,13 +116,54 @@ struct BreaksView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(sessions.enumerated()), id: \.offset) { index, session in
-                        if index > 0 { Divider() }
+                        if index > 0 { Hairline() }
                         BreakHistoryRow(session: session)
                     }
                 }
             }
         }
         .card(padding: 16)
+    }
+}
+
+/// A day's breaks, five to a row and a dot each: the ones you took, the ones you were away for,
+/// the ones you skipped, then what's left of the goal.
+private struct BreakTally: View {
+    let day: StatsStore.DayStat
+    let goal: Int
+
+    var body: some View {
+        let total = day.completed + day.natural + day.skipped
+        let count = max(goal, total)
+        let rows = max(3, Int((Double(max(count, 1)) / 5).rounded(.up)))
+        let future = day.date > .now
+        VStack(alignment: .leading, spacing: 8) {
+            Canvas { context, size in
+                let pitch = size.width / 5
+                var taken = Path(), away = Path(), skipped = Path(), left = Path()
+                for index in 0..<count {
+                    // From the bottom row up, like a jar filling.
+                    let centre = CGPoint(x: (CGFloat(index % 5) + 0.5) * pitch, y: size.height - (CGFloat(index / 5) + 0.5) * pitch)
+                    if index < day.completed { taken.addDot(centre, pitch * 0.84) }
+                    else if index < day.completed + day.natural { away.addDot(centre, pitch * 0.84) }
+                    else if index < total { skipped.addDot(centre, pitch * 0.84) }
+                    else { left.addDot(centre, pitch * 0.26) }
+                }
+                context.fill(taken, with: .color(Paint.leaf))
+                context.fill(away, with: .color(Color(hex: 0x7FA8F2)))
+                context.fill(skipped, with: .color(Theme.unlit))
+                context.fill(left, with: .color(Theme.unlit.opacity(future ? 0.6 : 1)))
+            }
+            .aspectRatio(5 / CGFloat(rows), contentMode: .fit)
+            .frame(maxWidth: 110)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 12))
+                if !future { Text("\(day.rested)").font(.system(size: 12)).monospacedDigit().foregroundStyle(.soft) }
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide))): \(day.completed) breaks taken, \(day.natural) away, \(day.skipped) skipped")
     }
 }
 
@@ -140,22 +176,22 @@ private struct BreakHistoryRow: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 24, height: 24)
-                .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(tint.opacity(0.15), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 12, weight: .medium))
                 Text(exercises)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .lineLimit(1)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(session.startTime.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                 Text(Format.duration(session.duration, showSeconds: true))
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
             }
             .monospacedDigit()
         }
@@ -189,7 +225,7 @@ private struct BreakHistoryRow: View {
 
     private var tint: Color {
         switch session.outcome {
-        case "skipped", "snoozed": .secondary
+        case "skipped", "snoozed": Theme.quiet
         case "natural": Theme.calm
         default: Theme.accent
         }

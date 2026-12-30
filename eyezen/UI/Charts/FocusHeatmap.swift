@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Months of focus at a glance, one square per day, like a contribution graph.
+/// Months of focus at a glance, one dot per day: the bigger the dot, the longer the focus.
 struct FocusHeatmap: View {
     /// Focus seconds keyed by the start of each day.
     let focusByDay: [Date: TimeInterval]
@@ -10,10 +10,8 @@ struct FocusHeatmap: View {
     var cell: CGFloat = 12
     var gap: CGFloat = 3
     var showsLegend = true
-    var labelColor: Color = .secondary
+    var labelColor: Color = Theme.quiet
     var calendar: Calendar = .mondayFirst
-
-    @Environment(\.colorScheme) private var colorScheme
 
     private let labelWidth: CGFloat = 26
 
@@ -44,12 +42,10 @@ struct FocusHeatmap: View {
             let rect = CGRect(x: CGFloat(index / 7) * (cell + gap), y: CGFloat(index % 7) * (cell + gap),
                               width: cell, height: cell)
             let level = Self.level(focusByDay[calendar.startOfDay(for: day)] ?? 0)
-            context.fill(Path(roundedRect: rect, cornerRadius: cell * 0.28, style: .continuous),
-                         with: .color(Self.color(level: level, scheme: colorScheme)))
-            if day == today {
-                context.stroke(Path(roundedRect: rect.insetBy(dx: -1.5, dy: -1.5), cornerRadius: cell * 0.36, style: .continuous),
-                               with: .color(Self.color(level: 4, scheme: colorScheme).opacity(0.9)), lineWidth: 1.2)
-            }
+            let centre = CGPoint(x: rect.midX, y: rect.midY)
+            var dot = Path()
+            dot.addDot(centre, (cell + gap) * DotScale.size(level) * 0.94)
+            context.fill(dot, with: .color(level == 0 ? Theme.unlit : day == today ? Paint.sun : Paint.leaf))
         }
     }
 
@@ -88,9 +84,10 @@ struct FocusHeatmap: View {
         HStack(spacing: 4) {
             Text("Less").font(.system(size: 10)).foregroundStyle(labelColor)
             ForEach(0..<5, id: \.self) { level in
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(Self.color(level: level, scheme: colorScheme))
-                    .frame(width: 10, height: 10)
+                Circle()
+                    .fill(level == 0 ? Theme.unlit : Paint.leaf)
+                    .frame(width: 13 * DotScale.size(level), height: 13 * DotScale.size(level))
+                    .frame(width: 13, height: 13)
             }
             Text("More").font(.system(size: 10)).foregroundStyle(labelColor)
         }
@@ -108,13 +105,6 @@ struct FocusHeatmap: View {
         case ..<(5 * 3600): 3
         default: 4
         }
-    }
-
-    static func color(level: Int, scheme: ColorScheme) -> Color {
-        let dark: [UInt] = [0x16241D, 0x14532D, 0x15803D, 0x22C55E, 0x4ADE80]
-        let light: [UInt] = [0xEAF2ED, 0xBBF7D0, 0x4ADE80, 0x16A34A, 0x166534]
-        let ramp = scheme == .dark ? dark : light
-        return Color(hex: ramp[min(max(level, 0), 4)])
     }
 
     /// The Monday that starts the first column.
@@ -139,31 +129,25 @@ extension Calendar {
     }
 }
 
-/// A 0–100 score as a gradient ring with the number in the middle.
+/// A 0–100 score as a ring of dots with the number in the middle.
 struct ScoreRing: View {
     let value: Double
     var label: String = "score"
     var lineWidth: CGFloat = 9
     var numberSize: CGFloat = 26
-    var trackColor: Color = .primary.opacity(0.08)
-    var labelColor: Color = .secondary
+    var trackColor: Color = Theme.unlit
+    var labelColor: Color = Theme.quiet
 
     var body: some View {
         let clamped = min(1, max(0, value))
         ZStack {
-            Circle().stroke(trackColor, lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: max(0.001, clamped))
-                .stroke(AngularGradient(colors: [Color(hex: 0x22C55E), Color(hex: 0x5EEAD4), Color(hex: 0x22C55E)],
-                                        center: .center),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            ProgressRing(progress: clamped, lineWidth: lineWidth, tint: Paint.leaf, track: trackColor)
             VStack(spacing: 0) {
                 Text("\(Int((clamped * 100).rounded()))")
-                    .font(.system(size: numberSize, weight: .semibold, design: .rounded))
+                    .font(.display(numberSize * 1.1))
                     .monospacedDigit()
                 Text(label)
-                    .font(.system(size: max(9, numberSize * 0.36), weight: .medium))
+                    .font(.system(size: max(9, numberSize * 0.34)))
                     .foregroundStyle(labelColor)
             }
         }

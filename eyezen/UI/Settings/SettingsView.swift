@@ -44,12 +44,13 @@ struct SettingsPage: View {
 
     var body: some View {
         content
+            .buttonStyle(FlatButtonStyle(kind: .quiet, height: 28))
             .scrollContentBackground(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .top)
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .safeAreaInset(edge: .top, spacing: 0) {
                 Text(pane.title)
-                    .font(.system(size: 26, weight: .semibold))
+                    .title(46)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, margin + 28)
                     .padding(.top, 20)
@@ -97,6 +98,7 @@ private struct GeneralPane: View {
                 Text("Menu bar")
             } footer: {
                 Text("Eyezen sits beside the system icons, where it stays in view. Without the time, the ring in its eye still shows how long is left.")
+                    .foregroundStyle(.soft)
             }
 
             Section {
@@ -111,6 +113,7 @@ private struct GeneralPane: View {
                 Text(prefs.proUnlocked
                      ? "Close all three rings each day: time focused, breaks taken, and guided eye exercises finished during breaks."
                      : "The break goal counts towards your day. The rings, with all three goals, come with Eyezen Pro.")
+                    .foregroundStyle(.soft)
             }
 
             Section {
@@ -121,14 +124,15 @@ private struct GeneralPane: View {
                             .font(.system(size: 12, design: .monospaced))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
+                            .background(Theme.text.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
                     }
-                    .foregroundStyle(prefs.globalShortcutsEnabled ? .primary : .tertiary)
+                    .foregroundStyle(QuietInk(strength: prefs.globalShortcutsEnabled ? 1 : 0.5))
                 }
             } header: {
                 Text("Keyboard shortcuts")
             } footer: {
                 Text("Eyezen also adds actions to the Shortcuts app: start focus, pause, take a break, skip, and get status.")
+                    .foregroundStyle(.soft)
             }
 
             Section("Permissions") {
@@ -162,6 +166,7 @@ private struct GeneralPane: View {
                 Button("Reset all settings…", role: .destructive) { confirmReset = true }
             } footer: {
                 Text("Your statistics and activity history are kept.")
+                    .foregroundStyle(.soft)
             }
         }
         .formStyle(.grouped)
@@ -192,15 +197,15 @@ struct PermissionRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: granted ? "checkmark.circle.fill" : "circle.dashed")
-                .foregroundStyle(granted ? Theme.accent : .secondary)
+                .foregroundStyle(granted ? Theme.accent : Theme.quiet)
                 .font(.system(size: 15))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(.soft)
             }
             Spacer()
             if granted {
-                Text("Allowed").font(.caption).foregroundStyle(.secondary)
+                Text("Allowed").font(.caption).foregroundStyle(.soft)
             } else {
                 Button(action, action: perform)
             }
@@ -248,7 +253,9 @@ private struct TimerPane: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(FocusMode.allCases) { mode in
                             let locked = mode == .custom && !prefs.proUnlocked
-                            ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked) {
+                            ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked,
+                                     customConfig: TimerConfig(focus: prefs.customFocusMinutes * 60, shortBreak: prefs.customBreakSeconds,
+                                                               longBreak: nil, longBreakEvery: 4)) {
                                 if locked { model.openSettings(.pro) } else { prefs.mode = mode }
                             }
                         }
@@ -273,6 +280,7 @@ private struct TimerPane: View {
                 Text("Reminders")
             } footer: {
                 Text("The heads-up arrives as a notification with Start now and Snooze buttons.")
+                    .foregroundStyle(.soft)
             }
         }
         .formStyle(.grouped)
@@ -284,42 +292,94 @@ struct ModeCard: View {
     let selected: Bool
     /// Custom needs Eyezen Pro once the free week is over.
     var locked = false
+    /// Your own numbers, for the Custom card's picture.
+    var customConfig: TimerConfig?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: mode.symbol)
-                        .foregroundStyle(selected ? Theme.accent : .secondary)
-                    Text(mode.title).font(.system(size: 13, weight: .semibold))
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(mode.title).title(19)
                     Spacer()
                     if locked {
                         Label("Pro", systemImage: "lock.fill")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
                     } else if let config = TimerConfig.preset(mode) {
-                        Text(config.shortLabel).font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
+                        Text(config.shortLabel).font(.system(size: 11)).foregroundStyle(.soft).monospacedDigit()
                     }
                 }
+                if let config = TimerConfig.preset(mode) ?? customConfig {
+                    HourOfDots(config: config, work: selected ? Paint.ink : Paint.leaf, rest: selected ? Paint.cream : Theme.calm)
+                }
                 Text(mode.blurb)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.soft)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-            .background(selected ? Theme.accent.opacity(0.1) : Color.primary.opacity(0.03),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(selected ? Theme.accent : Theme.cardStroke, lineWidth: selected ? 1.5 : 1)
-            )
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+            .modifier(Chosen(selected: selected))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The chosen one of a set of cards takes the green block; the rest stay plain.
+struct Chosen: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+        if selected {
+            content.onPaint().background(Paint.leaf, in: shape)
+        } else {
+            content.pageText().background(Theme.cardFill, in: shape)
+        }
+    }
+}
+
+/// An hour of a rhythm, a dot a minute: work, then rest. A break shorter than a minute marks the
+/// minute it falls in.
+struct HourOfDots: View {
+    let config: TimerConfig
+    var work: Color = Paint.leaf
+    var rest: Color = Paint.sun
+
+    var body: some View {
+        Canvas { context, size in
+            let pitch = size.width / 20
+            var on = Path(), off = Path()
+            for (minute, resting) in Self.minutes(config).enumerated() {
+                let centre = CGPoint(x: (CGFloat(minute % 20) + 0.5) * pitch, y: (CGFloat(minute / 20) + 0.5) * size.height / 3)
+                if resting { off.addDot(centre, pitch * 0.76) } else { on.addDot(centre, pitch * 0.76) }
+            }
+            context.fill(on, with: .color(work))
+            context.fill(off, with: .color(rest))
+        }
+        .aspectRatio(20 / 3, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+
+    /// For each of sixty minutes, whether it's rest.
+    static func minutes(_ config: TimerConfig) -> [Bool] {
+        var result: [Bool] = []
+        var round = 0
+        while result.count < 60 {
+            round += 1
+            let long = config.longBreak != nil && round % max(1, config.longBreakEvery) == 0
+            let rest = (long ? config.longBreak! : config.shortBreak) / 60
+            let work = max(1, Int((config.focus / 60).rounded()))
+            if rest < 1 {
+                result += Array(repeating: false, count: work - 1) + [true]
+            } else {
+                result += Array(repeating: false, count: work) + Array(repeating: true, count: Int(rest.rounded()))
+            }
+        }
+        return Array(result.prefix(60))
     }
 }
 
@@ -333,7 +393,7 @@ struct StepperRow: View {
     var body: some View {
         LabeledContent(title) {
             HStack(spacing: 8) {
-                Text(format(value)).foregroundStyle(.secondary).monospacedDigit()
+                Text(format(value)).foregroundStyle(.soft).monospacedDigit()
                 Stepper(title, value: $value, in: range, step: step).labelsHidden()
             }
         }
@@ -371,10 +431,10 @@ private struct AboutPane: View {
                     Image(nsImage: NSApp.applicationIconImage)
                         .resizable()
                         .frame(width: 88, height: 88)
-                    Text("Eyezen").font(.system(size: 22, weight: .semibold))
-                    Text(version).foregroundStyle(.secondary)
-                    Text("Focus deeply. Rest your eyes.")
-                        .foregroundStyle(.secondary)
+                    Text("Eyezen").title(34)
+                    Text(version).foregroundStyle(.soft)
+                    Text("Tells you when to look up.")
+                        .foregroundStyle(.soft)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -391,15 +451,16 @@ private struct AboutPane: View {
 
             Section("Research behind the exercises") {
                 ForEach(Array(Set(ExerciseLibrary.all.flatMap(\.citations))).sorted { $0.label < $1.label }, id: \.self) {
-                    Link($0.label, destination: $0.url)
+                    Link($0.label, destination: $0.url).buttonStyle(.link).foregroundStyle(Theme.accent)
                 }
             }
 
             Section {
-                Link("eyezen.dev", destination: URL(string: "https://eyezen.dev")!)
-                Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen-releases/issues")!)
+                Link("eyezen.dev", destination: URL(string: "https://eyezen.dev")!).buttonStyle(.link).foregroundStyle(Theme.accent)
+                Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen-releases/issues")!).buttonStyle(.link).foregroundStyle(Theme.accent)
             } footer: {
                 Text("Free to use, with Eyezen Pro for more.")
+                    .foregroundStyle(.soft)
             }
         }
         .formStyle(.grouped)
@@ -439,7 +500,7 @@ struct AppListEditor: View {
                 Button {
                     bundleIDs.removeAll { $0 == id }
                 } label: {
-                    Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                    Image(systemName: "minus.circle.fill").foregroundStyle(.soft)
                 }
                 .buttonStyle(.plain)
                 .help("Remove")

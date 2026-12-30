@@ -424,29 +424,38 @@ enum DemoMode {
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
-        func screen(primary: Bool, size: CGSize) -> some View {
+        func screen(primary: Bool, size: CGSize, dark: Bool = false) -> some View {
             BreakOverlayView(isPrimary: primary, skipsArrival: true)
                 .environment(model)
                 .frame(width: size.width, height: size.height)
+                .environment(\.colorScheme, dark ? .dark : .light)
         }
         write("break-laptop", screen(primary: true, size: CGSize(width: 1728, height: 1117)))
+        write("break-laptop-night", screen(primary: true, size: CGSize(width: 1728, height: 1117), dark: true))
         write("break-short", screen(primary: true, size: CGSize(width: 1280, height: 720)))
         write("break-second-display", screen(primary: false, size: CGSize(width: 1720, height: 720)))
-
-        // Every guide at a telling moment, its ensō part painted.
-        let moments: [(GuideStyle, TimeInterval, Double)] = [
-            (.distance, 8, 0.4), (.blink, 2.3, 0.55), (.movement, 2, 0.7), (.nearFar, 5.5, 0.85),
-            (.breathe, 4, 0.3), (.stretch, 4.6, 0.5), (.hydrate, 1.9, 0.65), (.walk, 4.2, 0.9),
-        ]
-        let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(560), spacing: 0), count: 4), spacing: 0) {
-            ForEach(moments.indices, id: \.self) { index in
-                let (style, t, progress) = moments[index]
-                ExerciseGuideView(style: style, elapsed: t, duration: t / progress)
-                    .frame(width: 560, height: 400)
-            }
+        for backdrop in [BreakBackdrop.midnight, .forest, .dusk, .ocean] {
+            model.prefs.breakBackdrop = backdrop
+            write("break-\(backdrop.rawValue)", screen(primary: true, size: CGSize(width: 1280, height: 800)))
         }
-        .background(BreakBackdropView(backdrop: .paper, imagePath: ""))
-        write("break-guides", grid)
+
+        // Every guide at a telling moment, its ring part way round.
+        let moments: [(GuideStyle, TimeInterval, Double)] = [
+            (.distance, 8, 0.4), (.blink, 1.6, 0.55), (.movement, 2, 0.7), (.nearFar, 5.5, 0.85),
+            (.breathe, 3.6, 0.3), (.stretch, 4.6, 0.5), (.hydrate, 4, 0.65), (.walk, 4.2, 0.9),
+        ]
+        for dark in [false, true] {
+            let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 0), count: 4), spacing: 0) {
+                ForEach(moments.indices, id: \.self) { index in
+                    let (style, t, progress) = moments[index]
+                    GuideInRing(style: style, elapsed: t, duration: t / progress, inks: dark ? .onDark : .onPaint)
+                        .frame(width: 380, height: 380)
+                        .padding(20)
+                }
+            }
+            .background(dark ? Meadow.Inks.night.sky : Paint.sky)
+            write(dark ? "break-guides-night" : "break-guides", grid)
+        }
     }
 
     private static func renderStatus(_ model: AppModel) {

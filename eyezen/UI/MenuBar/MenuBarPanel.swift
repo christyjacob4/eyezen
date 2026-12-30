@@ -20,8 +20,8 @@ final class PanelToday {
     }
 }
 
-/// The panel under the menu bar item, in the system's own menu bar window: the timer on a
-/// card tinted by what it's doing, then today's rings and apps, and smart pause.
+/// The panel under the menu bar item, in the system's own menu bar window: the timer on a dot
+/// display, its block coloured by what it's doing, then today's rings and apps, and smart pause.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -38,8 +38,10 @@ struct MenuBarPanel: View {
             topApps
             footer
         }
-        .padding(16)
+        .padding(14)
         .frame(width: 340)
+        .pageText()
+        .background { Theme.ground.ignoresSafeArea() }
         .task(id: "\(model.tracker.revision)-\(model.stats.revision)") {
             // On opening, as segments change, and every 30 s for the one in progress.
             while !Task.isCancelled {
@@ -86,7 +88,7 @@ struct MenuBarPanel: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.soft)
             .help("More")
         }
     }
@@ -108,20 +110,19 @@ struct MenuBarPanel: View {
             }
             .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: prefs.activeMode.symbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                Text("\(prefs.activeMode.title) · \(prefs.timerConfig.shortLabel)")
-                    .font(.system(size: 12, weight: .medium))
+            HStack(spacing: 7) {
+                Text(prefs.activeMode.title).title(19)
+                Text(prefs.timerConfig.shortLabel)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.soft)
+                    .monospacedDigit()
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6)
-            .contentShape(Capsule())
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.leading, 4)
+            .frame(height: 28)
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -138,46 +139,35 @@ struct MenuBarPanel: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.soft)
         .help(help)
         .accessibilityLabel(help)
     }
 
     // MARK: Timer
 
-    /// The countdown in its ring, what it's doing and what's next, and the controls, on a card
-    /// tinted green while you focus, teal on a break and amber while paused.
+    /// The countdown in dots, a dot for each minute that's left, and the controls, on a block that's
+    /// green while you focus, blue on a break and yellow while paused.
     private var hero: some View {
         let status = TimerStatus(model: model)
-        let card = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        return VStack(spacing: 14) {
-            HStack(spacing: 14) {
-                ZStack {
-                    ProgressRing(progress: engine.phase == .idle ? 0 : engine.progress, lineWidth: 6, tint: status.tint)
-                    Text(status.clock)
-                        .font(Theme.countdown(17))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .padding(.horizontal, 8)
-                }
-                .frame(width: 72, height: 72)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(status.title, systemImage: status.symbol)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(status.tint)
-                    Text(status.caption.prefix(1).uppercased() + status.caption.dropFirst())
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Label(status.title, systemImage: status.symbol)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .labelStyle(.titleAndIcon)
+                Spacer(minLength: 8)
+                Text(status.caption.prefix(1).uppercased() + status.caption.dropFirst())
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.soft)
+                    .monospacedDigit()
             }
+            .lineLimit(1)
+            DotClock(text: status.clock, pitch: 7.2)
+            DotCountdown(remaining: engine.phase == .idle ? 1 : 1 - engine.progress, count: status.dots)
             TimerControls()
         }
-        .padding(14)
-        .background(status.tint.opacity(0.09), in: card)
-        .overlay(card.strokeBorder(status.tint.opacity(0.18), lineWidth: 1))
+        .block(status.paint, padding: 14)
+        .animation(.easeOut(duration: 0.25), value: status.title)
     }
 
     // MARK: Today
@@ -196,7 +186,7 @@ struct MenuBarPanel: View {
             HStack(spacing: 8) {
                 StatTile(title: "Focus", value: Format.duration(focus), symbol: "scope", tint: Theme.accent)
                 StatTile(title: "Breaks", value: "\(rested)/\(prefs.dailyBreakGoal)", symbol: "leaf", tint: Theme.calm)
-                StatTile(title: "Streak", value: streak == 1 ? "1 day" : "\(streak) days", symbol: "flame", tint: .orange)
+                StatTile(title: "Streak", value: streak == 1 ? "1 day" : "\(streak) days", symbol: "flame", tint: Theme.warning)
             }
         }
     }
@@ -214,15 +204,15 @@ struct MenuBarPanel: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: ProFeature.activityInsights.symbol)
-                            .foregroundStyle(Theme.accent)
-                            .frame(width: 22, height: 22)
-                            .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .foregroundStyle(Paint.ink)
+                            .frame(width: 26, height: 26)
+                            .background(Paint.sky, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         VStack(alignment: .leading, spacing: 1) {
                             Text("See where your time goes").font(.system(size: 12, weight: .medium))
-                            Text("Apps, sites and focus, with Eyezen Pro").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text("Apps, sites and focus, with Eyezen Pro").font(.system(size: 11)).foregroundStyle(.soft)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint)
                     }
                     .contentShape(Rectangle())
                 }
@@ -264,7 +254,7 @@ struct MenuBarPanel: View {
                           systemImage: prefs.smartPauseOn ? "checkmark.shield" : "shield.slash")
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .help("Choose what pauses the timer")
             }
             Spacer()
@@ -288,77 +278,57 @@ struct MenuBarPanel: View {
 /// Start, pause, break and snooze buttons for whatever the timer is doing.
 struct TimerControls: View {
     @Environment(AppModel.self) private var model
-    var controlSize: ControlSize = .large
 
     private var engine: FocusEngine { model.engine }
     private var prefs: Preferences { model.prefs }
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                switch engine.phase {
-                case .idle:
-                    Button { engine.start() } label: {
-                        Label("Start focusing", systemImage: "play.fill").frame(maxWidth: .infinity)
-                    }
+        HStack(spacing: 7) {
+            switch engine.phase {
+            case .idle:
+                Button { engine.start() } label: { Label("Start focusing", systemImage: "play.fill") }
                     .timerButton(prominent: true)
                     .help("Start focusing")
 
-                case .rest:
-                    Button { engine.snooze() } label: {
-                        Label("Snooze", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity)
-                    }
+            case .rest:
+                Button { engine.snooze() } label: { Label("Snooze", systemImage: "clock.arrow.circlepath") }
                     .timerButton(prominent: false)
                     .disabled(engine.snoozesLeft == 0)
                     .help("Snooze")
-                    if !prefs.strictModeActive {
-                        Button { engine.skipBreak() } label: {
-                            Label("Skip", systemImage: "forward.end.fill").frame(maxWidth: .infinity)
-                        }
+                if !prefs.strictModeActive {
+                    Button { engine.skipBreak() } label: { Label("Skip", systemImage: "forward.end.fill") }
                         .timerButton(prominent: false)
                         .help("Skip the break")
-                    }
+                }
 
-                case .focus:
-                    let manual = engine.pauseReasons.contains(.manual)
-                    Button { model.togglePause() } label: {
-                        Label(manual ? "Resume" : "Pause", systemImage: manual ? "play.fill" : "pause.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .timerButton(prominent: false)
-                    .disabled(engine.isPaused && !manual)
-                    .help("\(manual ? "Resume" : "Pause") (\(HotKey.modifierSymbols)P)")
+            case .focus:
+                let manual = engine.pauseReasons.contains(.manual)
+                Button { model.togglePause() } label: {
+                    Label(manual ? "Resume" : "Pause", systemImage: manual ? "play.fill" : "pause.fill")
+                }
+                .timerButton(prominent: manual)
+                .disabled(engine.isPaused && !manual)
+                .help("\(manual ? "Resume" : "Pause") (\(HotKey.modifierSymbols)P)")
 
-                    Button { engine.startBreak() } label: {
-                        Label("Break now", systemImage: "leaf.fill").frame(maxWidth: .infinity)
-                    }
-                    .timerButton(prominent: true)
+                Button { engine.startBreak() } label: { Text("Break now") }
+                    .timerButton(prominent: !manual)
                     .help("Break now (\(HotKey.modifierSymbols)B)")
 
-                    Button { engine.snooze() } label: {
-                        Text("+\(prefs.snoozeMinutes)m").frame(maxWidth: .infinity)
-                    }
+                Button { engine.snooze() } label: { Text("+\(prefs.snoozeMinutes)m") }
                     .timerButton(prominent: false)
-                    .frame(width: 64)
+                    .frame(width: 58)
                     .disabled(engine.snoozesLeft == 0)
                     .help(engine.snoozesLeft > 0 ? "Postpone the next break (\(engine.snoozesLeft) left)" : "No snoozes left this cycle")
-                }
             }
-            .controlSize(controlSize)
-            .labelStyle(.titleAndIcon)
-            .font(.system(size: controlSize == .large ? 12 : 11, weight: .medium))
         }
+        .labelStyle(.titleAndIcon)
+        .imageScale(.small)
     }
 }
 
 private extension View {
-    @ViewBuilder
     func timerButton(prominent: Bool) -> some View {
-        if prominent {
-            buttonStyle(.glassProminent).tint(Theme.accent)
-        } else {
-            buttonStyle(.glass)
-        }
+        buttonStyle(FlatButtonStyle(kind: prominent ? .ink : .wash, height: 34, fills: true))
     }
 }
 
@@ -400,10 +370,16 @@ struct TimerStatus {
         }
     }
 
-    var tint: Color {
-        if engine.isPaused { return Theme.warning }
-        if engine.isOnBreak { return Theme.calm }
-        return Theme.accent
+    /// The block the timer sits on.
+    var paint: Color {
+        if engine.isPaused { return Paint.sun }
+        return engine.phase == .focus ? Paint.leaf : Paint.sky
+    }
+
+    /// How many dots the countdown gets: one a minute, or one a second for a short break.
+    var dots: Int {
+        let length = engine.phase == .idle ? model.prefs.timerConfig.focus : engine.phaseDuration
+        return min(60, max(5, Int((length > 90 ? length / 60 : length).rounded())))
     }
 
     /// The countdown, or the length of a focus session before the first start.

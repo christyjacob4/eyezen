@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The break screen, in ink on warm paper. The exercise sits inside an ensō that paints itself
-/// over the step, with its name and a line of instruction beneath; the clock and today's count
-/// sit quietly at the top, and snooze and skip in the bottom corners.
+/// The break screen: a meadow in halftone, by day or by night, with the cat that has already
+/// turned its back on the laptop. The exercise is acted out inside a ring of dots that goes out a
+/// second at a time, with its name and a line of instruction beneath.
 struct BreakOverlayView: View {
     let isPrimary: Bool
 
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// For the arrival: the picture comes into focus, then the words, then the rest.
     @State private var arrived: Bool
@@ -21,50 +22,56 @@ struct BreakOverlayView: View {
     private var prefs: Preferences { model.prefs }
 
     var body: some View {
+        let backdrop = prefs.activeBackdrop
+        // Palming: night falls while your eyes are closed.
+        let eyesShut = isPrimary && currentStep?.step.exercise.guide == .breathe
+        let dark = colorScheme == .dark || eyesShut
+        let scene = BreakScene.scene(backdrop, dark: dark)
         ZStack {
-            BreakBackdropView(backdrop: prefs.activeBackdrop, imagePath: prefs.breakImagePath)
+            BreakBackdropView(backdrop: backdrop, imagePath: prefs.breakImagePath, dark: dark, showsCat: isPrimary, moves: isPrimary)
+                .id(dark)
+                .transition(.opacity)
             if isPrimary {
-                primary
+                primary(scene)
             } else {
-                secondary
+                // Other displays stay out of the way: the meadow and a quiet line, and nothing
+                // that moves or counts down.
+                Text("Resting your eyes")
+                    .title(40)
+                    .foregroundStyle(scene.text.opacity(0.75))
             }
         }
         .ignoresSafeArea()
-        .preferredColorScheme(.dark)
+        .animation(.easeInOut(duration: 1.6), value: dark)
         .onAppear { arrived = true }
     }
 
     // MARK: Primary display
 
-    private var primary: some View {
+    private func primary(_ scene: BreakScene) -> some View {
         GeometryReader { geometry in
             let height = geometry.size.height
             let current = currentStep
-            ZStack {
-                // Palming: the room goes dark while your eyes are closed.
-                if current?.step.exercise.guide == .breathe {
-                    Color.black.opacity(0.4).transition(.opacity)
+            VStack(spacing: 0) {
+                topBar(current, scene)
+                    .opacity(arrived || reduceMotion ? 1 : 0)
+                    .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
+                Spacer(minLength: 8)
+                if let current, let plan = model.breakPlan {
+                    StepView(plan: plan, index: current.index, step: current.step, scene: scene, arrived: arrived || reduceMotion,
+                             guideHeight: min(480, max(250, height * 0.42)), compact: height < 760)
+                        .id(current.step.id)
+                        .transition(ComeIntoFocus())
                 }
-                VStack(spacing: 0) {
-                    topBar(current)
-                        .opacity(arrived || reduceMotion ? 1 : 0)
-                        .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
-                    Spacer(minLength: 12)
-                    if let current, let plan = model.breakPlan {
-                        StepView(plan: plan, index: current.index, step: current.step, arrived: arrived || reduceMotion,
-                                 guideHeight: min(440, max(260, height * 0.42)), compact: height < 760)
-                            .id(current.step.id)
-                            .transition(InkFade())
-                    }
-                    Spacer(minLength: 12)
-                    bottomBar(current?.step)
-                        .opacity(arrived || reduceMotion ? 1 : 0)
-                        .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
-                }
-                .padding(.horizontal, 40)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
+                Spacer(minLength: 8)
+                Spacer(minLength: 8)
+                controls(current?.step, scene)
+                    .opacity(arrived || reduceMotion ? 1 : 0)
+                    .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
             }
+            .padding(.horizontal, 40)
+            .padding(.top, 28)
+            .padding(.bottom, max(28, height * 0.035))
             .frame(width: geometry.size.width, height: height)
             .animation(.smooth(duration: 0.9), value: current?.step.id)
         }
@@ -77,7 +84,7 @@ struct BreakOverlayView: View {
         return plan.steps.first.map { (0, $0) }
     }
 
-    private func topBar(_ current: (index: Int, step: BreakStep)?) -> some View {
+    private func topBar(_ current: (index: Int, step: BreakStep)?, _ scene: BreakScene) -> some View {
         HStack {
             TimelineView(.everyMinute) { context in
                 Text(Format.time(context.date)).monospacedDigit()
@@ -93,67 +100,42 @@ struct BreakOverlayView: View {
                     .monospacedDigit()
             }
         }
-        .font(.system(size: 13))
-        .foregroundStyle(Ink.color.opacity(0.62))
+        .font(.system(size: 14))
+        .foregroundStyle(scene.text.opacity(0.78))
     }
 
-    private func bottomBar(_ step: BreakStep?) -> some View {
-        // Layered, so the middle stays under the exercise whatever the corners hold.
-        ZStack {
-            HStack {
-                if engine.snoozesLeft > 0 {
-                    QuietButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", help: "Postpone this break (\(engine.snoozesLeft) left)") {
-                        engine.snooze()
-                    }
-                }
-                Spacer()
-                if prefs.strictModeActive {
-                    Text("Strict mode is on")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Ink.color.opacity(0.62))
-                        .padding(.horizontal, QuietButton.inset)
-                        .frame(minHeight: 44)
-                } else {
-                    QuietButton(title: "Skip", key: "esc", help: "Skip this break") {
-                        engine.skipBreak()
-                    }
-                }
+    private func controls(_ step: BreakStep?, _ scene: BreakScene) -> some View {
+        HStack(spacing: 10) {
+            if engine.snoozesLeft > 0 {
+                BreakButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", scene: scene) { engine.snooze() }
+                    .help("Postpone this break (\(engine.snoozesLeft) left)")
+            }
+            if prefs.strictModeActive {
+                Text("Strict mode is on")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(scene.buttonText)
+                    .padding(.horizontal, 16)
+                    .frame(height: 42)
+                    .background(scene.button.opacity(0.75), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
+            } else {
+                BreakButton(title: "Skip", key: "esc", scene: scene) { engine.skipBreak() }
+                    .help("Skip this break")
             }
             if let step, !step.exercise.why.isEmpty {
-                WhyButton(exercise: step.exercise)
+                WhyButton(exercise: step.exercise, scene: scene)
             }
-        }
-        // The words line up with the clock and count above; the buttons' extra click area hangs outside.
-        .padding(.horizontal, -QuietButton.inset)
-    }
-
-    // MARK: Other displays
-
-    /// Other displays stay out of the way: darker, with a small finished ensō and a quiet line,
-    /// and nothing that moves or counts down.
-    private var secondary: some View {
-        ZStack {
-            Color.black.opacity(0.4)
-            VStack(spacing: 16) {
-                FinishedEnso(weight: 10)
-                    .frame(width: 64, height: 64)
-                    .opacity(0.6)
-                Text("Resting your eyes")
-                    .font(.system(size: 17, design: .serif).italic())
-                    .foregroundStyle(Ink.color.opacity(0.5))
-            }
-            .accessibilityElement(children: .combine)
         }
     }
 }
 
 // MARK: - A step
 
-/// The guide in its ensō, then the exercise's name, what to do and how long is left.
+/// The guide in its ring, then the exercise's name, what to do and how long is left.
 private struct StepView: View {
     let plan: BreakPlan
     let index: Int
     let step: BreakStep
+    let scene: BreakScene
     let arrived: Bool
     let guideHeight: CGFloat
     let compact: Bool
@@ -165,35 +147,33 @@ private struct StepView: View {
         let stepStart = (engine.phaseStart ?? .now).addingTimeInterval(step.start)
         VStack(spacing: 0) {
             TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-                ExerciseGuideView(style: step.exercise.guide,
-                                  elapsed: max(0, context.date.timeIntervalSince(stepStart)),
-                                  duration: step.duration)
+                GuideInRing(style: step.exercise.guide, elapsed: max(0, context.date.timeIntervalSince(stepStart)),
+                            duration: step.duration, inks: scene.guide)
             }
-            .frame(width: guideHeight * 1.4, height: guideHeight)
+            .frame(width: guideHeight, height: guideHeight)
             .opacity(arrived ? 1 : 0)
-            .blur(radius: arrived ? 0 : 8)
-            .offset(y: arrived ? 0 : 12)
+            .blur(radius: arrived ? 0 : 10)
             .animation(.easeOut(duration: 1.4).delay(0.15), value: arrived)
 
             VStack(spacing: compact ? 8 : 12) {
                 Text(step.exercise.title)
-                    .font(.system(size: compact ? 34 : 42, weight: .regular, design: .serif))
+                    .title(compact ? 44 : 60)
                     .multilineTextAlignment(.center)
                 Text(instruction)
-                    .font(.system(size: compact ? 15 : 16))
+                    .font(.system(size: compact ? 15 : 17))
                     .lineSpacing(3)
-                    .foregroundStyle(Ink.color.opacity(0.68))
+                    .foregroundStyle(scene.text.opacity(0.86))
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 540)
+                    .frame(maxWidth: compact ? 380 : 400)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(timeLeft)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .monospacedDigit()
-                    .foregroundStyle(Ink.color.opacity(0.6))
-                    .padding(.top, 4)
+                    .foregroundStyle(scene.text.opacity(0.78))
+                    .padding(.top, 2)
             }
-            .foregroundStyle(Ink.color)
-            .padding(.top, compact ? 12 : 18)
+            .foregroundStyle(scene.text)
+            .padding(.top, compact ? 12 : 22)
             .opacity(arrived ? 1 : 0)
             .blur(radius: arrived ? 0 : 6)
             .offset(y: arrived ? 0 : 10)
@@ -216,7 +196,7 @@ private struct StepView: View {
 }
 
 /// Steps dissolve into each other: the old one fades away, the new one comes into focus.
-private struct InkFade: Transition {
+private struct ComeIntoFocus: Transition {
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
             .opacity(phase.isIdentity ? 1 : 0)
@@ -227,152 +207,143 @@ private struct InkFade: Transition {
 
 // MARK: - Controls
 
-/// Plain text with its key beside it, quiet until it's needed.
-private struct QuietButton: View {
+/// A flat button with its key beside it.
+private struct BreakButton: View {
     let title: String
-    let key: String
-    let help: String
+    let key: String?
+    let scene: BreakScene
     let action: () -> Void
-
-    /// Room to click either side of the words.
-    static let inset: CGFloat = 14
 
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Text(title)
-                Text(key)
-                    .font(.system(size: 11))
-                    .fixedSize()
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Ink.color.opacity(0.22)))
+            HStack(spacing: 11) {
+                Text(title).font(.system(size: 13.5))
+                if let key {
+                    Text(key)
+                        .font(.system(size: 11.5))
+                        .fixedSize()
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(scene.buttonText.opacity(0.18), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                }
             }
-            .font(.system(size: 13))
-            .foregroundStyle(Ink.color.opacity(hovering ? 0.9 : 0.62))
-            .padding(.horizontal, Self.inset)
-            .frame(minHeight: 44)
+            .foregroundStyle(scene.buttonText)
+            .padding(.horizontal, 16)
+            .frame(height: 42)
+            .background(scene.button.opacity(hovering ? 0.86 : 1), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .help(help)
     }
 }
 
 /// "Why this helps", with the reasons and the studies in a popover.
 private struct WhyButton: View {
     let exercise: Exercise
+    let scene: BreakScene
     @State private var showing = false
-    @State private var hovering = false
 
     var body: some View {
-        Button {
-            showing.toggle()
-        } label: {
-            Text("Why this helps")
-                .font(.system(size: 13))
-                .foregroundStyle(Ink.color.opacity(hovering || showing ? 0.9 : 0.62))
-                .padding(.horizontal, QuietButton.inset)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
-        .popover(isPresented: $showing, arrowEdge: .top) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(exercise.why)
-                    .font(.system(size: 13))
-                    .fixedSize(horizontal: false, vertical: true)
-                ForEach(exercise.citations, id: \.self) { citation in
-                    Link(citation.label, destination: citation.url)
-                        .font(.system(size: 12))
+        BreakButton(title: "Why this helps", key: nil, scene: scene) { showing.toggle() }
+            .popover(isPresented: $showing, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(exercise.why)
+                        .font(.system(size: 13))
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(exercise.citations, id: \.self) { citation in
+                        Link(citation.label, destination: citation.url)
+                            .font(.system(size: 12))
+                    }
                 }
+                .padding(16)
+                .frame(width: 340)
             }
-            .padding(16)
-            .frame(width: 340)
-        }
     }
 }
 
 // MARK: - Backdrop
 
-struct BreakBackdropView: View {
-    let backdrop: BreakBackdrop
-    let imagePath: String
+/// A backdrop's colours, and what's readable on it.
+struct BreakScene {
+    let text: Color
+    let button: Color
+    let buttonText: Color
+    let guide: GuideInks
+    /// Nil for the desktop and photo backdrops, which aren't drawn.
+    let meadow: Meadow.Inks?
 
-    var body: some View {
-        ZStack {
-            switch backdrop {
-            case .paper:
-                RadialGradient(colors: Self.colors(for: .paper), center: UnitPoint(x: 0.5, y: 0.4),
-                               startRadius: 0, endRadius: 1000)
-                PaperGrain()
-            case .frosted:
-                VisualEffectBackground(material: .fullScreenUI, blending: .behindWindow)
-                Color.black.opacity(0.55)
-            case .photo:
-                Color.black
-                if let image = NSImage(contentsOfFile: imagePath) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .blur(radius: 24)
-                        .opacity(0.65)
-                }
-            default:
-                Self.gradient(for: backdrop)
-            }
-            RadialGradient(colors: [.clear, .black.opacity(0.5)], center: .center, startRadius: 200, endRadius: 1100)
-        }
-        .clipped()
+    private static func night(_ meadow: Meadow.Inks?) -> BreakScene {
+        BreakScene(text: Paint.cream, button: Paint.cream, buttonText: Paint.ink, guide: .onDark, meadow: meadow)
     }
 
-    static func colors(for backdrop: BreakBackdrop) -> [Color] {
+    static func scene(_ backdrop: BreakBackdrop, dark: Bool) -> BreakScene {
         switch backdrop {
-        case .paper: [Color(hex: 0x2A2622), Color(hex: 0x1C1A17), Color(hex: 0x121110)]
-        case .midnight: [Color(hex: 0x0B1020), Color(hex: 0x1E1B4B)]
-        case .forest: [Color(hex: 0x052E16), Color(hex: 0x14532D)]
-        case .dusk: [Color(hex: 0x1C1917), Color(hex: 0x7C2D12)]
-        case .ocean: [Color(hex: 0x082F49), Color(hex: 0x155E75)]
-        case .frosted, .photo: [Color(hex: 0x111827), Color(hex: 0x1F2937)]
+        case .paper:
+            dark ? night(.night) : BreakScene(text: Paint.ink, button: Paint.ink, buttonText: Paint.cream, guide: .onPaint, meadow: .day)
+        case .midnight:
+            night(Meadow.Inks(sky: Color(hex: 0x141A38), grass: Color(hex: 0x33407C), ground: Color(hex: 0x45549A),
+                              cat: ["k": Color(hex: 0x5D6DB4), "c": Paint.sky]))
+        case .forest:
+            night(Meadow.Inks(sky: Color(hex: 0x0D3A22), grass: Color(hex: 0x1C7343), ground: Paint.leaf,
+                              cat: ["k": Color(hex: 0x092113), "c": Color(hex: 0xA9E3BF)]))
+        case .dusk:
+            night(Meadow.Inks(sky: Color(hex: 0x44264D), grass: Color(hex: 0xC2606A), ground: Color(hex: 0xEE8D6B),
+                              cat: ["k": Color(hex: 0x241129), "c": Color(hex: 0xFFC9A3)]))
+        case .ocean:
+            night(Meadow.Inks(sky: Color(hex: 0x0E4257), grass: Color(hex: 0x1F8CA0), ground: Color(hex: 0x4DC4CF),
+                              cat: ["k": Color(hex: 0x062430), "c": Color(hex: 0xBDEDF0)]))
+        case .frosted, .photo:
+            night(nil)
         }
-    }
-
-    static func gradient(for backdrop: BreakBackdrop) -> some View {
-        LinearGradient(colors: colors(for: backdrop), startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
-/// A fine, still grain over the paper, so it reads as paper rather than a flat colour.
-private struct PaperGrain: View {
-    private static let tile: NSImage = {
-        let side = 160
-        var pixels = [UInt8](repeating: 0, count: side * side)
-        var seed: UInt64 = 0x9E3779B97F4A7C15
-        for i in pixels.indices {
-            seed = seed &* 6364136223846793005 &+ 1442695040888963407
-            pixels[i] = UInt8(truncatingIfNeeded: seed >> 56)
-        }
-        let image = NSImage(size: NSSize(width: side, height: side))
-        if let provider = CGDataProvider(data: Data(pixels) as CFData),
-           let cg = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side,
-                            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
-                            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) {
-            image.addRepresentation(NSBitmapImageRep(cgImage: cg))
-        }
-        return image
-    }()
+struct BreakBackdropView: View {
+    let backdrop: BreakBackdrop
+    let imagePath: String
+    var dark = false
+    /// A dot's width; by default a share of the height, so the cat is the same size on any screen.
+    var pitch: CGFloat?
+    var showsCat = false
+    var moves = true
 
     var body: some View {
-        Image(nsImage: Self.tile)
-            .resizable(resizingMode: .tile)
-            .opacity(0.05)
-            .blendMode(.overlay)
-            .allowsHitTesting(false)
+        Group {
+            switch backdrop {
+            case .frosted:
+                ZStack {
+                    VisualEffectBackground(material: .fullScreenUI, blending: .behindWindow)
+                    Paint.ink.opacity(0.72)
+                }
+            case .photo:
+                ZStack {
+                    Paint.ink
+                    if let image = NSImage(contentsOfFile: imagePath) {
+                        Image(nsImage: image)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .blur(radius: 24)
+                            .opacity(0.55)
+                    }
+                }
+            default:
+                if let inks = BreakScene.scene(backdrop, dark: dark).meadow {
+                    GeometryReader { geometry in
+                        let pitch = pitch ?? max(4.5, min(geometry.size.height * 0.0068, geometry.size.width * 0.004))
+                        let rows: CGFloat = showsCat ? 50 : 27
+                        ZStack(alignment: .bottom) {
+                            inks.sky
+                            Meadow(inks: inks, pitch: pitch, cat: showsCat ? 0.035 : nil, moves: moves)
+                                .frame(height: min(geometry.size.height, rows * pitch))
+                        }
+                    }
+                }
+            }
+        }
+        .clipped()
     }
 }

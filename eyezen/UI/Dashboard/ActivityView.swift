@@ -59,11 +59,11 @@ struct ActivityView: View {
         let stretches = items.count(where: { if case .stretch = $0 { true } else { false } })
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Timeline").font(.system(size: 15, weight: .semibold))
+                Text("Timeline").title(22)
                 Spacer()
                 Text(countLine(stretches: stretches, filtering: category != nil || !search.isEmpty))
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .monospacedDigit()
             }
             if items.isEmpty {
@@ -130,12 +130,12 @@ private struct ActivityOverview: View {
             HStack(alignment: .lastTextBaseline, spacing: 28) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Format.duration(summary.total))
-                        .font(.system(size: 34, weight: .semibold, design: .rounded))
+                        .title(52)
                         .monospacedDigit()
                     if let first = summary.firstActivity, let last = summary.lastActivity {
                         Text("active, from \(Format.time(first)) to \(Format.time(last))")
                             .font(.system(size: 12.5))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.soft)
                     }
                 }
                 Spacer(minLength: 12)
@@ -149,11 +149,11 @@ private struct ActivityOverview: View {
             DayRibbon(breaks: breaks, range: Self.range(of: summary),
                       highlight: category, timeline: timeline, pickHour: pickHour)
 
-            Divider()
+            Hairline()
 
             CategoryBreakdown(categories: summary.categories, total: summary.total, selection: $category)
         }
-        .card(padding: 20)
+        .display(padding: 22)
     }
 
     /// From the hour of the first activity to the end of the hour of the last, at least two hours.
@@ -174,11 +174,11 @@ private struct Stat: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
             Text(value)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(.display(26))
                 .monospacedDigit()
             Text(label)
                 .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .lineLimit(1)
         }
     }
@@ -186,8 +186,8 @@ private struct Stat: View {
 
 // MARK: - Day ribbon
 
-/// The day as one strip of category colour, drawn from the same stretches as the timeline
-/// so it reads calmly, with quick switches in grey and breaks marked above. Hovering shows
+/// The day as one strip of dots in category colours, drawn from the same stretches as the
+/// timeline so it reads calmly, with quick switches faint and breaks marked above. Hovering shows
 /// what was happening; clicking jumps the timeline to that hour.
 private struct DayRibbon: View {
     let breaks: [Date]
@@ -199,8 +199,9 @@ private struct DayRibbon: View {
     @State private var hoverX: CGFloat?
 
     private let labelRow: CGFloat = 26
-    private let tickArea: CGFloat = 9
+    private let tickArea: CGFloat = 12
     private let strip: CGFloat = 40
+    private let pitch: CGFloat = 8
 
     var body: some View {
         VStack(spacing: 6) {
@@ -213,7 +214,7 @@ private struct DayRibbon: View {
                     } else {
                         Text("Hover over the day to see what you were doing, or click to jump to that hour.")
                             .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.faint)
                             .padding(.top, 5)
                             .allowsHitTesting(false)
                     }
@@ -245,36 +246,16 @@ private struct DayRibbon: View {
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
         let rect = stripRect(size.width)
-        let track = Path(roundedRect: rect, cornerRadius: 10, style: .continuous)
-        context.fill(track, with: .color(.primary.opacity(0.06)))
-
-        context.drawLayer { layer in
-            layer.clip(to: track)
-            for block in blocks {
-                let x0 = x(block.start, width: size.width)
-                let x1 = max(x0 + 1.5, x(block.end, width: size.width))
-                let bar = CGRect(x: x0, y: rect.minY, width: x1 - x0, height: rect.height)
-                guard let category = block.category else {
-                    layer.fill(Path(bar), with: .color(.primary.opacity(highlight == nil ? 0.16 : 0.08)))
-                    continue
-                }
-                let dimmed = highlight != nil && highlight != category
-                let color = category.color.opacity(dimmed ? 0.18 : 1)
-                layer.fill(Path(bar), with: .linearGradient(
-                    Gradient(colors: [color, color.opacity(dimmed ? 1 : 0.8)]),
-                    startPoint: CGPoint(x: bar.midX, y: bar.minY), endPoint: CGPoint(x: bar.midX, y: bar.maxY)))
-            }
-            layer.fill(Path(CGRect(x: 0, y: rect.minY, width: size.width, height: rect.height * 0.4)),
-                       with: .linearGradient(Gradient(colors: [.white.opacity(0.16), .white.opacity(0)]),
-                                             startPoint: CGPoint(x: 0, y: rect.minY),
-                                             endPoint: CGPoint(x: 0, y: rect.minY + rect.height * 0.4)))
+        let shown = blocks.map { block in
+            (start: block.start, end: block.end,
+             color: block.category.map { highlight == nil || highlight == $0 ? $0.color : $0.color.opacity(0.22) })
         }
-
+        DotStrip.draw(shown, in: context, rect: rect, pitch: pitch, range: range, unlit: Theme.unlit)
+        var ticks = Path()
         for time in breaks where range.contains(time) {
-            let bx = x(time, width: size.width)
-            let tick = CGRect(x: bx - 1.75, y: labelRow, width: 3.5, height: tickArea - 3)
-            context.fill(Path(roundedRect: tick, cornerRadius: 1.75), with: .color(Theme.calm))
+            ticks.addDot(CGPoint(x: DotStrip.snap(x(time, width: size.width), width: size.width, pitch: pitch), y: labelRow + 4), pitch * 0.86)
         }
+        context.fill(ticks, with: .color(Paint.sun))
     }
 
     /// A hairline at the pointer and, above it, what was happening then.
@@ -315,7 +296,7 @@ private struct DayRibbon: View {
                 ForEach(labels, id: \.self) { date in
                     Text(date, format: .dateTime.hour())
                         .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .fixedSize()
                         .position(x: min(max(x(date, width: geo.size.width), 16), geo.size.width - 16), y: 7)
                 }
@@ -353,7 +334,7 @@ private struct HoverLabel: View {
                 Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .semibold))
                 Text("\(switches.entries.count) quick switches").font(.system(size: 11))
             case nil:
-                Text("Away").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("Away").font(.system(size: 11)).foregroundStyle(.soft)
             }
         }
         .lineLimit(1)
@@ -375,20 +356,25 @@ private struct CategoryBreakdown: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GeometryReader { geo in
-                let gap: CGFloat = 2
-                let usable = geo.size.width - gap * CGFloat(max(0, categories.count - 1))
-                HStack(spacing: gap) {
-                    ForEach(categories) { usage in
-                        Rectangle()
-                            .fill(usage.category.color)
-                            .opacity(selection == nil || selection == usage.category ? 1 : 0.22)
-                            .frame(width: max(2, usable * usage.duration / max(total, 1)))
+            Canvas { context, size in
+                // Shares of one row of dots, each category getting at least one.
+                let pitch: CGFloat = 9
+                let count = Int(size.width / pitch)
+                let step = size.width / CGFloat(max(1, count))
+                var used = 0.0
+                var index = 0
+                for usage in categories {
+                    used += usage.duration / max(total, 1)
+                    let end = min(count, max(index + 1, Int((used * Double(count)).rounded())))
+                    var dots = Path()
+                    while index < end {
+                        dots.addDot(CGPoint(x: (CGFloat(index) + 0.5) * step, y: size.height / 2), pitch * 0.86)
+                        index += 1
                     }
+                    context.fill(dots, with: .color(usage.category.color.opacity(selection == nil || selection == usage.category ? 1 : 0.25)))
                 }
-                .clipShape(Capsule())
             }
-            .frame(height: 10)
+            .frame(height: 9)
             .accessibilityHidden(true)
 
             FlowLayout(spacing: 6) {
@@ -397,12 +383,9 @@ private struct CategoryBreakdown: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                Image(systemName: "cursorarrow.click.2").font(.system(size: 10))
-                Text("Something in the wrong place? Right-click it in the timeline to choose its category.")
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(.tertiary)
+            Text("Something in the wrong place? Right-click it in the timeline to choose its category.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.faint)
         }
     }
 
@@ -417,17 +400,17 @@ private struct CategoryBreakdown: View {
                 Text(usage.category.title).font(.system(size: 12, weight: .medium))
                 Text(Format.duration(usage.duration))
                     .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                 Text(Format.percent(usage.duration / max(total, 1)))
                     .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(selected ? usage.category.color.opacity(0.14) : Color.primary.opacity(0.04), in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? usage.category.color.opacity(0.55) : Theme.cardStroke))
-            .opacity(dimmed ? 0.5 : 1)
-            .contentShape(Capsule())
+            .foregroundStyle(selected ? AnyShapeStyle(Paint.ink) : AnyShapeStyle(.primary))
+            .background(selected ? Paint.cream : Paint.cream.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .opacity(dimmed ? 0.55 : 1)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(selected ? "Show every category" : "Show only \(usage.category.title)")
@@ -494,25 +477,31 @@ private struct HourHeader: View {
         let active = slices.reduce(0) { $0 + $1.1 }
         HStack(spacing: 12) {
             Text(start, format: .dateTime.hour())
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                .font(.heading(16)).monospacedDigit()
                 .frame(width: 64, alignment: .trailing)
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.primary.opacity(0.07))
-                    HStack(spacing: 0) {
-                        ForEach(Array(slices.enumerated()), id: \.offset) { _, slice in
-                            Rectangle()
-                                .fill(slice.0.color.opacity(0.85))
-                                .frame(width: geo.size.width * min(1, slice.1 / 3600))
-                        }
+            // The hour, a dot a minute.
+            Canvas { context, size in
+                let pitch = size.width / 60
+                var minute = 0
+                var used = 0.0
+                for slice in slices {
+                    used += slice.1 / 60
+                    let end = min(60, Int(used.rounded()))
+                    var dots = Path()
+                    while minute < end {
+                        dots.addDot(CGPoint(x: (CGFloat(minute) + 0.5) * pitch, y: size.height / 2), min(6, pitch * 0.8))
+                        minute += 1
                     }
-                    .clipShape(Capsule())
+                    context.fill(dots, with: .color(slice.0.color))
                 }
+                var rest = Path()
+                for left in minute..<60 { rest.addDot(CGPoint(x: (CGFloat(left) + 0.5) * pitch, y: size.height / 2), 2) }
+                context.fill(rest, with: .color(Theme.unlit))
             }
-            .frame(height: 5)
+            .frame(height: 6)
             Text(Format.duration(active))
                 .font(.system(size: 11.5).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .frame(width: 52, alignment: .trailing)
         }
         .padding(.top, 18)
@@ -580,14 +569,14 @@ private struct StretchRow: View {
                     .font(.system(size: 12, weight: .medium))
                 Text(Format.time(stretch.end))
                     .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
             }
             .monospacedDigit()
             .frame(width: 64, alignment: .trailing)
 
-            Capsule()
+            Circle()
                 .fill(stretch.category.color)
-                .frame(width: 3, height: 34)
+                .frame(width: 9, height: 9)
 
             AppIcon(bundleID: stretch.bundleID, size: 26)
 
@@ -602,7 +591,7 @@ private struct StretchRow: View {
                 if let line = detailLine {
                     Text(line)
                         .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -611,21 +600,15 @@ private struct StretchRow: View {
 
             VStack(alignment: .trailing, spacing: 5) {
                 Text(Format.duration(stretch.active))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
-                Capsule()
-                    .fill(.primary.opacity(0.07))
-                    .frame(width: 64, height: 4)
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(stretch.category.color)
-                            .frame(width: max(4, 64 * min(1, stretch.active / longest)), height: 4)
-                    }
+                DotBar(fraction: stretch.active / longest, tint: stretch.category.color, height: 5)
+                    .frame(width: 66)
             }
 
             Image(systemName: "chevron.right")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.faint)
                 .rotationEffect(.degrees(expanded ? 90 : 0))
                 .opacity(expandable ? 1 : 0)
                 .frame(width: 12)
@@ -643,15 +626,15 @@ private struct StretchRow: View {
                 Text(project).lineLimit(1).truncationMode(.tail)
             }
             .font(.system(size: 10.5, weight: .semibold))
-            .foregroundStyle(Color(hex: 0xC2410C))
+            .foregroundStyle(Paint.pair(0xA8441C, 0xF2A27E))
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(Color(hex: 0xD97757).opacity(0.14), in: Capsule())
+            .background(Color(hex: 0xD97757).opacity(0.16), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .help(stretch.context ?? "")
         } else if let domain = stretch.domain {
             Text(domain)
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
@@ -689,17 +672,17 @@ private struct StretchDetails: View {
             if stretch.entries.count > Self.limit {
                 Text("and \(stretch.entries.count - Self.limit) earlier")
                     .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
             }
             if !stretch.detours.isEmpty {
                 let names = stretch.detours.map { "\($0.appName) \(Format.duration($0.duration))" }
                 Text("Brief detours: \(names.prefix(6).joined(separator: ", "))\(names.count > 6 ? " and more" : "")")
                     .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .lineLimit(2)
             }
         }
-        .padding(.leading, 64 + 12 + 3 + 12 + 26 + 12)
+        .padding(.leading, 64 + 12 + 9 + 12 + 26 + 12)
         .padding(.trailing, 34)
         .padding(.bottom, 12)
     }
@@ -714,7 +697,7 @@ private struct EntryLine: View {
         HStack(spacing: 10) {
             Text(Format.time(entry.start))
                 .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.faint)
                 .frame(width: 58, alignment: .leading)
             if showsApp {
                 AppIcon(bundleID: entry.bundleID, size: 14)
@@ -722,13 +705,13 @@ private struct EntryLine: View {
             }
             Text(entry.title ?? entry.domain ?? (showsApp ? "" : entry.appName))
                 .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 8)
             Text(Format.duration(entry.duration))
                 .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.faint)
         }
     }
 }
@@ -746,11 +729,12 @@ private struct SwitchesRow: View {
                 HStack(alignment: .center, spacing: 12) {
                     Text(Format.time(switches.start))
                         .font(.system(size: 12, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .frame(width: 64, alignment: .trailing)
-                    Capsule()
-                        .fill(.primary.opacity(0.14))
-                        .frame(width: 3, height: 22)
+                    Circle()
+                        .fill(Theme.unlit)
+                        .frame(width: 5, height: 5)
+                        .frame(width: 9)
                     // Two overlapping icons fit the icon column.
                     HStack(spacing: -6) {
                         ForEach(apps.prefix(2), id: \.bundleID) { app in
@@ -762,20 +746,20 @@ private struct SwitchesRow: View {
                     HStack(spacing: 6) {
                         Text(switches.entries.count == 1 ? "A quick switch" : "\(switches.entries.count) quick switches")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.soft)
                         Text(names(apps))
                             .font(.system(size: 11.5))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.faint)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(Format.duration(switches.total))
                         .font(.system(size: 12).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.faint)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                         .frame(width: 12)
                 }
@@ -797,7 +781,7 @@ private struct SwitchesRow: View {
                             }
                     }
                 }
-                .padding(.leading, 64 + 12 + 3 + 12 + 26 + 12)
+                .padding(.leading, 64 + 12 + 9 + 12 + 26 + 12)
                 .padding(.trailing, 34)
                 .padding(.bottom, 10)
                 .transition(.opacity.combined(with: .move(edge: .top)))

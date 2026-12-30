@@ -46,75 +46,59 @@ struct AwardShareNumbers {
     }
 }
 
-/// The story: the award's medal over faint rings, what it's for, the week's numbers and the
-/// Eyezen mark.
+/// The story: the award's medal under open sky, what it's for, the week's numbers, and grass.
 struct AwardStoryView: View {
     let award: Award
     let numbers: AwardShareNumbers
-    var background = Color(hex: 0x132A4A)
 
     var body: some View {
-        ZStack(alignment: .top) {
-            background
-            ZStack {
-                ForEach([196.0, 160, 124], id: \.self) { radius in
-                    Circle()
-                        .stroke(.white.opacity(radius == 196 ? 0.05 : (radius == 160 ? 0.06 : 0.07)), lineWidth: 22)
-                        .frame(width: radius * 2, height: radius * 2)
-                }
-            }
-            .frame(width: 405, height: 405)
-            .offset(y: 110)
-
+        ZStack(alignment: .bottom) {
+            Paint.sky
+            Meadow(inks: .day, pitch: 7.5, fade: 22).frame(height: 190)
             VStack(spacing: 0) {
-                Text(numbers.count > 1 ? "Earned \(numbers.count) times" : "New award")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(MedalStyle.accent(award, dark: true))
-                PremiumMedal(award: award, count: numbers.count)
-                    .frame(width: 224, height: 249)
-                    .padding(.top, 38)
+                PremiumMedal(award: award, count: 0, reservesCountSpace: false)
+                    .frame(width: 250, height: 250)
                 Text(numbers.count > 1 ? "\(award.title) ×\(numbers.count)" : award.title)
-                    .font(.system(size: 38, weight: .semibold))
-                    .tracking(-0.7)
-                    .padding(.top, 48)
+                    .title(50)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 34)
                 Text(award.description)
-                    .font(.system(size: 15))
-                    .foregroundStyle(.white.opacity(0.78))
+                    .font(.system(size: 15.5))
+                    .foregroundStyle(.soft)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3)
                     .frame(maxWidth: 290)
                     .padding(.top, 10)
-                Spacer(minLength: 0)
                 HStack(spacing: 8) {
                     stat("\(numbers.breaks)", "breaks")
                     stat(Self.hours(numbers.focus), "focused")
                     stat(numbers.eyeScore.map(String.init) ?? "–", "eye score")
                 }
-                .padding(.vertical, 16)
-                .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) }
-                .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) }
-                HStack(spacing: 8) {
-                    EyezenMark(ring: Color(hex: 0x4ADE80), pupil: .white)
-                        .frame(width: 22, height: 22)
-                    Text("Eyezen").font(.system(size: 15, weight: .semibold))
+                .padding(.top, 30)
+                Spacer(minLength: 0)
+                HStack(spacing: 9) {
+                    EyezenMark(ring: Paint.cream, pupil: Paint.sun).frame(width: 22, height: 22)
+                    Text("Eyezen").title(19)
                     Spacer()
-                    Text("eyezen.dev").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.7))
+                    Text("eyezen.dev").font(.system(size: 13))
                 }
-                .padding(.top, 18)
+                .foregroundStyle(Paint.cream)
+                .padding(.horizontal, 16)
+                .frame(height: 46)
+                .background(Paint.ink, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
             }
-            .padding(.top, 54)
-            .padding(.horizontal, 34)
-            .padding(.bottom, 34)
+            .padding(.top, 62)
+            .padding(.horizontal, 30)
+            .padding(.bottom, 30)
         }
-        .foregroundStyle(.white)
+        .onPaint()
         .frame(width: 405, height: 720)
-        .environment(\.colorScheme, .dark)
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.system(size: 22, weight: .semibold)).monospacedDigit()
-            Text(label).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
+            Text(value).title(32).monospacedDigit()
+            Text(label).font(.system(size: 13)).foregroundStyle(.soft)
         }
         .frame(maxWidth: .infinity)
     }
@@ -135,45 +119,39 @@ struct AwardPostView: View {
         let goals = numbers.goals
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(award.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(RingPalette.focusText(.light))
+                Text(award.title).title(22)
                 Spacer()
                 Text(day.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(hex: 0x57534E))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.soft)
             }
             Spacer(minLength: 0)
-            RingsView(rings: day.rings(goals), lineWidth: 22, trackOpacity: 0.16)
-                .frame(width: 250, height: 250)
+            RingsView(rings: day.rings(goals), lineWidth: 19)
+                .frame(width: 270, height: 270)
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 8) {
-                stat("Focus", RingPalette.focusText(.light), Format.duration(day.focus))
-                stat("Rest", RingPalette.restText(.light), day.rested == 1 ? "1 break" : "\(day.rested) breaks")
-                stat("Eyes", RingPalette.eyesText(.light), day.eyeExercises == 1 ? "1 exercise" : "\(day.eyeExercises) exercises")
+                stat("Focus", RingPalette.focusText(.dark), Format.duration(day.focus))
+                stat("Rest", RingPalette.restText(.dark), day.rested == 1 ? "1 break" : "\(day.rested) breaks")
+                stat("Eyes", RingPalette.eyesText(.dark), day.eyeExercises == 1 ? "1 exercise" : "\(day.eyeExercises) exercises")
             }
-            HStack(spacing: 8) {
-                EyezenMark(ring: Color(hex: 0x16A34A), pupil: Color(hex: 0x1C1917))
-                    .frame(width: 20, height: 20)
-                Text("Eyezen").font(.system(size: 14, weight: .semibold))
+            HStack(spacing: 9) {
+                EyezenMark(ring: Paint.cream, pupil: Paint.sun).frame(width: 20, height: 20)
+                Text("Eyezen").title(18)
                 Spacer()
-                Text("eyezen.dev").font(.system(size: 12)).foregroundStyle(Color(hex: 0x57534E))
+                Text("eyezen.dev").font(.system(size: 13)).foregroundStyle(.soft)
             }
-            .padding(.top, 14)
-            .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0xE7E5E4)).frame(height: 1) }
-            .padding(.top, 20)
+            .padding(.top, 22)
         }
         .padding(34)
-        .foregroundStyle(Color(hex: 0x1C1917))
         .frame(width: 432, height: 540)
-        .background(Color(hex: 0xFAF9F6))
-        .environment(\.colorScheme, .light)
+        .onDisplay()
+        .background(Paint.ink)
     }
 
     private func stat(_ label: String, _ color: Color, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-            Text(value).font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(color)
+            Text(value).title(23).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -188,8 +166,8 @@ struct EyezenMark: View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             ZStack {
-                Circle().stroke(ring, lineWidth: size * 0.136).padding(size * 0.11)
-                Circle().fill(pupil).frame(width: size * 0.27, height: size * 0.27)
+                Circle().stroke(ring, lineWidth: size * 0.14).padding(size * 0.1)
+                Circle().fill(pupil).frame(width: size * 0.34, height: size * 0.34)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
@@ -202,10 +180,7 @@ enum AwardShareRenderer {
         let content: AnyView = layout == .story
             ? AnyView(AwardStoryView(award: award, numbers: numbers))
             : AnyView(AwardPostView(award: award, numbers: numbers))
-        let renderer = ImageRenderer(content: content)
-        renderer.proposedSize = ProposedViewSize(layout.size)
-        renderer.scale = layout.pixelWidth / layout.size.width
-        return renderer.nsImage
+        return FocusCardRenderer.picture(content, size: layout.size, scale: layout.pixelWidth / layout.size.width)
     }
 
     static func fileName(_ award: Award, layout: AwardShareLayout) -> String {
@@ -228,10 +203,10 @@ struct AwardShareSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Share your award").font(.system(size: 17, weight: .semibold))
+                    Text("Share your award").title(24)
                     Text(layout == .story ? "Sized for a story: 1080 × 1920." : "Sized for a post: 1080 × 1350, with the day's rings.")
                         .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                 }
                 Spacer()
                 Picker("Layout", selection: $layout) {
@@ -253,9 +228,7 @@ struct AwardShareSheet: View {
             }
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: layout.size.width * scale, height: previewHeight, alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.cardStroke))
-            .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
             .frame(maxWidth: .infinity)
 
             HStack(spacing: 10) {
@@ -284,6 +257,8 @@ struct AwardShareSheet: View {
         }
         .padding(22)
         .frame(width: 520)
+        .pageText()
+        .background(Theme.ground)
         .task(id: layout) {
             copied = false
             image = AwardShareRenderer.image(progress.award, numbers: numbers, layout: layout)

@@ -267,7 +267,7 @@ final class Preferences {
 
 /// What sits behind the break screen.
 enum BreakBackdrop: String, CaseIterable, Identifiable, Sendable {
-    /// Warm, dark paper for the ink: the break screen as it's designed.
+    /// The meadow, by day or by night: the break screen as it's designed. Stored as "paper", its first name.
     case paper
     case frosted, midnight, forest, dusk, ocean, photo
 
@@ -278,7 +278,7 @@ enum BreakBackdrop: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .paper: "Paper"
+        case .paper: "Meadow"
         case .frosted: "Frosted desktop"
         case .midnight: "Midnight"
         case .forest: "Forest"

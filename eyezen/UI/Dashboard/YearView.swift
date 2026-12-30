@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A year of day prints: a cell for every day, coloured by what you choose, the year's totals,
+/// A year of day prints: a dot for every day, coloured by what you choose, the year's totals,
 /// the day you pick drawn in full, your top apps week by week, and when in the week you work.
 struct YearView: View {
     @Binding var day: Date
@@ -31,10 +31,10 @@ struct YearView: View {
 
         var note: String {
             switch self {
-            case .top: "Each day in the colour of what you did most. Brighter days are longer days."
-            case .hours: "Brighter days are longer days at your Mac."
-            case .breaks: "Brighter days had more breaks."
-            case .rings: "The brightest days closed all three rings."
+            case .top: "Each day in the colour of what you did most. Bigger dots are longer days."
+            case .hours: "Bigger dots are longer days at your Mac."
+            case .breaks: "Bigger dots had more breaks."
+            case .rings: "The biggest dots closed all three rings."
             }
         }
 
@@ -42,9 +42,9 @@ struct YearView: View {
         var hue: Color? {
             switch self {
             case .top: nil
-            case .hours: Theme.accent
-            case .breaks: Theme.calm
-            case .rings: Color(hex: 0xFB923C)
+            case .hours: Paint.leaf
+            case .breaks: Paint.sun
+            case .rings: Paint.sky
             }
         }
 
@@ -62,7 +62,7 @@ struct YearView: View {
         }
 
         func color(of dayPrint: DayPrint) -> Color {
-            (hue ?? dayPrint.topCategory?.color ?? .gray).opacity(DayPrint.strength[level(of: dayPrint)])
+            hue ?? dayPrint.topCategory?.color ?? .gray
         }
     }
 
@@ -124,6 +124,7 @@ struct YearView: View {
                     ForEach(Mode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .tint(Paint.leafText)
                 .labelsHidden()
                 .fixedSize()
                 Spacer()
@@ -139,17 +140,17 @@ struct YearView: View {
                     .fixedSize()
                 }
                 Text(String(year))
-                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                    .font(.display(28)).monospacedDigit()
             }
 
             if let printYear {
                 YearCalendar(year: printYear, mode: mode, selected: $selected) { pickedDay = true }
                 legend(printYear)
-                Divider()
+                Hairline()
                 stats(printYear)
             }
         }
-        .card(padding: 16)
+        .display(padding: 20)
     }
 
     private func step(_ delta: Int) {
@@ -160,21 +161,23 @@ struct YearView: View {
 
     @ViewBuilder
     private func legend(_ printYear: PrintYear) -> some View {
-        HStack(spacing: 14) {
-            if let hue = mode.hue {
-                DayPrintLegend(hue: hue, showsBreak: false)
-            } else {
-                ForEach(topCategories(printYear), id: \.self) { category in
-                    HStack(spacing: 5) {
-                        RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(category.color).frame(width: 10, height: 10)
-                        Text(category.title)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 14) {
+                if let hue = mode.hue {
+                    DayPrintLegend(hue: hue, showsBreak: false)
+                } else {
+                    ForEach(topCategories(printYear), id: \.self) { category in
+                        HStack(spacing: 5) {
+                            Circle().fill(category.color).frame(width: 9, height: 9)
+                            Text(category.title)
+                        }
                     }
                 }
             }
-            Text(mode.note).foregroundStyle(.tertiary)
+            Text(mode.note).foregroundStyle(.faint)
         }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
+        .font(.system(size: 11.5))
+        .foregroundStyle(.soft)
     }
 
     private func topCategories(_ printYear: PrintYear) -> [ActivityCategory] {
@@ -201,11 +204,12 @@ struct YearView: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.display(29)).monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
             Text(label)
                 .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
         }
         .accessibilityElement(children: .combine)
     }
@@ -214,27 +218,30 @@ struct YearView: View {
 
     private var selectedCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(selected, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.system(size: 15, weight: .semibold))
-                if let selectedPrint, let number = model.collectionNumber(of: selectedPrint) {
-                    Text("Day \(number) of your collection")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(selected.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .title(22)
+                    if let selectedPrint, let number = model.collectionNumber(of: selectedPrint) {
+                        Text("Day \(number) of your collection")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.soft)
+                    }
                 }
                 Spacer()
                 Button("Show in Today") {
                     day = selected
                     model.dashboardRoute = .page(.today)
                 }
+                .buttonStyle(FlatButtonStyle(kind: .quiet, height: 30))
                 Button {
                     sharing = DayReport.make(model: model, day: selected)
                 } label: {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
+                .buttonStyle(FlatButtonStyle(height: 30))
                 .disabled(!(selectedPrint?.isCollected ?? false))
             }
-            .controlSize(.small)
 
             if let selectedPrint, selectedPrint.isCollected {
                 DayPrintStats(print: selectedPrint, valueSize: 18, labelSize: 11, spacing: 28)
@@ -262,22 +269,15 @@ struct YearView: View {
                             Spacer()
                             Text("\(Int((app.total / 60).rounded()))h")
                                 .font(.system(size: 11).monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                         }
-                        HStack(spacing: 1.5) {
+                        HStack(spacing: 0) {
                             ForEach(app.weeks.indices, id: \.self) { week in
                                 let hours = app.weeks[week] / 60
                                 let level = hours <= 0 ? 0 : hours < 2 ? 1 : hours < 5 ? 2 : hours < 10 ? 3 : 4
-                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                    .fill(Color.primary.opacity(0.07))
-                                    .overlay {
-                                        if level > 0 {
-                                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                                .fill(app.category.color.opacity(DayPrint.strength[level]))
-                                        }
-                                    }
+                                YearDot(level: level, color: app.category.color, room: 9)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 16)
+                                    .frame(height: 12)
                                     .help("Week \(week + 1): \(Format.duration(app.weeks[week] * 60))")
                             }
                         }
@@ -306,7 +306,7 @@ struct YearView: View {
                             let hour = DayPrint.clockHour(ofColumn: column)
                             Text(hour.isMultiple(of: 6) ? DayPrintGrid.axisLabel(hour) : "")
                                 .font(.system(size: 9.5))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                                 .fixedSize()
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -315,20 +315,13 @@ struct YearView: View {
                         HStack(spacing: 3) {
                             Text(symbols[printYear.weekdays[row]])
                                 .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                                 .frame(width: 30, alignment: .leading)
                             ForEach(0..<DayPrint.hourCount, id: \.self) { column in
                                 let minutes = printYear.rhythm[row][column]
                                 let share = peak > 0 ? minutes / peak : 0
                                 let level = minutes <= 0 ? 0 : share < 0.25 ? 1 : share < 0.5 ? 2 : share < 0.75 ? 3 : 4
-                                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                                    .fill(Color.primary.opacity(0.07))
-                                    .overlay {
-                                        if level > 0 {
-                                            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                                                .fill(Theme.accent.opacity(DayPrint.strength[level]))
-                                        }
-                                    }
+                                YearDot(level: level, color: Paint.leaf, room: 15)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .help("\(symbols[printYear.weekdays[row]]), \(DayPrintGrid.hourName(column)): \(Int((minutes / 60).rounded())) hours this year")
                             }
@@ -352,7 +345,21 @@ extension DayReport: Identifiable {
     var id: Date { day }
 }
 
-/// The year's calendar: a column per week, a row per weekday, a cell per day.
+/// A dot sized by its level, in at most `room` points.
+private struct YearDot: View {
+    let level: Int
+    let color: Color
+    let room: CGFloat
+
+    var body: some View {
+        Circle().fill(level > 0 ? color : Theme.unlit)
+            .scaleEffect(DotScale.size(level))
+            .frame(maxWidth: room, maxHeight: room)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The year's calendar: a column per week, a row per weekday, a dot per day.
 struct YearCalendar: View {
     let year: PrintYear
     let mode: YearView.Mode
@@ -385,7 +392,7 @@ struct YearCalendar: View {
                 ForEach(year.weeks.indices, id: \.self) { column in
                     Text(year.months[column].map { monthSymbols[$0 - 1] } ?? "")
                         .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .fixedSize()
                         .frame(width: cell, alignment: .leading)
                 }
@@ -396,7 +403,7 @@ struct YearCalendar: View {
                     ForEach(0..<7, id: \.self) { row in
                         Text(row.isMultiple(of: 2) ? symbols[year.weekdays[row]] : "")
                             .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.soft)
                             .frame(width: labelWidth, height: cell, alignment: .leading)
                     }
                 }
@@ -417,7 +424,7 @@ struct YearCalendar: View {
 
     @ViewBuilder
     private func dayCell(_ day: PrintYear.Day?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: max(2, cell * 0.22), style: .continuous)
+        let shape = Rectangle()
         if let day {
             if let dayPrint = day.print, day.isCollected {
                 let isSelected = Calendar.current.isDate(day.date, inSameDayAs: selected)
@@ -425,10 +432,10 @@ struct YearCalendar: View {
                     selected = day.date
                     onPick()
                 } label: {
-                    shape.fill(Color.primary.opacity(0.07))
-                        .overlay { shape.fill(mode.color(of: dayPrint)) }
-                        .overlay { if isSelected { shape.strokeBorder(Color.primary, lineWidth: 1.5) } }
+                    Circle().fill(mode.color(of: dayPrint))
+                        .frame(width: size(mode.level(of: dayPrint)), height: size(mode.level(of: dayPrint)))
                         .frame(width: cell, height: cell)
+                        .overlay { if isSelected { Circle().strokeBorder(Paint.cream, lineWidth: 1.5).padding(-2.5) } }
                         .contentShape(shape)
                 }
                 .buttonStyle(.plain)
@@ -436,12 +443,15 @@ struct YearCalendar: View {
                 .accessibilityLabel(Self.describe(day.date, dayPrint))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             } else if day.isFuture {
-                shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                Circle().fill(Theme.unlit.opacity(0.5))
+                    .frame(width: size(0) * 0.7, height: size(0) * 0.7)
                     .frame(width: cell, height: cell)
                     .accessibilityHidden(true)
             } else {
-                shape.fill(Color.primary.opacity(0.07))
+                Circle().fill(Theme.unlit)
+                    .frame(width: size(0), height: size(0))
                     .frame(width: cell, height: cell)
+                    .contentShape(Rectangle())
                     .help("\(day.date.formatted(.dateTime.weekday(.wide).day().month(.wide))): nothing collected")
                     .accessibilityHidden(true)
             }
@@ -449,6 +459,8 @@ struct YearCalendar: View {
             Color.clear.frame(width: cell, height: cell)
         }
     }
+
+    private func size(_ level: Int) -> CGFloat { (cell + gap * 0.7) * DotScale.size(level) }
 
     private static func describe(_ date: Date, _ dayPrint: DayPrint) -> String {
         var parts = ["\(date.formatted(.dateTime.weekday(.wide).day().month(.wide))): \(Format.duration(dayPrint.activeMinutes * 60)) active"]

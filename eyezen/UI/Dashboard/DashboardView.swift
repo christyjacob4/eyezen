@@ -47,6 +47,8 @@ struct DashboardView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
+                .background { Theme.sidebar.ignoresSafeArea() }
+                .onDisplay()
                 .toolbar(removing: .sidebarToggle)
                 .background(SidebarLock())
                 // Last, or the split view doesn't see it.
@@ -66,12 +68,16 @@ struct DashboardView: View {
             // A page gets the room beside the sidebar and no more. Left to ask for its own width, a
             // wide one would push the sidebar off the window's edge.
             .frame(minWidth: Self.minimumPageWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .pageText()
+            .background { Theme.ground.ignoresSafeArea() }
             .toolbar {
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
                     ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
                 }
             }
         }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .toolbar(removing: .title)
         .frame(minWidth: Self.minimumWidth, minHeight: 600)
         // An award earned while Eyezen ran, shown once the dashboard is open.
         .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
@@ -104,7 +110,7 @@ struct DashboardView: View {
                     withAnimation(Self.swap) { model.closeSettings() }
                 } label: {
                     Label("Dashboard", systemImage: "chevron.left")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                 }
                 .buttonStyle(.plain)
                 .help("Back to the dashboard (Esc)")
@@ -112,19 +118,23 @@ struct DashboardView: View {
 
                 Section("Settings") {
                     ForEach(SettingsPane.allCases) { pane in
-                        Label(pane.title, systemImage: pane.symbol).tag(DashboardRoute.settings(pane))
+                        HStack {
+                            SidebarLabel(title: pane.title, symbol: pane.symbol)
+                            Spacer(minLength: 0)
+                        }
+                        .tag(DashboardRoute.settings(pane))
                     }
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else {
                 ForEach(Page.allCases) { page in
                     HStack {
-                        Label(page.title, systemImage: page.symbol)
+                        SidebarLabel(title: page.title, symbol: page.symbol)
                         Spacer(minLength: 0)
                         if (page == .activity || page == .awards) && !model.license.isUnlocked {
                             Image(systemName: "lock.fill")
                                 .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.faint)
                                 .help("Part of Eyezen Pro")
                         }
                     }
@@ -133,8 +143,9 @@ struct DashboardView: View {
                 .transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if !inSettings {
                     SidebarProButton()
                         .transition(.opacity)
@@ -146,6 +157,22 @@ struct DashboardView: View {
                 SidebarTimer()
             }
             .padding(12)
+        }
+    }
+}
+
+/// A sidebar row's words and symbol: dark on the green of the selected row, light otherwise.
+private struct SidebarLabel: View {
+    let title: String
+    let symbol: String
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        let selected = prominence == .increased
+        Label {
+            Text(title).foregroundStyle(selected ? Paint.ink : Paint.cream)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(selected ? Paint.ink : Paint.leaf)
         }
     }
 }
@@ -190,7 +217,7 @@ private struct SidebarSettingsButton: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
-                .background(.primary.opacity(hovering ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(.primary.opacity(hovering ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -242,32 +269,30 @@ private struct SidebarTimer: View {
 
     var body: some View {
         let engine = model.engine
-        HStack(spacing: 10) {
-            ProgressRing(progress: engine.progress, lineWidth: 4,
-                         tint: engine.isPaused ? Theme.warning : (engine.isOnBreak ? Theme.calm : Theme.accent))
-                .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(engine.phase == .idle ? "Ready" : Format.clock(engine.remaining))
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                Text(subtitle)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(engine.phase == .idle ? "Ready" : Format.clock(engine.remaining))
+                        .title(23)
+                        .monospacedDigit()
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.soft)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    model.togglePause()
+                } label: {
+                    Image(systemName: engine.pauseReasons.contains(.manual) || engine.phase == .idle ? "play.fill" : "pause.fill")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(FlatButtonStyle(kind: .ink, height: 30))
+                .disabled(engine.isOnBreak || (engine.isPaused && !engine.pauseReasons.contains(.manual)))
             }
-            Spacer(minLength: 0)
-            Button {
-                model.togglePause()
-            } label: {
-                Image(systemName: engine.pauseReasons.contains(.manual) || engine.phase == .idle ? "play.fill" : "pause.fill")
-                    .font(.system(size: 11))
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .disabled(engine.isOnBreak || (engine.isPaused && !engine.pauseReasons.contains(.manual)))
+            DotCountdown(remaining: engine.phase == .idle ? 1 : 1 - engine.progress, count: 20, perRow: 20, maxDot: 6)
         }
-        .padding(10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .block(engine.isPaused ? Paint.sun : engine.phase == .focus ? Paint.leaf : Paint.sky, padding: 12)
     }
 
     private var subtitle: String {
@@ -288,17 +313,17 @@ struct DashboardPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: 26, weight: .semibold))
+                        .title(46)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 14))
+                            .foregroundStyle(.soft)
                     }
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, 8)
                 content
             }
             .padding(28)

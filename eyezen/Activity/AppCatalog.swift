@@ -41,17 +41,17 @@ enum ActivityCategory: String, CaseIterable, Identifiable, Sendable {
 
     var color: Color {
         switch self {
-        case .coding: Color(hex: 0x22C55E)
-        case .writing: Color(hex: 0xF59E0B)
-        case .design: Color(hex: 0xEC4899)
-        case .ai: Color(hex: 0x6366F1)
-        case .planning: Color(hex: 0xF97316)
-        case .communication: Color(hex: 0x3B82F6)
-        case .meetings: Color(hex: 0x8B5CF6)
-        case .research: Color(hex: 0x06B6D4)
-        case .entertainment: Color(hex: 0xEF4444)
-        case .utilities: Color(hex: 0x78716C)
-        case .other: Color(hex: 0x94A3B8)
+        case .coding: Color(hex: 0x25B35F)
+        case .writing: Color(hex: 0xF2B40E)
+        case .design: Color(hex: 0xF07DB8)
+        case .ai: Color(hex: 0x7580F5)
+        case .planning: Color(hex: 0xF58A3C)
+        case .communication: Color(hex: 0x5B93F2)
+        case .meetings: Color(hex: 0xA583F0)
+        case .research: Color(hex: 0x2FB6C4)
+        case .entertainment: Color(hex: 0xF0695A)
+        case .utilities: Color(hex: 0x86918B)
+        case .other: Color(hex: 0xA3AEA8)
         }
     }
 }

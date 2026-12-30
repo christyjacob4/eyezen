@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One day as a strip: focus coloured by category, breaks as small ticks above it.
+/// One day as a strip of dots, each column a slice of time in the colour of what had most of it,
+/// with breaks marked above.
 struct RhythmRibbon: View {
     let records: [SegmentRecord]
     let breaks: [Date]
@@ -8,11 +9,17 @@ struct RhythmRibbon: View {
     var stripHeight: CGFloat = 28
     var showsHours = true
     var tickColor: Color = Theme.calm
-    var trackColor: Color = .primary.opacity(0.06)
-    var labelColor: Color = .secondary
+    var trackColor: Color = Theme.unlit
+    var labelColor: Color = Theme.quiet
     var labelSize: CGFloat = 10
 
-    private var tickArea: CGFloat { breaks.isEmpty ? 0 : max(8, stripHeight * 0.32) }
+    private var pitch: CGFloat { Self.pitch(height: stripHeight) }
+    private var tickArea: CGFloat { breaks.isEmpty ? 0 : pitch * 1.5 }
+
+    /// Two rows of dots in a slim strip, up to six in a tall one.
+    static func pitch(height: CGFloat) -> CGFloat {
+        height / CGFloat(min(6, max(2, Int((height / 7).rounded()))))
+    }
 
     var body: some View {
         VStack(spacing: 5) {
@@ -27,33 +34,14 @@ struct RhythmRibbon: View {
     // MARK: Drawing
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
-        let strip = CGRect(x: 0, y: tickArea, width: size.width, height: stripHeight)
-        let radius = min(8, stripHeight / 3)
-        let track = Path(roundedRect: strip, cornerRadius: radius, style: .continuous)
-        context.fill(track, with: .color(trackColor))
-
-        context.drawLayer { layer in
-            layer.clip(to: track)
-            for block in Self.blocks(records, in: range) {
-                let x0 = x(block.start, width: size.width)
-                let x1 = max(x0 + 1.5, x(block.end, width: size.width))
-                let rect = CGRect(x: x0, y: strip.minY, width: x1 - x0, height: strip.height)
-                layer.fill(Path(rect), with: .linearGradient(
-                    Gradient(colors: [block.category.color, block.category.color.opacity(0.78)]),
-                    startPoint: CGPoint(x: rect.midX, y: rect.minY), endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
-            }
-            // A soft highlight along the top edge gives the strip some depth.
-            layer.fill(Path(CGRect(x: 0, y: strip.minY, width: size.width, height: strip.height * 0.4)),
-                       with: .linearGradient(Gradient(colors: [.white.opacity(0.16), .white.opacity(0)]),
-                                             startPoint: CGPoint(x: 0, y: strip.minY),
-                                             endPoint: CGPoint(x: 0, y: strip.minY + strip.height * 0.4)))
-        }
-
+        let blocks = Self.blocks(records, in: range).map { (start: $0.start, end: $0.end, color: Optional($0.category.color)) }
+        DotStrip.draw(blocks, in: context, rect: CGRect(x: 0, y: tickArea, width: size.width, height: stripHeight), pitch: pitch,
+                      range: range, unlit: trackColor)
+        var ticks = Path()
         for time in breaks where range.contains(time) {
-            let cx = x(time, width: size.width)
-            let tick = CGRect(x: cx - 1.75, y: 0, width: 3.5, height: tickArea - 3)
-            context.fill(Path(roundedRect: tick, cornerRadius: 1.75), with: .color(tickColor))
+            ticks.addDot(CGPoint(x: DotStrip.snap(x(time, width: size.width), width: size.width, pitch: pitch), y: pitch * 0.5), pitch * 0.86)
         }
+        context.fill(ticks, with: .color(tickColor))
     }
 
     private func x(_ date: Date, width: CGFloat) -> CGFloat {
@@ -64,7 +52,7 @@ struct RhythmRibbon: View {
 
     private var hourLabels: some View {
         GeometryReader { geo in
-            let hours = Self.labelHours(in: range, width: geo.size.width)
+            let hours = Self.labelHours(in: range, width: geo.size.width, spacing: max(48, labelSize * 5.2))
             ZStack(alignment: .topLeading) {
                 ForEach(hours, id: \.self) { date in
                     Text(date, format: .dateTime.hour())
@@ -105,10 +93,10 @@ struct RhythmRibbon: View {
     }
 
     /// Whole hours to label, spaced so they don't collide.
-    static func labelHours(in range: ClosedRange<Date>, width: CGFloat, calendar: Calendar = .current) -> [Date] {
+    static func labelHours(in range: ClosedRange<Date>, width: CGFloat, spacing: CGFloat = 48, calendar: Calendar = .current) -> [Date] {
         let span = range.upperBound.timeIntervalSince(range.lowerBound) / 3600
         guard span > 0, width > 0 else { return [] }
-        let step = [1, 2, 3, 4, 6].first { width / CGFloat(span / Double($0)) >= 48 } ?? 6
+        let step = [1, 2, 3, 4, 6].first { width / CGFloat(span / Double($0)) >= spacing } ?? 6
         var hours: [Date] = []
         var cursor = calendar.dateInterval(of: .hour, for: range.lowerBound)?.start ?? range.lowerBound
         if cursor < range.lowerBound { cursor = cursor.addingTimeInterval(3600) }
@@ -138,17 +126,58 @@ struct RhythmRibbon: View {
     }
 }
 
+/// Time as columns of dots. A column takes the colour of whatever had most of its slice, and
+/// slices where nothing happened are small, unlit dots.
+enum DotStrip {
+    static func columns(_ width: CGFloat, pitch: CGFloat) -> Int { max(1, Int(width / pitch)) }
+
+    /// The middle of the column that `x` falls in.
+    static func snap(_ x: CGFloat, width: CGFloat, pitch: CGFloat) -> CGFloat {
+        let count = columns(width, pitch: pitch), step = width / CGFloat(count)
+        return (CGFloat(min(count - 1, max(0, Int(x / step)))) + 0.5) * step
+    }
+
+    /// `blocks` in time order, with a nil colour for time that's drawn quietly.
+    static func draw(_ blocks: [(start: Date, end: Date, color: Color?)], in context: GraphicsContext, rect: CGRect, pitch: CGFloat,
+                     range: ClosedRange<Date>, unlit: Color) {
+        let count = columns(rect.width, pitch: pitch), step = rect.width / CGFloat(count)
+        let rows = max(1, Int((rect.height / pitch).rounded()))
+        let slice = range.upperBound.timeIntervalSince(range.lowerBound) / Double(count)
+        guard slice > 0 else { return }
+        var empty = Path()
+        for column in 0..<count {
+            let from = range.lowerBound.addingTimeInterval(Double(column) * slice), to = from.addingTimeInterval(slice)
+            var best: (time: TimeInterval, index: Int)?
+            for (index, block) in blocks.enumerated() where block.start < to && block.end > from {
+                let time = min(block.end, to).timeIntervalSince(max(block.start, from))
+                if time > (best?.time ?? 0) { best = (time, index) }
+            }
+            let x = rect.minX + (CGFloat(column) + 0.5) * step
+            // Under a quarter of the slice isn't enough to light it.
+            let block = best.flatMap { $0.time >= slice * 0.25 ? blocks[$0.index] : nil }
+            if let block {
+                var dots = Path()
+                for row in 0..<rows { dots.addDot(CGPoint(x: x, y: rect.minY + (CGFloat(row) + 0.5) * pitch), pitch * (block.color == nil ? 0.5 : 0.86)) }
+                context.fill(dots, with: .color(block.color ?? unlit))
+            } else {
+                for row in 0..<rows { empty.addDot(CGPoint(x: x, y: rect.minY + (CGFloat(row) + 0.5) * pitch), pitch * 0.28) }
+            }
+        }
+        context.fill(empty, with: .color(unlit))
+    }
+}
+
 /// The categories that appear in a set of records, as a small colour key.
 struct CategoryLegend: View {
     let categories: [ActivityCategory]
-    var labelColor: Color = .secondary
+    var labelColor: Color = Theme.quiet
     var size: CGFloat = 11
 
     var body: some View {
         HStack(spacing: 12) {
             ForEach(categories) { category in
                 HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    Circle()
                         .fill(category.color)
                         .frame(width: size * 0.75, height: size * 0.75)
                     Text(category.title)
