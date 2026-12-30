@@ -61,19 +61,19 @@ const seg = (start: string, end: string, category: Category, app: string): Segme
 
 export const sampleDay: DayData = {
   segments: [
-    seg("9:04", "9:10", "communication", "Slack"),
-    seg("9:10", "9:40", "coding", "Xcode"),
+    seg("9:04", "9:10", "communication", "Mail"),
+    seg("9:10", "9:40", "writing", "Word"),
     // The longest unbroken stretch: 9:52 to 11:34, 1h 42m.
-    seg("9:52", "11:18", "coding", "Xcode"),
+    seg("9:52", "11:18", "writing", "Word"),
     seg("11:18", "11:30", "browsing", "Chrome"),
-    seg("11:30", "11:34", "coding", "Ghostty"),
+    seg("11:30", "11:34", "writing", "Excel"),
     seg("12:00", "12:25", "meetings", "Zoom"),
-    seg("13:20", "13:52", "design", "Figma"),
+    seg("13:20", "13:52", "design", "Keynote"),
     seg("13:52", "13:57", "communication", "Slack"),
     seg("14:30", "14:56", "writing", "Notion"),
     seg("14:56", "15:10", "browsing", "Chrome"),
     seg("15:10", "15:34", "entertainment", "YouTube"),
-    seg("16:30", "16:56", "coding", "Ghostty"),
+    seg("16:30", "16:56", "writing", "Excel"),
     seg("16:56", "17:00", "other", "Finder"),
     seg("17:30", "17:48", "entertainment", "YouTube"),
   ],
@@ -185,6 +185,8 @@ export const dayStats = {
       100,
   ), // 64
   topDistraction: { domain: "youtube.com", minutes: 42 },
+  /** The app you kept going back to, and how often in each hour from 9 AM to 5 PM. */
+  mostChecked: { app: "Mail", byHour: [4, 1, 2, 3, 4, 6, 2, 1, 1] },
   screenTime: 6 * 60 + 26,
   firstActive: sampleDay.segments[0].start,
   /** Recent daily average, for "vs. your average". */
@@ -212,17 +214,9 @@ export const sampleRings = {
 
 export const topSites = [
   { domain: "youtube.com", minutes: 42 },
-  { domain: "github.com", minutes: 14 },
-  { domain: "developer.apple.com", minutes: 12 },
+  { domain: "wikipedia.org", minutes: 14 },
+  { domain: "medium.com", minutes: 12 },
 ];
-
-export const claudeSessions = [
-  { project: "eyezen", title: "Add a rhythm ribbon to the dashboard", minutes: 72 },
-  { project: "website", title: "Build the Focus Card share image", minutes: 41 },
-  { project: "dotfiles", title: "Speed up zsh startup", minutes: 17 },
-];
-
-export const claudeTotal = claudeSessions.reduce((sum, s) => sum + s.minutes, 0); // 130
 
 /** Small deterministic PRNG so server and client render the same "random" data. */
 function mulberry32(seed: number) {

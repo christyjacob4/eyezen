@@ -103,7 +103,7 @@ export function Waits() {
             <Down />
             <Wires side="in" className="hidden xl:block" />
             <div className="flex size-[230px] flex-col items-center justify-center rounded-[18px] self-center bg-leaf text-center xl:mx-0">
-              <Mark plain className="size-[104px]" />
+              <Mark className="size-[104px]" />
               <p className="display mt-4 text-[28px] leading-none tracking-[-0.035em]">Eyezen</p>
               <p className="mt-2 text-[16px] text-ink/85">Holds your timer</p>
             </div>

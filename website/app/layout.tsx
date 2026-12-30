@@ -36,7 +36,7 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-const title = "Eyezen: look up every 20 minutes";
+const title = "Eyezen: give your eyes somewhere to go";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

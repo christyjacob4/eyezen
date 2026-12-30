@@ -2,13 +2,13 @@ import { CountUp } from "@/components/motion/count-up";
 import {
   blocks,
   breaksDue,
-  claudeSessions,
-  claudeTotal,
   dayStats,
+  distractionShare,
   formatMinutes,
   minutesPerHour,
   peakLabel,
   sampleDay,
+  topApps,
   vsAverage,
 } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
@@ -45,8 +45,17 @@ function InsightCard({
 }
 
 const quiet = "rgb(23 33 28 / 0.35)";
+const runs = blocks(sampleDay);
 /** The day's unbroken stretches, in order. */
-const stretches = blocks(sampleDay).map((b) => b.end - b.start);
+const stretches = runs.map((b) => b.end - b.start);
+/** And the times between them. */
+const away = runs.slice(1).map((b, i) => ({ start: runs[i].end, minutes: b.start - runs[i].end }));
+const longestAway = away.reduce((best, gap) => (gap.minutes > best.minutes ? gap : best));
+const top = topApps[0];
+const topByHour = minutesPerHour({ ...sampleDay, segments: sampleDay.segments.filter((s) => s.app === top.app) }, 6 * 60, 22 * 60).map((h) => h.minutes);
+/** 9 AM to 5 PM, set in the chart's 6 AM to 10 PM. */
+const checks = [0, 0, 0, ...dayStats.mostChecked.byHour, 0, 0, 0, 0];
+const clock = (minutes: number) => `${((Math.floor(minutes / 60) + 11) % 12) + 1}:${String(minutes % 60).padStart(2, "0")} ${minutes < 720 ? "AM" : "PM"}`;
 
 export function InsightCards({ delay = 0 }: { delay?: number }) {
   const at = (i: number) => delay + i * 80;
@@ -84,23 +93,50 @@ export function InsightCards({ delay = 0 }: { delay?: number }) {
         <DotBar fraction={dayStats.breaksTaken / breaksDue} count={breaksDue} unlit={quiet} delay={at(3)} className="max-w-[210px]" />
       </InsightCard>
       <InsightCard
-        paint="bg-sky"
-        title="vs. your average"
-        value={<CountUp value={vsAverage} prefix="+" suffix="%" delay={at(4) + 150} />}
-        detail={`${formatMinutes(dayStats.focus)} focused against ${formatMinutes(dayStats.average)} a day`}
+        paint="bg-leaf"
+        title="Most used app"
+        value={top.app}
+        detail={`${formatMinutes(top.minutes)}, ${Math.round((top.minutes / dayStats.screenTime) * 100)}% of your screen time`}
         delay={at(4)}
       >
-        <DotBar fraction={dayStats.average / most} count={27} color="rgb(23 33 28 / 0.4)" unlit={quiet} delay={at(4)} />
-        <DotBar fraction={dayStats.focus / most} count={27} unlit={quiet} delay={at(4) + 120} />
+        <DotColumns values={topByHour} strong={(minutes) => minutes === Math.max(...topByHour)} delay={at(4)} />
+      </InsightCard>
+      <InsightCard
+        paint="bg-sun"
+        title="Top distraction"
+        value={dayStats.topDistraction.domain}
+        detail={`${formatMinutes(dayStats.topDistraction.minutes)}, ${distractionShare}% of your screen time`}
+        delay={at(5)}
+      >
+        <DotBar fraction={distractionShare / 100} count={27} unlit={quiet} delay={at(5)} />
+      </InsightCard>
+      <InsightCard
+        paint="bg-sky"
+        title="vs. your average"
+        value={<CountUp value={vsAverage} prefix="+" suffix="%" delay={at(6) + 150} />}
+        detail={`${formatMinutes(dayStats.focus)} focused against ${formatMinutes(dayStats.average)} a day`}
+        delay={at(6)}
+      >
+        <DotBar fraction={dayStats.average / most} count={27} color="rgb(23 33 28 / 0.4)" unlit={quiet} delay={at(6)} />
+        <DotBar fraction={dayStats.focus / most} count={27} unlit={quiet} delay={at(6) + 120} />
       </InsightCard>
       <InsightCard
         paint="bg-leaf"
-        title="Claude Code"
-        value={<CountUp value={claudeTotal} format="duration" delay={at(5) + 150} />}
-        detail={`active across ${claudeSessions.length} sessions`}
-        delay={at(5)}
+        title="Most checked"
+        value={dayStats.mostChecked.app}
+        detail={`you switched to it ${checks.reduce((a, b) => a + b, 0)} times`}
+        delay={at(7)}
       >
-        <DotColumns values={claudeSessions.map((s) => s.minutes)} strong={(_, i) => i === 0} delay={at(5)} />
+        <DotColumns values={checks} strong={(times) => times === Math.max(...checks)} delay={at(7)} />
+      </InsightCard>
+      <InsightCard
+        paint="bg-sun"
+        title="Longest time away"
+        value={<CountUp value={longestAway.minutes} format="duration" delay={at(8) + 150} />}
+        detail={`${clock(longestAway.start)} – ${clock(longestAway.start + longestAway.minutes)}`}
+        delay={at(8)}
+      >
+        <DotColumns values={away.map((gap) => gap.minutes)} strong={(minutes) => minutes === longestAway.minutes} delay={at(8)} />
       </InsightCard>
     </div>
   );

@@ -1,41 +1,52 @@
 import AppKit
 import CoreGraphics
 
-// Renders the Eyezen app icon on the macOS icon grid (824pt squircle on a 1024 canvas): the sun
-// in a ring of twenty dots, one for each second of a break. It's also an iris and its pupil.
+// Renders the Eyezen app icon on the macOS icon grid (824pt squircle on a 1024 canvas): lines,
+// like text on a screen, that loosen into dots. `website/lib/mark.ts` draws the same shape.
 func render(size px: Int) -> Data {
     let s = CGFloat(px) / 1024
     let ctx = CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    ctx.scaleBy(x: s, y: s)
+    // From the top left, as the website draws it.
+    ctx.translateBy(x: 0, y: CGFloat(px))
+    ctx.scaleBy(x: s, y: -s)
     func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255, alpha: a)
     }
-    func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ fill: CGColor) {
-        ctx.setFillColor(fill)
-        ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
-    }
-    let ink = color(0x17211C), leaf = color(0x25B35F), sun = color(0xFFDC3D)
+    let ink = color(0x17211C), cream = color(0xFFF9EC)
 
     let tile = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil)
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: -10 * s), blur: 24 * s, color: color(0x000000, 0.22))
-    ctx.addPath(tile); ctx.setFillColor(leaf); ctx.fillPath()
+    ctx.addPath(tile); ctx.setFillColor(ink); ctx.fillPath()
     ctx.restoreGState()
 
-    if px <= 32 {
-        // Twenty dots would blur together this small, so the ring is drawn whole.
-        ctx.setStrokeColor(ink)
-        ctx.setLineWidth(px <= 16 ? 118 : 96)
-        ctx.strokeEllipse(in: CGRect(x: 512 - 248, y: 512 - 248, width: 496, height: 496))
-        disc(512, 512, px <= 16 ? 112 : 118, sun)
-    } else {
-        for index in 0..<20 {
-            let angle = CGFloat(index) / 20 * 2 * .pi
-            disc(512 + 288 * sin(angle), 512 + 288 * cos(angle), 34, ink)
+    // Fewer, bolder lines the smaller it's shown.
+    let small = px <= 32
+    let rows = small ? 5 : px <= 64 ? 7 : 11
+    let radius: CGFloat = small ? 330 : 304
+    let pitch = radius * 2 / CGFloat(rows)
+    let r = pitch * (small ? 0.36 : 0.34)
+    ctx.setFillColor(cream); ctx.setStrokeColor(cream)
+    ctx.setLineWidth(r * 2); ctx.setLineCap(.round)
+    for row in 0..<rows {
+        let up = (CGFloat(row) + 0.5) * pitch - radius
+        let half = sqrt(radius * radius - up * up)
+        // Where this line lets go of its end.
+        let go = -radius * 0.12 + sin(CGFloat(row) * 1.9) * radius * 0.1
+        let from = r - half, to = min(go, half - r)
+        if to > from {
+            ctx.move(to: CGPoint(x: 512 + from, y: 512 + up))
+            ctx.addLine(to: CGPoint(x: 512 + to, y: 512 + up))
+            ctx.strokePath()
         }
-        disc(512, 512, 150, sun)
+        var x = to > from ? to + pitch : from
+        while x < half - r * 0.3 {
+            let size = r * (1.18 - 0.86 * min(1, max(0, (x - go) / (radius * 1.15))))
+            ctx.fillEllipse(in: CGRect(x: 512 + x - size, y: 512 + up - size, width: size * 2, height: size * 2))
+            x += pitch
+        }
     }
     return NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
 }

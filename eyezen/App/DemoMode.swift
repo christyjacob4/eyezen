@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 /// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
 /// `panel` runs the timer a few minutes in and shows the menu bar panel in a window, for snapshots.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
+/// `insightsrender` does the same for every insight card, from an ordinary day at a desk.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
 /// `tabprobe` asks each running browser whether its front window is private, and prints only that.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
@@ -301,6 +302,7 @@ enum DemoMode {
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
             case "menubarrender": renderStatus(model)
+            case "insightsrender": renderInsights()
             case "siteicons": showSiteIcons(model)
             case "tabprobe": probeTabs()
             case "breakrender": renderBreak(model)
@@ -472,12 +474,13 @@ enum DemoMode {
         }
 
         // The item in each state, on a light and a dark menu bar.
-        let items: [(EyePose, String?)] = [
+        let items: [(TimerMark, String?)] = [
             (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), "12:20"),
             (.make(phase: .focus, paused: false, remaining: 42, duration: 1200), "00:42"),
             (.make(phase: .focus, paused: true, remaining: 740, duration: 1200), "12:20"),
             (.make(phase: .rest(.short), paused: false, remaining: 14, duration: 20), "00:14"),
-            (.make(phase: .focus, paused: false, remaining: 600, duration: 1200, ringsClosed: true), "10:00"),
+            (.make(phase: .focus, paused: false, remaining: 1200, duration: 1200), "20:00"),
+            (.make(phase: .focus, paused: false, remaining: 300, duration: 1200), "05:00"),
             (.make(phase: .idle, paused: false, remaining: 0, duration: 0), nil),
             (.make(phase: .focus, paused: false, remaining: 740, duration: 1200), nil),
         ]
@@ -485,7 +488,7 @@ enum DemoMode {
             ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
                 HStack(spacing: 22) {
                     ForEach(items.indices, id: \.self) { index in
-                        StatusItemLabel(pose: items[index].0, time: items[index].1)
+                        StatusItemLabel(mark: items[index].0, time: items[index].1)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -495,6 +498,39 @@ enum DemoMode {
             }
         }
         write("menubar-items", strip, scale: 4)
+    }
+
+    /// Every insight card, from a day of writing, with a few calls, a long lunch and a late finish.
+    private static func renderInsights() {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let url = URL(fileURLWithPath: directory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: .now)
+        func record(_ start: Double, _ minutes: Double, _ app: String, _ category: ActivityCategory, domain: String? = nil) -> SegmentRecord {
+            let from = midnight + start * 60
+            return SegmentRecord(start: from, end: from + minutes * 60, bundleID: "demo.\(app)", appName: app, domain: domain, category: category)
+        }
+        var records = [record(8 * 60 + 52, 6, "Calendar", .planning)]
+        for index in 0..<9 {
+            records.append(record(9 * 60 + Double(index) * 20, 17, "Word", .writing))
+            records.append(record(9 * 60 + 17 + Double(index) * 20, 3, "Mail", .communication))
+        }
+        records += [record(13 * 60 + 14, 38, "Keynote", .design), record(13 * 60 + 52, 0.2, "Preview", .research),
+                    record(14 * 60, 30, "Zoom", .meetings), record(14 * 60 + 30, 24, "Safari", .entertainment, domain: "youtube.com"),
+                    record(15 * 60 + 10, 52, "Word", .writing), record(16 * 60 + 2, 4, "Mail", .communication), record(16 * 60 + 6, 31, "Excel", .writing)]
+        let insights = DayInsights.make(.init(records: records, breaksTaken: 14, breaksDue: 15, focus: 5.2 * 3600, averageFocus: 4.4 * 3600), calendar: calendar)
+        let grid = LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+            ForEach(Array(insights.enumerated()), id: \.element.id) { index, insight in InsightCard(insight: insight, index: index) }
+        }
+        .padding(16)
+        .frame(width: 880)
+        .background(Paint.cream)
+        .environment(\.colorScheme, .light)
+        let renderer = ImageRenderer(content: grid)
+        renderer.scale = 2
+        guard let image = renderer.cgImage, let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+        try? data.write(to: url.appending(path: "insights.png"))
     }
 
     /// Renders the share card in every layout and theme through the real renderer.

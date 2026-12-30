@@ -29,6 +29,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
 "$APP" -EyezenDemo panel                                    # the menu bar panel in a window, mid-countdown, for snapshots
 "$APP" -EyezenDemo menubarrender -EyezenSnapshot /tmp/item  # the menu bar item in each state, as PNGs, no screen needed
+"$APP" -EyezenDemo insightsrender -EyezenSnapshot /tmp/item # every insight card, the same way
 "$APP" -EyezenDemo tabprobe 2>&1 | grep tabprobe            # asks running browsers whether their front window is private
 "$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one

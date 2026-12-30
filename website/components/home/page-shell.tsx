@@ -1,8 +1,8 @@
 import { Footer } from "./footer";
 import { Nav } from "./nav";
 
-/** Every page of the site: the floating nav, the page, the footer. */
-export function Page({ children }: { children: React.ReactNode }) {
+/** Every page of the site: the nav, the page, the footer. `dark` is for pages that open on ink. */
+export function Page({ dark, children }: { dark?: boolean; children: React.ReactNode }) {
   return (
     <div className="site">
       <a
@@ -11,7 +11,7 @@ export function Page({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <Nav />
+      <Nav dark={dark} />
       <main id="main" className="overflow-x-clip">
         {children}
       </main>

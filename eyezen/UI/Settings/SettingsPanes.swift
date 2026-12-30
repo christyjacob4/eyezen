@@ -358,11 +358,12 @@ struct ActivityPane: View {
                     }
                     .padding(.leading, 12)
                 }
-                Toggle(isOn: $prefs.trackClaudeCode) {
-                    Text("Claude Code sessions")
-                    Text(model.claude.isAvailable ? "Reads session titles and projects from ~/.claude on this Mac."
-                                                  : "Claude Code transcripts weren't found in ~/.claude.")
-                        .foregroundStyle(.soft)
+                if model.claude.isAvailable {
+                    Toggle(isOn: $prefs.trackClaudeCode) {
+                        Text("Claude Code sessions")
+                        Text("Reads session titles and projects from ~/.claude on this Mac.")
+                            .foregroundStyle(.soft)
+                    }
                 }
             }
 

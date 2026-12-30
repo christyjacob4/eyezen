@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { Closing } from "@/components/home/closing";
 import { Exercises } from "@/components/home/exercises";
 import { Faq } from "@/components/home/faq";
@@ -11,9 +12,12 @@ import { Twenty } from "@/components/home/twenty";
 import { Waits } from "@/components/home/waits";
 import { questions } from "@/lib/faq";
 
+/** The browser's own bar matches the hero. */
+export const viewport: Viewport = { themeColor: "#17211c" };
+
 export default function Home() {
   return (
-    <Page>
+    <Page dark>
       <Hero />
       <Twenty />
       <Tour />

@@ -1,61 +1,62 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import eyezen
 
 @MainActor
 @Suite("Menu bar item")
 struct MenuBarTests {
-    // MARK: The eye
+    // MARK: The mark
 
-    @Test func eyeIsOpenWithTheTimeLeftAsItsIris() {
-        let pose = EyePose.make(phase: .focus, paused: false, remaining: 900, duration: 1200)
-        #expect(pose.openness == 1)
-        #expect(pose.remaining == 0.75)
-        #expect(pose.tint == .plain)
-        #expect(!pose.dimmed)
+    @Test func theMarksLinesAreTheTimeLeft() {
+        #expect(TimerMark.make(phase: .focus, paused: false, remaining: 1200, duration: 1200).solid == 1)
+        #expect(TimerMark.make(phase: .focus, paused: false, remaining: 900, duration: 1200).solid == 0.75)
+        #expect(TimerMark.make(phase: .focus, paused: false, remaining: 0, duration: 1200).solid == 0)
     }
 
-    @Test func eyeWarmsUpInTheLastMinuteBeforeABreak() {
-        #expect(EyePose.make(phase: .focus, paused: false, remaining: 61, duration: 1200).tint == .plain)
-        #expect(EyePose.make(phase: .focus, paused: false, remaining: 60, duration: 1200).tint == .warning)
-        // The warning wins over the rings' colour: it's the more useful thing to see.
-        #expect(EyePose.make(phase: .focus, paused: false, remaining: 30, duration: 1200, ringsClosed: true).tint == .warning)
-        #expect(EyePose.make(phase: .focus, paused: false, remaining: 600, duration: 1200, ringsClosed: true).tint == .rings)
+    @Test func aBreakStartsAsDotsAndGathersBackIntoLines() {
+        #expect(TimerMark.make(phase: .rest(.short), paused: false, remaining: 20, duration: 20).solid == 0)
+        #expect(TimerMark.make(phase: .rest(.short), paused: false, remaining: 5, duration: 20).solid == 0.75)
     }
 
-    @Test func eyeShutsForABreakAndDroopsWhilePaused() {
-        let rest = EyePose.make(phase: .rest(.short), paused: false, remaining: 10, duration: 20)
-        #expect(rest.openness == 0)
-        let paused = EyePose.make(phase: .focus, paused: true, remaining: 30, duration: 1200)
-        #expect(paused.openness == EyePose.pausedOpenness)
-        #expect(paused.dimmed)
-        // Paused in the last minute is still just paused.
-        #expect(paused.tint == .plain)
+    @Test func pausingFadesTheMarkWhereItIs() {
+        let paused = TimerMark.make(phase: .focus, paused: true, remaining: 300, duration: 1200)
+        #expect(paused.power == .paused)
+        #expect(paused.solid == 0.25)
     }
 
-    @Test func eyeIsWideOpenWithAFullRingBeforeTheTimerStarts() {
-        let idle = EyePose.make(phase: .idle, paused: false, remaining: 0, duration: 0)
-        #expect(idle.openness == 1)
-        #expect(idle.remaining == 1)
+    @Test func theMarkIsTheLogoBeforeTheTimerStarts() {
+        #expect(TimerMark.make(phase: .idle, paused: false, remaining: 0, duration: 0) == .logo)
     }
 
-    @Test func blinkingShutsTheEyeWithoutChangingTheRest() {
-        let pose = EyePose.make(phase: .focus, paused: false, remaining: 900, duration: 1200)
-        let blink = pose.blinking
-        #expect(blink.openness < 0.1)
-        #expect(blink.remaining == pose.remaining && blink.tint == pose.tint)
+    @Test func theItemKeepsItsWidthWhileTheTimeCountsDown() {
+        // Only gaining or losing a digit may move the icons beside it.
+        let widths = Set(["20:00", "11:11", "08:47", "00:01"].map { StatusItemArt.size(time: $0).width })
+        #expect(widths.count == 1)
+        #expect(StatusItemArt.size(time: "1:05:00").width > widths.first!)
+        #expect(StatusItemArt.size(time: nil).width == StatusItemArt.markWidth + StatusItemArt.inset.width * 2)
     }
 
-    @Test func theMenuBarGetsATemplateImageOfTheEye() {
-        let pose = EyePose.make(phase: .focus, paused: false, remaining: 900, duration: 1200)
-        let image = EyeImage.image(for: pose)
-        // One colour, which the menu bar picks, at the size it sits beside text.
-        #expect(image.isTemplate)
-        #expect(image.size == EyeGlyph.size)
-        // Seconds apart, the same ring step: drawn once, not every second.
-        let later = EyePose.make(phase: .focus, paused: false, remaining: 899, duration: 1200)
-        #expect(EyeImage.image(for: later) === image)
+    @Test(arguments: [0, 0.05, 0.3, 0.55, 0.8, 1]) func theDrawingFillsItsSizeAndNoMore(solid: Double) {
+        for time in [nil, "12:20", "1:05:00"] {
+            let bounds = StatusItemArt.path(TimerMark(solid: solid, power: .on), time: time).boundingRect
+            let size = StatusItemArt.size(time: time), inset = StatusItemArt.inset
+            #expect(abs(bounds.minX - inset.width) < 0.01 && abs(bounds.minY - inset.height) < 0.01)
+            #expect(abs(bounds.maxX - (size.width - inset.width)) < 0.01 && abs(bounds.maxY - (size.height - inset.height)) < 0.01)
+        }
+    }
+
+    @Test func theItemHasItsDarkPillOnlyWhileTheTimerIsOn() {
+        let on = StatusItemImage.make(.make(phase: .focus, paused: false, remaining: 740, duration: 1200), time: "12:20")
+        let rest = StatusItemImage.make(.make(phase: .rest(.short), paused: false, remaining: 12, duration: 20), time: "0:12")
+        let paused = StatusItemImage.make(.make(phase: .focus, paused: true, remaining: 740, duration: 1200), time: "12:20")
+        // The pill brings its own colours; without it the menu bar picks one.
+        #expect(!on.isTemplate && !rest.isTemplate)
+        #expect(paused.isTemplate && StatusItemImage.make(.logo, time: nil).isTemplate)
+        // Pausing doesn't move the icons next door, and it all fits the shortest menu bar.
+        #expect(on.size == paused.size)
+        #expect(on.size.height <= 22)
     }
 
     // MARK: Settings
@@ -84,6 +85,9 @@ struct MenuBarTests {
         // Never placed, or pushed far to the left where macOS hides it first: next to the system icons.
         #expect(StatusItemPosition.adjusted(nil) == StatusItemPosition.preferred)
         #expect(StatusItemPosition.adjusted(900) == StatusItemPosition.preferred)
+        // Where earlier versions put it, which macOS 27 takes to mean the far left.
+        #expect(StatusItemPosition.adjusted(StatusItemPosition.outdated) == StatusItemPosition.preferred)
+        #expect(StatusItemPosition.preferred < 400)
         // Somewhere near the right edge that the person chose: left alone.
         #expect(StatusItemPosition.adjusted(300) == nil)
         #expect(StatusItemPosition.adjusted(StatusItemPosition.keepWithin) == nil)

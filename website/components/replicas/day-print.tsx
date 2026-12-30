@@ -12,21 +12,11 @@ import {
 } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
 import { Grass } from "./app-dots";
-import { AppGlyph, type AppName } from "./app-glyph";
+import { AppGlyph, glyphFor } from "./app-glyph";
 import { CardHeader, type FocusCardFormat, type FocusCardTheme, palettes } from "./focus-card";
 
 /** Sizes are in card units, a fraction of the card's width, so it scales like the exported image. */
 const u = (n: number) => `calc(var(--u) * ${n})`;
-
-const glyphs: Record<string, AppName> = {
-  Xcode: "xcode",
-  Chrome: "chrome",
-  Safari: "safari",
-  Ghostty: "ghostty",
-  Slack: "slack",
-  Figma: "figma",
-  Notion: "notion",
-};
 
 const columns = Array.from({ length: PRINT_HOURS }, (_, i) => i);
 
@@ -234,7 +224,7 @@ export function PrintGrid({ print, square = false }: { print: DayPrint; square?:
 
 function AppRow({ app, fontSize }: { app: DayPrint["apps"][number]; fontSize: string }) {
   const color = categories[app.category].color;
-  const glyph = glyphs[app.app];
+  const glyph = glyphFor[app.app];
   return (
     <>
       <RowLabel name={app.app} total={app.total} fontSize={fontSize}>

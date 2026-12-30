@@ -45,7 +45,7 @@ node art/build.mjs                  # redraws every picture
 node art/social.mjs social.html     # the picture for shared links; screenshot it at 1200 by 630 into app/opengraph-image.png
 ```
 
-`components/dots/` turns rows into SVG. The hero (`components/home/meadow.tsx`) is an SVG first, then a WebGL canvas adds a breeze and moves the cat, unless the visitor prefers reduced motion.
+`components/dots/` turns rows into SVG. The hero is a canvas: `lib/dots/screens.ts` draws a scrolling screen, and `lib/dots/views.ts` turns it into the sea, fireflies and mountains in turn. With reduced motion it holds still on the sea.
 
 ## Layout
 

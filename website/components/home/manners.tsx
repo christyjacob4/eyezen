@@ -4,7 +4,7 @@ import { ProductScope } from "@/components/replicas/product-scope";
 import { plot } from "@/lib/dots/rows";
 import { cn } from "@/lib/utils";
 import { Ground, SplitHead, wide } from "./layout";
-import { Mark } from "./mark";
+import { IconTile } from "./mark";
 
 /** A big display and a laptop, both showing the same break: a ring closing round a dot. */
 const displays = plot(70, 32, (x, y) => {
@@ -91,7 +91,7 @@ export function Manners() {
               ))}
             </ul>
             <Words title="Hands stay on the keyboard">
-              System-wide shortcuts that keep out of your editor&rsquo;s way, and actions for the Shortcuts app.
+              System-wide shortcuts that stay out of your other apps&rsquo; way, and actions for the Shortcuts app.
             </Words>
           </article>
         </div>
@@ -109,7 +109,7 @@ function Notification() {
   return (
     <div aria-hidden className="mx-auto w-full max-w-[470px] rounded-[18px] bg-white/85 p-4 text-ink shadow-[0_18px_40px_-20px_rgb(23_33_28/0.5)]">
       <div className="flex gap-3.5">
-        <Mark className="size-11" />
+        <IconTile rows={5} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[17px] font-[550]">Break in 1 minute</p>
