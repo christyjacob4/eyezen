@@ -56,13 +56,13 @@ export function useShare() {
 export function YourYear({ share }: { share: Share }) {
   const { mode, setMode, selected, pickDay } = share;
   return (
-    <div className="rounded-[20px] border border-border bg-surface p-4 sm:p-5">
+    <div className="rounded-[12px] bg-ink p-4 text-cream sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[14px] font-medium text-foreground">Your Year</p>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Pick a day to see its print. Sample data.</p>
+          <p className="app-title text-[32px] leading-none">Your Year</p>
+          <p className="mt-1.5 text-[13px] text-cream/84">Pick a day to see its print. Sample data.</p>
         </div>
-        <Segmented label="Colour days by" options={yearModes} value={mode} onChange={setMode} />
+        <Segmented dark label="Colour days by" options={yearModes} value={mode} onChange={setMode} />
       </div>
       <div className="mt-5">
         <PrintYearCalendar mode={mode} selected={selected} onSelect={pickDay} />
@@ -70,7 +70,7 @@ export function YourYear({ share }: { share: Share }) {
       <div className="mt-4">
         <PrintYearLegend mode={mode} />
       </div>
-      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-cream/17 pt-5 sm:grid-cols-4">
         <YearStat value={String(sampleYear.collected)} label="Days collected" />
         <YearStat value={Math.round(sampleYear.active / 60).toLocaleString("en-US")} label="Hours at the Mac" />
         <YearStat value={`${sampleYear.longestStreak} days`} label="Longest streak" />
@@ -90,9 +90,9 @@ export function YourYear({ share }: { share: Share }) {
 export function ShareSheet({ share }: { share: Share }) {
   const { kind, chooseKind, format, setFormat, theme, setTheme, size, day } = share;
   return (
-    <div className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-float">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-        <p className="text-[14px] font-medium text-foreground">Share your day</p>
+    <div className="overflow-hidden rounded-[12px] bg-cream text-ink shadow-[0_0_0_1px_rgb(23_33_28/0.14)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
+        <p className="app-title text-[25px] leading-none">Share your day</p>
         <div className="flex flex-wrap gap-2">
           <Segmented label="Card" options={kinds} value={kind} onChange={chooseKind} />
           <Segmented label="Card size" options={formats} value={format} onChange={setFormat} />
@@ -100,19 +100,12 @@ export function ShareSheet({ share }: { share: Share }) {
         </div>
       </div>
 
-      <div className="relative isolate bg-surface-2/60 p-4 sm:p-8">
-        {/* A soft halo so the card sits on the sheet rather than in a hole. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_50%,rgb(34_197_94/0.14),transparent_70%)] dark:bg-[radial-gradient(50%_60%_at_50%_50%,rgb(34_197_94/0.2),transparent_70%)]"
-        />
+      <div className="p-4 sm:p-6">
         <div
           className={cn(
-            "mx-auto rounded-[26px] transition-[max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "mx-auto rounded-[10px] transition-[max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
             format === "square" ? "max-w-[540px]" : "max-w-[920px]",
-            theme === "dark"
-              ? "shadow-[0_40px_80px_-32px_rgb(7_11_9/0.55)] dark:shadow-[0_40px_90px_-30px_rgb(0_0_0/0.9)]"
-              : "shadow-[0_30px_70px_-30px_rgb(7_11_9/0.35)]",
+            theme === "light" && "shadow-[0_0_0_1px_rgb(23_33_28/0.14)]",
           )}
         >
           {kind === "print" && day.print ? (
@@ -123,8 +116,8 @@ export function ShareSheet({ share }: { share: Share }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
-        <p className="tabular text-[12.5px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-5">
+        <p className="tabular text-[12.5px] text-ink/84">
           {size} PNG · Sample data{kind === "print" ? `, ${day.label}` : ""}
         </p>
         <div className="flex flex-wrap gap-1.5" aria-hidden>
@@ -144,15 +137,18 @@ function Segmented<T extends string>({
   options,
   value,
   onChange,
+  dark = false,
 }: {
   label: string;
   options: readonly { id: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** On the app's dark displays the chosen one is green; elsewhere it's ink. */
+  dark?: boolean;
 }) {
   const groupId = useId();
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-[9px] border border-border bg-surface-2 p-0.5">
+    <div role="group" aria-label={label} className={cn("inline-flex rounded-[8px] p-0.5", dark ? "bg-cream/10" : "bg-ink/9")}>
       {options.map((o) => {
         const selected = o.id === value;
         return (
@@ -162,14 +158,14 @@ function Segmented<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(o.id)}
             className={cn(
-              "relative h-7 rounded-[7px] px-3 text-[12.5px] transition-colors pointer-coarse:h-9",
-              selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              "relative h-7 rounded-[6px] px-3 text-[12.5px] font-medium transition-colors pointer-coarse:h-9",
+              selected ? (dark ? "text-ink" : "text-cream") : "opacity-84 hover:opacity-100",
             )}
           >
             {selected && (
               <motion.span
                 layoutId={`${groupId}-pill`}
-                className="absolute inset-0 rounded-[7px] border border-border bg-surface shadow-block"
+                className={cn("absolute inset-0 rounded-[6px]", dark ? "bg-leaf" : "bg-ink")}
                 transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
               />
             )}
@@ -184,8 +180,8 @@ function Segmented<T extends string>({
 function YearStat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col-reverse gap-0.5">
-      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className="tabular truncate text-[20px] font-medium tracking-[-0.02em] text-foreground">{value}</dd>
+      <dt className="text-[12.5px] text-cream/84">{label}</dt>
+      <dd className="app-title tabular truncate text-[30px] leading-tight">{value}</dd>
     </div>
   );
 }
@@ -195,8 +191,8 @@ function SheetButton({ icon, primary, children }: { icon: typeof Copy01Icon; pri
   return (
     <span
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] select-none",
-        primary ? "bg-primary-ink text-primary-foreground" : "border border-border bg-surface text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-[12.5px] font-medium select-none",
+        primary ? "bg-ink text-cream" : "bg-ink/9",
       )}
     >
       <Icon icon={icon} size={14} />

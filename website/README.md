@@ -52,6 +52,6 @@ node art/social.mjs social.html     # the picture for shared links; screenshot i
 - `app/`: root layout (fonts, metadata), the homepage, `/pro`, `/research`, icons and the social image. `/brand` is a page of logo, colour and type options; nothing links to it
 - `components/home/`: the nav, the footer and one file per homepage section, shared with `/pro` and `/research`
 - `components/dots/`: dot pictures and their motion
-- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar panel, break screen, dashboard, Your Year, share sheet). They use the sample day in `lib/sample-data.ts` and keep the app's own type and colours inside `ProductScope`
+- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar panel, break screen, dashboard, Your Year, share sheet). They use the sample day in `lib/sample-data.ts` and the app's own text face inside `ProductScope`. `app-dots.tsx` has their charts, and `lib/dots/guides.ts` acts out the exercises the way the app does
 - `components/motion/`: scroll-triggered chart motion for the replicas. Charts animate with plain CSS keyframes (the `m-*` classes in `app/globals.css`) once a `<Reveal>` comes into view. Without JavaScript or with reduced motion, everything renders complete
 - `lib/`: site constants, questions, studies, exercise definitions, the running demo (`use-eyezen-demo.ts`), formatting helpers

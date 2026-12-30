@@ -2,19 +2,19 @@
 
 import { useEffect, useRef } from "react";
 import { categories, type Category, formatMinutes } from "@/lib/sample-data";
-import { type DayPrint, printStrength, sampleYear, withAlpha, type YearDay } from "@/lib/sample-prints";
+import { type DayPrint, printDot, sampleYear, type YearDay } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
 
 export type YearMode = "top" | "hours" | "breaks" | "rings";
 
 export const yearModes: { id: YearMode; label: string; note: string }[] = [
-  { id: "top", label: "What you did", note: "Each day in the colour of what you did most. Brighter days are longer days." },
-  { id: "hours", label: "Hours", note: "Brighter days are longer days at the Mac." },
-  { id: "breaks", label: "Breaks", note: "Brighter days had more breaks." },
-  { id: "rings", label: "Rings", note: "The brightest days closed all three rings." },
+  { id: "top", label: "What you did", note: "Each day in the colour of what you did most. Bigger dots are longer days." },
+  { id: "hours", label: "Hours", note: "Bigger dots are longer days at the Mac." },
+  { id: "breaks", label: "Breaks", note: "Bigger dots had more breaks." },
+  { id: "rings", label: "Rings", note: "The biggest dots closed all three rings." },
 ];
 
-const hues: Record<Exclude<YearMode, "top">, string> = { hours: "#22C55E", breaks: "#2DD4BF", rings: "#FB923C" };
+const hues: Record<Exclude<YearMode, "top">, string> = { hours: "#25B35F", breaks: "#FFDC3D", rings: "#BBD4FF" };
 
 function level(mode: YearMode, print: DayPrint) {
   if (mode === "breaks") return print.breakCount < 3 ? 1 : print.breakCount < 6 ? 2 : print.breakCount < 9 ? 3 : 4;
@@ -24,8 +24,7 @@ function level(mode: YearMode, print: DayPrint) {
 }
 
 function colorFor(mode: YearMode, print: DayPrint) {
-  const hue = mode === "top" ? categories[print.topCategory ?? "other"].color : hues[mode];
-  return withAlpha(hue, printStrength[level(mode, print)]);
+  return mode === "top" ? categories[print.topCategory ?? "other"].color : hues[mode];
 }
 
 const rows = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
@@ -34,7 +33,7 @@ const rows = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
 const arrowSteps: Record<string, number> = { ArrowRight: 7, ArrowLeft: -7, ArrowDown: 1, ArrowUp: -1 };
 
 /** The weekday labels stay put while the year scrolls sideways; the shadow covers the gaps between rows. */
-const stickyLabel = "sticky left-0 z-10 bg-surface shadow-[0_3px_0_var(--surface),0_-3px_0_var(--surface)]";
+const stickyLabel = "sticky left-0 z-10 bg-ink shadow-[0_3px_0_var(--ink),0_-3px_0_var(--ink)]";
 
 /** The sample year: a cell a day, each collected day a button that shows its print. */
 export function PrintYearCalendar({
@@ -99,7 +98,7 @@ export function PrintYearCalendar({
       >
         <span aria-hidden className={stickyLabel} />
         {Array.from({ length: columns }, (_, column) => (
-          <span key={column} aria-hidden className="h-4 overflow-visible text-[11px] whitespace-nowrap text-muted-foreground">
+          <span key={column} aria-hidden className="h-4 overflow-visible text-[11px] whitespace-nowrap text-cream/84">
             {months.find((m) => m.column === column)?.label ?? ""}
           </span>
         ))}
@@ -109,10 +108,10 @@ export function PrintYearCalendar({
               const day = cell(column * 7 + row);
               if (!day) return <span key={column} aria-hidden />;
               if (day.future) {
-                return <span key={column} aria-hidden className="aspect-square rounded-[3px] ring-1 ring-border ring-inset" />;
+                return <Cell key={column} size={0.12} color="rgb(255 249 236 / 0.2)" />;
               }
               if (!day.print) {
-                return <span key={column} aria-hidden title={`${day.label}: a day off`} className="aspect-square rounded-[3px] bg-foreground/[0.07]" />;
+                return <Cell key={column} size={printDot[0]} color="rgb(255 249 236 / 0.24)" title={`${day.label}: a day off`} />;
               }
               const isSelected = day.index === selected;
               const description = `${day.label}: ${formatMinutes(Math.round(day.print.active))} active${
@@ -129,11 +128,15 @@ export function PrintYearCalendar({
                   aria-pressed={isSelected}
                   title={description}
                   className={cn(
-                    "aspect-square rounded-[3px] bg-foreground/[0.07] outline-offset-1 transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-primary",
-                    isSelected && "outline-2 outline-foreground",
+                    "grid aspect-square place-items-center rounded-full outline-offset-1 transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-sun",
+                    isSelected && "outline-2 outline-cream",
                   )}
-                  style={{ backgroundImage: `linear-gradient(${colorFor(mode, day.print)}, ${colorFor(mode, day.print)})` }}
-                />
+                >
+                  <span
+                    className="block aspect-square rounded-full transition-[width,background-color] duration-300"
+                    style={{ width: `${printDot[level(mode, day.print)] * 108}%`, backgroundColor: colorFor(mode, day.print) }}
+                  />
+                </button>
               );
             })}
           </Row>
@@ -143,10 +146,18 @@ export function PrintYearCalendar({
   );
 }
 
+function Cell({ size, color, title }: { size: number; color: string; title?: string }) {
+  return (
+    <span aria-hidden title={title} className="grid aspect-square place-items-center">
+      <span className="block aspect-square rounded-full" style={{ width: `${size * 100}%`, backgroundColor: color }} />
+    </span>
+  );
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <span aria-hidden className={cn(stickyLabel, "flex items-center text-[11px] text-muted-foreground")}>
+      <span aria-hidden className={cn(stickyLabel, "flex items-center text-[11px] text-cream/84")}>
         {label}
       </span>
       {children}
@@ -164,28 +175,26 @@ export function PrintYearLegend({ mode }: { mode: YearMode }) {
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-cream/84">
       {mode === "top" ? (
         top.map((c) => (
           <span key={c} className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: categories[c].color }} />
+            <span className="size-2.5 rounded-full" style={{ backgroundColor: categories[c].color }} />
             {categories[c].label}
           </span>
         ))
       ) : (
         <span className="inline-flex items-center gap-1.5">
           Less
-          {printStrength.map((s, i) => (
-            <span
-              key={i}
-              className="size-2.5 rounded-[3px] bg-foreground/[0.07]"
-              style={{ backgroundImage: i ? `linear-gradient(${withAlpha(hues[mode], s)}, ${withAlpha(hues[mode], s)})` : undefined }}
-            />
+          {printDot.map((share, i) => (
+            <span key={i} className="grid size-3 place-items-center">
+              <span className="block aspect-square rounded-full" style={{ width: `${share * 100}%`, backgroundColor: i ? hues[mode] : "rgb(255 249 236 / 0.24)" }} />
+            </span>
           ))}
           More
         </span>
       )}
-      <span className="text-muted-foreground/80">{note}</span>
+      <span className="w-full text-cream/70">{note}</span>
     </div>
   );
 }

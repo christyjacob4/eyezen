@@ -1,12 +1,15 @@
+import { dotPaths } from "@/lib/dots/rows";
 import {
+  type Category,
+  type DayData,
   RIBBON_END,
   RIBBON_START,
   blocks,
   categories,
+  categoryOrder,
   focusMinutes,
   formatHour,
   formatMinutes,
-  type DayData,
 } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 
@@ -14,152 +17,94 @@ type RhythmRibbonProps = {
   day: DayData;
   from?: number;
   to?: number;
+  /** Dots across, a slice of the day each, and dots down. */
+  columns: number;
+  rows: number;
+  /** A dot where nothing happened, and one for a break. */
+  unlit?: string;
+  tick?: string;
   /** Hour labels under the strip. */
   labels?: boolean;
   /** Extra classes for every other hour label, e.g. to hide them on phones. */
   oddLabelClassName?: string;
   /** Delay before the draw starts once the surrounding <Reveal> plays, in ms. */
   delay?: number;
-  /** Draw duration in ms. */
-  duration?: number;
-  /** Accessible summary; defaults to one built from the data. */
-  label?: string;
   className?: string;
-  style?: React.CSSProperties;
 };
 
-// The draw uses cubic-bezier(0.45, 0, 0.2, 1). Inverting it lets each break
-// tick pop exactly when the reveal edge passes it.
-const P1 = { x: 0.45, y: 0 };
-const P2 = { x: 0.2, y: 1 };
-const bez = (t: number, a: number, b: number) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
-function timeAtProgress(progress: number) {
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i++) {
-    const t = (lo + hi) / 2;
-    if (bez(t, P1.y, P2.y) < progress) lo = t;
-    else hi = t;
+/** The category with most of the minutes from `a` to `b`, unless it's under a quarter of them. */
+function mostOf(day: DayData, a: number, b: number): Category | null {
+  const totals = new Map<Category, number>();
+  for (const s of day.segments) {
+    const time = Math.min(s.end, b) - Math.max(s.start, a);
+    if (time > 0) totals.set(s.category, (totals.get(s.category) ?? 0) + time);
   }
-  return bez((lo + hi) / 2, P1.x, P2.x);
+  const [top] = [...totals].sort((x, y) => y[1] - x[1]);
+  return top && top[1] >= (b - a) * 0.25 ? top[0] : null;
 }
 
+const letter = (category: Category) => String.fromCharCode(97 + categoryOrder.indexOf(category));
+
 /**
- * The rhythm ribbon: one day as a strip. Activity segments are colored by
- * category, idle time shows the faint track, and each completed break is a
- * teal tick above the strip. Size it with CSS variables (--ribbon-h,
- * --ribbon-r, --tick-w, --tick-h, --label-size) when the defaults don't fit.
+ * One day as a strip of dots: each column a slice of time in the colour of
+ * what had most of it, with breaks marked above.
  */
 export function RhythmRibbon({
   day,
   from = RIBBON_START,
   to = RIBBON_END,
+  columns,
+  rows,
+  unlit = "color-mix(in srgb, currentColor 22%, transparent)",
+  tick = "#c79400",
   labels = true,
   oddLabelClassName,
   delay = 0,
-  duration = 1600,
-  label,
   className,
-  style,
 }: RhythmRibbonProps) {
-  const span = to - from;
-  const pct = (minutes: number) => ((minutes - from) / span) * 100;
-  const summary =
-    label ??
-    `Activity from ${formatHour(from / 60)} to ${formatHour(to / 60)}: ${formatMinutes(focusMinutes(day))} in ${blocks(day).length} stretches, ${day.breaks.length} completed breaks.`;
+  const slice = (to - from) / columns;
+  const strip = Array.from({ length: columns }, (_, i) => mostOf(day, from + i * slice, from + (i + 1) * slice));
+  const row = strip.map((c) => (c ? letter(c) : "-")).join("");
+  const ticks = [...new Set(day.breaks.map((t) => Math.min(columns - 1, Math.max(0, Math.floor((t - from) / slice)))))];
 
   return (
-    <div
-      role="img"
-      aria-label={summary}
-      className={cn("relative select-none", className)}
-      style={{ "--draw": `${duration}ms`, ...style } as React.CSSProperties}
-    >
-      {/* Completed breaks */}
-      <div className="relative" style={{ height: "calc(var(--tick-h, 8px) + var(--tick-gap, 5px))" }}>
-        {day.breaks.map((t) => {
-          const x = pct(t) / 100;
-          return (
-            <span
-              key={t}
-              className="m-pop absolute top-0 rounded-full bg-rest shadow-[0_0_0_1px_var(--rest-edge),0_0_8px_rgb(94_234_212/0.55)]"
-              style={
-                {
-                  left: `${x * 100}%`,
-                  width: "var(--tick-w, 3px)",
-                  height: "var(--tick-h, 8px)",
-                  marginLeft: "calc(var(--tick-w, 3px) / -2)",
-                  "--d": `${Math.round(delay + timeAtProgress(x) * duration - 60)}ms`,
-                } as React.CSSProperties
-              }
-            />
-          );
-        })}
-      </div>
-
-      <div className="relative" style={{ height: "var(--ribbon-h, 30px)" }}>
-        <div
-          className="absolute inset-0 overflow-hidden bg-ribbon-track"
-          style={{ borderRadius: "var(--ribbon-r, 8px)" }}
+    <div className={cn("relative select-none", className)}>
+      <div className="m-draw" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+        <svg
+          viewBox={`0 0 ${columns} ${rows + 1.5}`}
+          role="img"
+          aria-label={`Activity from ${formatHour(from / 60)} to ${formatHour(to / 60)}: ${formatMinutes(focusMinutes(day))} in ${blocks(day).length} stretches, ${day.breaks.length} completed breaks.`}
+          className="block w-full"
         >
-          <div className="m-draw absolute inset-0" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
-            {day.segments.map((s, i) => {
-              const joined = day.segments[i + 1]?.start === s.end;
-              return (
-                <span
-                  key={s.start}
-                  className="absolute inset-y-0 bg-linear-to-b from-white/14 to-transparent to-60%"
-                  style={{
-                    left: `${pct(s.start)}%`,
-                    width: joined
-                      ? `calc(${pct(s.end) - pct(s.start)}% - var(--ribbon-gap, 1.5px))`
-                      : `${pct(s.end) - pct(s.start)}%`,
-                    backgroundColor: categories[s.category].color,
-                    borderRadius: "var(--seg-r, 3px)",
-                  }}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        {/* The light riding the reveal edge. Invisible at rest. */}
-        <div className="m-sweep pointer-events-none absolute inset-y-0 left-full" style={{ "--d": `${delay}ms` } as React.CSSProperties} aria-hidden>
-          <div
-            className="m-sweep-glow absolute -inset-y-1 -left-px w-[2px] rounded-full bg-white shadow-[0_0_10px_3px_rgb(94_234_212/0.6),0_0_28px_8px_rgb(34_197_94/0.35)]"
-            style={{ "--d": `${delay}ms` } as React.CSSProperties}
-          />
-        </div>
+          {dotPaths(Array.from({ length: rows }, () => row), 0, 1.5).map(([ink, d]) => (
+            <path
+              key={ink}
+              d={d}
+              stroke={ink === "-" ? unlit : categories[categoryOrder[ink.charCodeAt(0) - 97]].color}
+              strokeWidth={ink === "-" ? 0.28 : 0.86}
+              strokeLinecap="round"
+              strokeDasharray="0 1"
+              fill="none"
+            />
+          ))}
+          {ticks.map((column) => (
+            <circle key={column} cx={column + 0.5} cy={0.5} r={0.43} fill={tick} />
+          ))}
+        </svg>
       </div>
-
       {labels && <HourLabels from={from} to={to} oddLabelClassName={oddLabelClassName} />}
     </div>
   );
 }
 
-/** Hour marks under a ribbon, in Geist Mono. */
-export function HourLabels({
-  from = RIBBON_START,
-  to = RIBBON_END,
-  oddLabelClassName,
-  className,
-}: {
-  from?: number;
-  to?: number;
-  /** Classes for every other label, e.g. to thin them out on phones. */
-  oddLabelClassName?: string;
-  className?: string;
-}) {
+/** Hour marks under a ribbon. */
+function HourLabels({ from, to, oddLabelClassName }: { from: number; to: number; oddLabelClassName?: string }) {
   const hours = Array.from({ length: (to - from) / 60 + 1 }, (_, i) => from / 60 + i);
   return (
     <div
       aria-hidden
-      className={cn("relative font-mono text-[var(--label-color,var(--muted-foreground))]", className)}
-      style={{
-        height: "calc(var(--label-size, 10.5px) * 1.2)",
-        marginTop: "var(--label-gap, 7px)",
-        fontSize: "var(--label-size, 10.5px)",
-      }}
+      className="relative font-medium text-[var(--label-color)]"
+      style={{ height: "calc(var(--label-size, 10.5px) * 1.2)", marginTop: "var(--label-gap, 7px)", fontSize: "var(--label-size, 10.5px)" }}
     >
       {hours.map((h, i) => (
         <span
@@ -171,7 +116,7 @@ export function HourLabels({
           )}
           style={{ left: `${(i / (hours.length - 1)) * 100}%` }}
         >
-          {h === 12 || i === 0 || i === hours.length - 1 ? formatHour(h) : formatHour(h, false)}
+          {formatHour(h)}
         </span>
       ))}
     </div>

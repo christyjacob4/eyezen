@@ -96,7 +96,7 @@ export function Tour() {
             setTab("share");
           }}
         >
-          <Halftone cols={140} rows={44} fade={34} ink="g" className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
+          <Halftone cols={140} rows={44} fade={34} ink="g" className="absolute inset-x-0 bottom-0 h-[62%] max-h-[480px] w-full" />
           <div className="relative px-3 pt-3 sm:px-[5.2%] sm:pt-14">
             {tab === "menu" && <MenuTab />}
             {tab === "break" && <BreakTab />}
@@ -144,7 +144,7 @@ const code: [indent: number, parts: [tone: string, text: string][]][] = [
 function MenuTab() {
   const [ref, demo] = useEyezenDemo<HTMLDivElement>();
   return (
-    <div ref={ref} className="relative h-[650px] overflow-hidden rounded-t-[12px] bg-pale">
+    <div ref={ref} className="relative h-[712px] overflow-hidden rounded-t-[12px] bg-pale">
       <div className="relative z-20 flex h-9 items-center justify-between bg-cream px-3.5 font-sans text-[13px] tracking-normal text-ink" aria-hidden>
         <div className="flex items-center gap-4.5">
           <Icon icon={AppleIcon} size={15} strokeWidth={2} />
@@ -192,7 +192,7 @@ function MenuTab() {
 
       <div className="absolute inset-x-3 top-[46px] sm:right-[clamp(12px,5%,76px)] sm:left-auto sm:w-[340px]" inert={demo.onBreak}>
         <ProductScope>
-          <MenubarPopover {...demo.panelProps} className="mx-auto [--glass:rgb(255_255_255/0.94)]" />
+          <MenubarPopover {...demo.panelProps} className="mx-auto" />
         </ProductScope>
       </div>
 
@@ -212,9 +212,9 @@ function MenuTab() {
 function BreakTab() {
   const [ref, ex] = useExercises<HTMLDivElement>();
   return (
-    <div ref={ref} className="overflow-hidden rounded-t-[12px]">
+    <div ref={ref} className="overflow-hidden rounded-t-[14px] bg-ink px-1.5 pt-1.5 sm:px-2.5 sm:pt-2.5">
       <ProductScope>
-        <BreakScreen {...ex.screenProps} className="h-[560px] sm:h-[580px]" />
+        <BreakScreen {...ex.screenProps} className="h-[600px] rounded-[5px]" />
       </ProductScope>
       <div className="bg-ink px-3 py-3 sm:px-4" role="group" aria-label="Exercises">
         <div className="flex flex-wrap justify-center gap-1">
@@ -244,10 +244,10 @@ function TodayTab() {
   return (
     <div ref={ref} className={cn("relative", open ? "pb-3 sm:pb-14" : "h-[620px] overflow-hidden")}>
       <ProductScope>
-        <DashboardWindow className="rounded-[12px]" />
+        <DashboardWindow />
       </ProductScope>
       {!open && (
-        <div className="absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t from-white via-white/85 to-white/0 pt-24 pb-6">
+        <div className="absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t from-cream via-cream/85 to-cream/0 pt-24 pb-6 md:left-[210px]">
           <button type="button" onClick={() => setOpen(true)} className={panelButton}>
             Show the whole page
           </button>

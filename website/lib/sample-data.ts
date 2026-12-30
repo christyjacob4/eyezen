@@ -17,14 +17,14 @@ export type Category =
 
 /** Fixed category colors, shared with the app. Same in light and dark. */
 export const categories: Record<Category, { label: string; color: string }> = {
-  coding: { label: "Coding", color: "#22C55E" },
-  writing: { label: "Writing", color: "#F59E0B" },
-  design: { label: "Design", color: "#EC4899" },
-  communication: { label: "Communication", color: "#3B82F6" },
-  meetings: { label: "Meetings", color: "#8B5CF6" },
-  browsing: { label: "Browsing", color: "#06B6D4" },
-  entertainment: { label: "Entertainment", color: "#EF4444" },
-  other: { label: "Other", color: "#94A3B8" },
+  coding: { label: "Coding", color: "#25B35F" },
+  writing: { label: "Writing", color: "#F2B40E" },
+  design: { label: "Design", color: "#F07DB8" },
+  communication: { label: "Communication", color: "#5B93F2" },
+  meetings: { label: "Meetings", color: "#A583F0" },
+  browsing: { label: "Browsing", color: "#2FB6C4" },
+  entertainment: { label: "Entertainment", color: "#F0695A" },
+  other: { label: "Other", color: "#A3AEA8" },
 };
 
 export const categoryOrder = Object.keys(categories) as Category[];

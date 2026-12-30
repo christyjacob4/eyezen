@@ -9,69 +9,47 @@ import { cn } from "@/lib/utils";
  */
 export function ProSettings({ className }: { className?: string }) {
   return (
-    <div aria-hidden className={cn("overflow-hidden rounded-[16px] border border-border bg-surface shadow-float", className)}>
-      <div className="grid h-10 grid-cols-[1fr_auto_1fr] items-center border-b border-border px-3.5">
-        <span className="flex gap-2">
-          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="size-2.5 rounded-full bg-[#febc2e]" />
-          <span className="size-2.5 rounded-full bg-[#28c840]" />
+    <div aria-hidden className={cn("rounded-[12px] bg-cream p-4 text-ink shadow-[0_0_0_1px_rgb(23_33_28/0.14)] select-none sm:p-6", className)}>
+      <span className="flex gap-2">
+        <span className="size-3 rounded-full bg-[#ff5f57]" />
+        <span className="size-3 rounded-full bg-[#febc2e]" />
+        <span className="size-3 rounded-full bg-[#28c840]" />
+      </span>
+      <p className="app-title mt-5 text-[42px] leading-none">Eyezen Pro</p>
+
+      <Group className="mt-5 flex items-center gap-3.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#0c7f3e] text-cream">
+          <Icon icon={StarIcon} size={18} strokeWidth={2.2} />
         </span>
-        <span className="text-[12.5px] font-medium text-foreground">Eyezen Pro</span>
-      </div>
-
-      <div className="space-y-5 bg-surface-2 p-4 select-none sm:p-6 dark:bg-background">
-        <Group>
-          <div className="flex items-center gap-3.5 p-4">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-white dark:text-primary-foreground">
-              <Icon icon={StarIcon} size={17} strokeWidth={2} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[14px] font-medium text-foreground">Your free week: 5 days left</p>
-              <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-                Everything in Pro is on until then. Unlock it for good to keep it.
-              </p>
-            </div>
-          </div>
-        </Group>
-
-        <div>
-          <Group>
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <p className="text-[14px] font-medium text-foreground">{site.pro.price}, once</p>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">Every future update included.</p>
-              </div>
-              <span className="rounded-full bg-primary-ink px-3.5 py-1.5 text-[12.5px] font-medium text-primary-foreground">
-                Buy Eyezen Pro
-              </span>
-            </div>
-          </Group>
-          <Note>You&rsquo;ll get your license key by email right after checkout.</Note>
+        <div className="min-w-0">
+          <p className="app-title text-[20px] leading-tight">Your free week: 5 days left</p>
+          <p className="mt-0.5 text-[12.5px] leading-snug text-ink/84">Everything in Pro is on until then. Unlock it for good to keep it.</p>
         </div>
+      </Group>
 
+      <Group className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="mb-1.5 px-1 text-[12px] font-medium text-muted-foreground">Already bought it?</p>
-          <Group>
-            <div className="flex items-center gap-2 p-3">
-              <span className="min-w-0 flex-1 truncate rounded-[7px] border border-border-strong bg-surface px-2.5 py-1.5 font-mono text-[12px] text-faint-foreground">
-                Paste your license key
-              </span>
-              <span className="rounded-[7px] border border-border bg-surface-2 px-3 py-1.5 text-[12.5px] text-muted-foreground">
-                Activate
-              </span>
-            </div>
-          </Group>
-          <Note>Your key is in the email from Dodo Payments that came with your receipt.</Note>
+          <p className="app-title text-[27px] leading-tight">{site.pro.price}, once</p>
+          <p className="text-[12.5px] text-ink/84">Every future update included.</p>
         </div>
-      </div>
+        <span className="rounded-[7px] bg-ink px-4 py-2 text-[13.5px] font-medium text-cream">Buy Eyezen Pro</span>
+      </Group>
+      <Note>You&rsquo;ll get your license key by email right after checkout.</Note>
+
+      <p className="mt-5 mb-2 px-1 text-[13px] font-semibold">Already bought it?</p>
+      <Group className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate rounded-[6px] bg-white px-3 py-2 font-mono text-[12px] text-ink/70 ring-1 ring-ink/14">Paste your license key</span>
+        <span className="rounded-[6px] bg-ink/6 px-3 py-2 text-[12.5px] font-medium text-ink/55">Activate</span>
+      </Group>
+      <Note>Your key is in the email from Dodo Payments that came with your receipt.</Note>
     </div>
   );
 }
 
-function Group({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-[10px] border border-border bg-surface">{children}</div>;
+function Group({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("rounded-[10px] bg-ink/4 p-3.5", className)}>{children}</div>;
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <p className="mt-1.5 px-1 text-[11.5px] leading-snug text-muted-foreground">{children}</p>;
+  return <p className="mt-2 px-1 text-[11.5px] leading-snug text-ink/84">{children}</p>;
 }

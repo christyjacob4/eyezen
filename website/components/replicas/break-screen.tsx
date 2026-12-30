@@ -2,9 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Dots } from "@/components/dots/dot-picture";
+import cat from "@/lib/dots/pictures/hero-cat.json";
 import type { Exercise } from "@/lib/exercises";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DotRow } from "./app-dots";
 import { ExerciseGuide } from "./exercise-guide";
 
 type BreakScreenProps = {
@@ -24,12 +27,13 @@ type BreakScreenProps = {
   className?: string;
 };
 
-const serif = 'ui-serif, "New York", "Iowan Old Style", Georgia, serif';
+const button =
+  "inline-flex h-[42px] items-center gap-2.5 rounded-[7px] bg-ink px-4 text-[13.5px] whitespace-nowrap text-cream transition-colors hover:bg-[#2c3a33] pointer-coarse:h-11";
 
 /**
- * The break screen: ink on warm, dark paper. The exercise sits inside a brush
- * circle that closes over its length, with its name and one line of
- * instruction beneath. Fills its container; always dark, like the real one.
+ * The break screen by day: a meadow in halftone, and a cat that has already
+ * turned its back on the laptop. The exercise is acted out inside a ring of
+ * dots that goes out a second at a time. Fills its container.
  */
 export function BreakScreen({
   exercise,
@@ -50,13 +54,15 @@ export function BreakScreen({
   }, [focusSkip]);
 
   return (
-    <div className={cn("ink-paper dark flex flex-col text-[#e9e2d6]", className)}>
-      <div className="flex justify-between gap-4 px-5 pt-4 text-[12px] text-[#e9e2d6]/65 sm:px-6 sm:pt-5">
+    <div className={cn("@container relative isolate flex flex-col overflow-hidden bg-sky text-ink", className)}>
+      <Meadow />
+
+      <div className="flex justify-between gap-4 px-5 pt-4 text-[13px] text-ink/78 sm:px-6 sm:pt-5">
         <p className="tabular">{clock}</p>
         <p className="tabular">{status}</p>
       </div>
 
-      <div className="grid min-h-0 flex-1 place-items-center px-5 py-4">
+      <div className="grid min-h-0 flex-1 place-items-center px-5 py-3">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={exercise.id}
@@ -71,35 +77,49 @@ export function BreakScreen({
               elapsed={Math.max(0, total - remaining)}
               duration={total}
               playing={playing}
-              className="max-w-[420px]"
+              className="max-w-[272px]"
             />
-            <p className="mt-5 text-[27px] leading-tight text-balance sm:text-[32px]" style={{ fontFamily: serif }}>
-              {exercise.title}
-            </p>
+            <p className="app-title mt-2.5 text-[36px] leading-[1.05] text-balance sm:text-[44px]">{exercise.title}</p>
             {/* Two lines tall, so the picture holds still when the words get shorter. */}
-            <p className="mt-2.5 min-h-[3.1em] max-w-[44ch] text-[14px] leading-[1.55] text-[#e9e2d6]/70 text-balance">
-              {exercise.instruction}
-            </p>
-            <p className="tabular mt-1 text-[12.5px] text-[#e9e2d6]/65">{timeLeft(remaining)}</p>
+            <p className="mt-2 min-h-[2.9em] max-w-[25em] text-[15px] leading-[1.45] text-ink/86 text-balance">{exercise.instruction}</p>
+            <p className="tabular mt-1.5 text-[13.5px] text-ink/78">{timeLeft(remaining)}</p>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="relative flex items-center justify-between px-2 pb-2 sm:px-3 sm:pb-3">
-        <QuietButton onClick={secondary.onClick} hint={secondary.hint}>
+      <div className="flex flex-wrap justify-center gap-2 px-3 pb-4 sm:gap-2.5 sm:pb-5">
+        <button type="button" onClick={secondary.onClick} className={button}>
           {secondary.label}
-        </QuietButton>
-        <a
-          href="/research"
-          className="absolute left-1/2 inline-flex h-11 -translate-x-1/2 items-center rounded-[8px] px-3 text-[12.5px] whitespace-nowrap text-[#e9e2d6]/65 transition-colors hover:text-[#e9e2d6] max-[359px]:hidden"
-        >
+          {secondary.hint && <Key>{secondary.hint}</Key>}
+        </button>
+        <button ref={skip} type="button" onClick={onSkip} className={button}>
+          Skip
+          {skipHint && <Key>{skipHint}</Key>}
+        </button>
+        <a href="/research" className={cn(button, "max-[359px]:hidden")}>
           Why this helps
         </a>
-        <QuietButton ref={skip} onClick={onSkip} hint={skipHint}>
-          Skip
-        </QuietButton>
       </div>
     </div>
+  );
+}
+
+const COLUMNS = 300;
+const ROWS = 47;
+
+/** Grass that grows towards the ground, and the cat on the same grid of dots. */
+function Meadow() {
+  return (
+    <svg viewBox={`0 0 ${COLUMNS} ${ROWS}`} preserveAspectRatio="xMinYMax slice" aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-[212px] w-full">
+      {Array.from({ length: 28 }, (_, up) => {
+        const grown = Math.min(1, 1 - (up - 3) / 26);
+        const size = 0.09 + 0.67 * grown * grown * (3 - 2 * grown);
+        return <DotRow key={up} from={0} count={COLUMNS} y={ROWS - 1 - up} size={Number(size.toFixed(3))} color={up < 3 ? "var(--leaf-deep)" : "var(--leaf)"} />;
+      })}
+      <g className="hidden @[940px]:block">
+        <Dots rows={cat.rows} x={7} y={ROWS - 2 - cat.rows.length} />
+      </g>
+    </svg>
   );
 }
 
@@ -109,28 +129,6 @@ function timeLeft(seconds: number) {
   return `${formatClock(seconds)} left`;
 }
 
-function QuietButton({
-  children,
-  hint,
-  onClick,
-  ref,
-}: {
-  children: React.ReactNode;
-  hint?: string;
-  onClick: () => void;
-  ref?: React.Ref<HTMLButtonElement>;
-}) {
-  return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onClick}
-      className="inline-flex h-11 items-center gap-2 rounded-[8px] px-3 text-[12.5px] whitespace-nowrap text-[#e9e2d6]/65 transition-colors hover:text-[#e9e2d6]"
-    >
-      {children}
-      {hint && (
-        <kbd className="rounded-[5px] border border-[#e9e2d6]/25 px-1.5 py-px font-sans text-[10.5px] pointer-coarse:hidden">{hint}</kbd>
-      )}
-    </button>
-  );
+function Key({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded-[4px] bg-cream/18 px-1.5 py-px font-sans text-[11.5px] pointer-coarse:hidden">{children}</kbd>;
 }
