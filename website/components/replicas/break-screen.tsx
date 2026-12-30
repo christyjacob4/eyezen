@@ -90,7 +90,7 @@ export function BreakScreen({
           {secondary.label}
         </QuietButton>
         <a
-          href="#science"
+          href="/research"
           className="absolute left-1/2 inline-flex h-11 -translate-x-1/2 items-center rounded-[8px] px-3 text-[12.5px] whitespace-nowrap text-[#e9e2d6]/65 transition-colors hover:text-[#e9e2d6] max-[359px]:hidden"
         >
           Why this helps

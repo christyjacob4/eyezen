@@ -2,7 +2,7 @@
 
 The marketing site for [Eyezen](https://github.com/christyjacob4/eyezen), a free menu bar app for macOS 26 that handles break reminders, guided eye exercises and private activity insights.
 
-Built with Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion and Huge Icons. Fonts are Geist and Geist Mono.
+Built with Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion and Huge Icons. Headlines are Newsreader and text is Mona Sans; Geist and Geist Mono are the app's own, for the product screens and code.
 
 ## Develop
 
@@ -25,7 +25,7 @@ GitHub Actions builds the site and uploads the static files to Cloudflare, which
 - A push to `main` deploys to production.
 - A push to any other branch deploys a Preview with a stable URL, posted on the branch's pull request. Deleting the branch deletes the Preview.
 
-The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" token template) and `CLOUDFLARE_ACCOUNT_ID`, and the repository variable `SITE_URL`, the production URL, so Open Graph URLs are absolute. `public/_headers` sets the social image's content type and caches hashed build files.
+The workflow needs the repository secrets `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" token template) and `CLOUDFLARE_ACCOUNT_ID`, and the repository variable `SITE_URL`, the production URL, so Open Graph URLs are absolute. `public/_headers` caches hashed build files.
 
 ## TypeScript 7
 
@@ -34,11 +34,24 @@ The project uses TypeScript 7, the native compiler, which has no JavaScript API:
 - `next.config.ts` sets `experimental.useTypeScriptCli`, so `next build` type-checks with the project's `tsc`.
 - typescript-eslint still needs the TypeScript 6 API. `.pnpmfile.cjs` gives the typescript-eslint packages the official `@typescript/typescript6` compatibility build, so linting keeps working while everything else uses TypeScript 7. Remove that hook once typescript-eslint supports TypeScript 7.
 
+## Look
+
+Flat blocks of seven inks (`--ink`, `--cream`, `--sky`, `--pale`, `--leaf`, `--leaf-deep` and `--sun` in `app/globals.css`), the same in light and dark mode, and pictures made of round dots.
+
+The pictures are drawn by the scripts in `art/`. Each object is a small 3D scene, lit and then turned into rows of dots, one character per dot, in `lib/dots/pictures/`:
+
+```bash
+node art/build.mjs                  # redraws every picture
+node art/social.mjs social.html     # the picture for shared links; screenshot it at 1200 by 630 into app/opengraph-image.png
+```
+
+`components/dots/` turns rows into SVG. The hero (`components/home/meadow.tsx`) is an SVG first, then a WebGL canvas adds a breeze and moves the cat, unless the visitor prefers reduced motion.
+
 ## Layout
 
-- `app/`: root layout (fonts, metadata, theme script), page, icons, Open Graph image
-- `components/sections/`: one file per page section
-- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar popover, break overlay, dashboard, Focus Card, rhythm ribbon, heatmap, eye-rest ring, insight cards). They use the sample day in `lib/sample-data.ts`.
-- `components/motion/`: scroll-triggered chart motion. Charts animate with plain CSS keyframes (the `m-*` classes in `app/globals.css`) once a `<Reveal>` comes into view, so screen recorders and HTML-to-video tools can pause and seek them. Without JavaScript or with reduced motion, everything renders complete.
-- `components/ui/`: shared primitives (button, accordion, icon, section blocks)
-- `lib/`: site constants, exercise definitions, formatting helpers
+- `app/`: root layout (fonts, metadata), the homepage, `/pro`, `/research`, icons and the social image. `/brand` is a page of logo, colour and type options; nothing links to it
+- `components/home/`: the nav, the footer and one file per homepage section, shared with `/pro` and `/research`
+- `components/dots/`: dot pictures and their motion
+- `components/replicas/`: HTML and CSS replicas of the app UI (menu bar panel, break screen, dashboard, Your Year, share sheet). They use the sample day in `lib/sample-data.ts` and keep the app's own type and colours inside `ProductScope`
+- `components/motion/`: scroll-triggered chart motion for the replicas. Charts animate with plain CSS keyframes (the `m-*` classes in `app/globals.css`) once a `<Reveal>` comes into view. Without JavaScript or with reduced motion, everything renders complete
+- `lib/`: site constants, questions, studies, exercise definitions, the running demo (`use-eyezen-demo.ts`), formatting helpers

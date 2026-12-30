@@ -33,12 +33,28 @@
 }
 
 /*
- * Design tokens. Light is the default look; `.dark` on <html> is set before
- * first paint by the inline script in app/layout.tsx (system preference or
- * the stored choice from the theme toggle).
+ * Two sets of tokens. The site has one look: seven flat inks, the same day and
+ * night. The app's own tokens follow it, for the product screens; `.dark` on
+ * them is only used by the brand options page.
  */
 :root {
   color-scheme: light;
+
+  /* The site's inks. Dot pictures name them by letter. */
+  --ink: #17211c;
+  --cream: #fff9ec;
+  --sky: #bbd4ff;
+  --pale: #dfe9ff;
+  --leaf: #25b35f;
+  --leaf-deep: #119149;
+  --sun: #ffdc3d;
+  --dot-k: var(--ink);
+  --dot-c: var(--cream);
+  --dot-s: var(--sky);
+  --dot-p: var(--pale);
+  --dot-g: var(--leaf);
+  --dot-d: var(--leaf-deep);
+  --dot-y: var(--sun);
 
   /* Type: Geist, unless the brand lab picks another face. */
   --font-geist-sans: var(--font-geist-sans-base);
@@ -154,6 +170,17 @@
 }
 
 @theme inline {
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-text: var(--font-mona-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-sky: var(--sky);
+  --color-pale: var(--pale);
+  --color-leaf: var(--leaf);
+  --color-leaf-deep: var(--leaf-deep);
+  --color-sun: var(--sun);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
@@ -246,6 +273,58 @@
       transition-duration: 0.001ms !important;
     }
   }
+}
+
+/* The site's page: Mona Sans in ink, set a little tight. */
+@utility site {
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-feature-settings: normal;
+  letter-spacing: -0.018em;
+
+  & ::selection {
+    background: var(--sun);
+    color: var(--ink);
+  }
+
+  & :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+/* Headlines: Newsreader at its display size, light, set tight. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 330;
+  font-optical-sizing: auto;
+  font-feature-settings: "lnum";
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* Three green dots stepping along a dotted wire (components/home/waits.tsx), a dot at a time. */
+.wire-pulse {
+  stroke-dashoffset: 40px;
+  animation: wire-pulse 4.4s steps(44) infinite both;
+}
+
+@keyframes wire-pulse {
+  to {
+    stroke-dashoffset: -400px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire-pulse {
+    display: none;
+  }
+}
+
+/* Quieter text on a flat colour: its own ink, thinned. Green needs more of it, so green grounds set --soft. */
+@utility soft {
+  color: color-mix(in oklab, currentColor var(--soft, 76%), transparent);
 }
 
 /* Translucent "Liquid Glass" panel used by the product replicas. */

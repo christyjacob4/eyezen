@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Mona_Sans, Newsreader } from "next/font/google";
 import { BrandLab } from "@/components/brand/brand-lab";
 import { MotionProvider } from "@/components/motion-provider";
 import { brandCss } from "@/lib/brand/directions";
@@ -8,6 +8,22 @@ import { brandScript } from "@/lib/brand/script";
 import { site, siteUrl } from "@/lib/site";
 import "./globals.css";
 
+/** Headlines. */
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
+/** Everything you read. */
+const monaSans = Mona_Sans({
+  variable: "--font-mona-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+// The app's own faces, for code and for the product screens.
 const geistSans = Geist({
   variable: "--font-geist-sans-base",
   subsets: ["latin"],
@@ -20,8 +36,7 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-
-const title = "Eyezen: focus deeply, rest your eyes";
+const title = "Eyezen: look up every 20 minutes";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -55,15 +70,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0d0c" },
-  ],
+  themeColor: "#bbd4ff",
 };
 
-// Runs before first paint so the page never flashes the wrong theme.
-// It also follows system changes until the visitor picks a theme with the toggle.
-const themeScript = `(function(){try{var r=document.documentElement;var m=window.matchMedia("(prefers-color-scheme: dark)");var apply=function(d){r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";};var s=localStorage.getItem("theme");apply(s?s==="dark":m.matches);m.addEventListener("change",function(e){if(!localStorage.getItem("theme"))apply(e.matches);});}catch(e){}})();`;
+// The site has one look, in fixed colours. Only the brand options page still follows the
+// system's light or dark, and it does so before first paint.
+const themeScript = `(function(){try{if(location.pathname.indexOf("/brand")!==0)return;var r=document.documentElement;var m=window.matchMedia("(prefers-color-scheme: dark)");var apply=function(d){r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";};var s=localStorage.getItem("theme");apply(s?s==="dark":m.matches);m.addEventListener("change",function(e){if(!localStorage.getItem("theme"))apply(e.matches);});}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -73,7 +85,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${brandFontVariables}`}
+      data-scroll-behavior="smooth"
+      className={`${newsreader.variable} ${monaSans.variable} ${geistSans.variable} ${geistMono.variable} ${brandFontVariables}`}
       suppressHydrationWarning
     >
       <head>

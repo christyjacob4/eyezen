@@ -1,44 +1,29 @@
-import { Exercises } from "@/components/sections/exercises";
-import { Facts } from "@/components/sections/facts";
-import { FAQ } from "@/components/sections/faq";
-import { Features } from "@/components/sections/features";
-import { FinalCTA } from "@/components/sections/final-cta";
-import { Footer } from "@/components/sections/footer";
-import { Hero } from "@/components/sections/hero";
-import { Insights } from "@/components/sections/insights";
-import { Navbar } from "@/components/sections/navbar";
-import { Pricing } from "@/components/sections/pricing";
-import { Privacy } from "@/components/sections/privacy";
-import { Science } from "@/components/sections/science";
-import { ShareCard } from "@/components/sections/share-card";
-import { SmartPause } from "@/components/sections/smart-pause";
+import { Closing } from "@/components/home/closing";
+import { Exercises } from "@/components/home/exercises";
+import { Faq } from "@/components/home/faq";
+import { Hero } from "@/components/home/hero";
+import { Manners } from "@/components/home/manners";
+import { Page } from "@/components/home/page-shell";
+import { Pricing } from "@/components/home/pricing";
+import { Privacy } from "@/components/home/privacy";
+import { Tour } from "@/components/home/tour";
+import { Twenty } from "@/components/home/twenty";
+import { Waits } from "@/components/home/waits";
+import { questions } from "@/lib/faq";
 
 export default function Home() {
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-[8px] focus:bg-surface focus:px-3 focus:py-2 focus:text-[14px] focus:shadow-float"
-      >
-        Skip to content
-      </a>
-      <Navbar />
-      <main id="main" className="overflow-x-clip">
-        <div id="top" />
-        <Hero />
-        <Facts />
-        <Features />
-        <Exercises />
-        <Insights />
-        <ShareCard />
-        <SmartPause />
-        <Science />
-        <Privacy />
-        <Pricing />
-        <FAQ />
-        <FinalCTA />
-      </main>
-      <Footer />
-    </>
+    <Page>
+      <Hero />
+      <Twenty />
+      <Tour />
+      <Exercises />
+      <Waits />
+      <Manners />
+      <Privacy />
+      <Pricing />
+      <Faq items={questions} />
+      <Closing />
+    </Page>
   );
 }

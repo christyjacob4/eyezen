@@ -193,7 +193,7 @@ function PanelButton({
         className,
       )}
     >
-      {icon && <Icon icon={icon} size={14} strokeWidth={1.8} className="max-[359px]:hidden" />}
+      {icon && <Icon icon={icon} size={14} strokeWidth={1.8} className="max-[419px]:hidden" />}
       {children}
     </button>
   );
