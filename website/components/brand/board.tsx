@@ -3,7 +3,6 @@ import {
   BatteryFullIcon,
   PauseIcon,
   ToggleOnIcon,
-  ViewIcon,
   Wifi01Icon,
 } from "@hugeicons/core-free-icons";
 import { AppIconArt, Mark } from "@/components/brand/art";
@@ -83,7 +82,7 @@ function IconPanel({ d }: { d: Direction }) {
 
 function MarkPanel({ d }: { d: Direction }) {
   const p = paletteById(d.palette);
-  const mark: LogoId = d.icon === "current" ? "ring" : d.icon;
+  const mark: LogoId = d.icon;
   const tiles = [
     { label: "On paper", bg: p.light.background, color: p.light.foreground, accent: p.light.primary },
     { label: "On ink", bg: p.light.foreground, color: p.dark.foreground, accent: p.dark.primary },
@@ -113,7 +112,7 @@ function MarkPanel({ d }: { d: Direction }) {
 
 function LockupPanel({ d }: { d: Direction }) {
   const p = paletteById(d.palette);
-  const mark: LogoId = d.icon === "current" ? "ring" : d.icon;
+  const mark: LogoId = d.icon;
   return (
     <Panel title="Lockups">
       <div className="grid gap-2.5">
@@ -282,7 +281,7 @@ function MenuBarStrip({ d, dark }: { d: Direction; dark: boolean }) {
       </span>
       <span className="flex items-center gap-3">
         <span className="flex items-center gap-1.5">
-          {mark === "current" ? <Icon icon={ViewIcon} size={14} strokeWidth={1.9} /> : <Mark id={mark} size={16} />}
+          <Mark id={mark} size={16} />
           <span className="font-mono text-[12px] tabular-nums">12:34</span>
         </span>
         <Icon icon={Wifi01Icon} size={14} />
@@ -318,7 +317,7 @@ function IslandRing({ r, width, color }: { r: number; width: number; color: stri
 /** The top of a MacBook screen: wallpaper, menu bar and the notch, with the island. */
 function NotchScreen({ d, expanded }: { d: Direction; expanded: boolean }) {
   const p = paletteById(d.palette).dark;
-  const mark: LogoId = d.icon === "current" ? "ring" : d.icon;
+  const mark: LogoId = d.icon;
   return (
     <figure className="grid gap-2">
       <div

@@ -10,14 +10,24 @@ struct MenuBarLabel: View {
         let engine = model.engine
         let mark = TimerMark.make(phase: engine.phase, paused: engine.isPaused, remaining: engine.remaining,
                                   duration: engine.phaseDuration)
-        Image(nsImage: StatusItemImage.make(mark, time: time))
+        let image = StatusItemImage.make(mark, time: time)
+        Image(nsImage: image)
             .accessibilityLabel(accessibilityText)
+            .task(id: image.size.width) { await fit(to: image.size.width) }
             .task {
                 // The label is the one view that's always there, so it hands the model SwiftUI's
                 // window opener.
                 model.openWindowAction = openWindow
                 if !SharedModelContainer.isRunningTests { model.presentFirstRun() }
             }
+    }
+
+    /// The item may not exist yet when its label first appears, so this tries for a while.
+    private func fit(to width: CGFloat) async {
+        for _ in 0..<40 {
+            guard !Task.isCancelled, !StatusItemFit.apply(width: width) else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     /// The time left, unless it's switched off or the timer hasn't started.

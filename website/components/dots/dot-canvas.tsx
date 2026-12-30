@@ -54,18 +54,27 @@ export function DotCanvas({ draw, still = 0, label, className }: { draw: (field:
       el.height = Math.round(el.offsetHeight * ratio);
       paint(calm ? still : Math.max(0, last));
     };
-    const resized = new ResizeObserver(fit);
-    resized.observe(el);
-    fit();
-    const seen = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry.isIntersecting && !calm) frame = requestAnimationFrame(loop);
-    });
-    seen.observe(el);
+    let resized: ResizeObserver | undefined;
+    let seen: IntersectionObserver | undefined;
+    const start = () => {
+      // The observer calls `fit` as soon as it starts, which draws the first frame.
+      resized = new ResizeObserver(fit);
+      resized.observe(el);
+      seen = new IntersectionObserver(([entry]) => {
+        cancelAnimationFrame(frame);
+        if (entry.isIntersecting && !calm) frame = requestAnimationFrame(loop);
+      });
+      seen.observe(el);
+    };
+    // Start after the page's first paint, so the headline never waits on the dots.
+    let timer = 0;
+    const wait = requestAnimationFrame(() => (timer = window.setTimeout(start)));
     return () => {
+      cancelAnimationFrame(wait);
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
-      resized.disconnect();
-      seen.disconnect();
+      resized?.disconnect();
+      seen?.disconnect();
     };
   }, [draw, still]);
 

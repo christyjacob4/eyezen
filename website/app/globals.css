@@ -57,8 +57,8 @@
   --dot-y: var(--sun);
 
   /* Type: Geist, unless the brand lab picks another face. */
-  --font-geist-sans: var(--font-geist-sans-base);
-  --font-geist-mono: var(--font-geist-mono-base);
+  --font-geist-sans: "Geist Fallback";
+  --font-geist-mono: "Geist Mono Fallback";
 
   /* Surfaces: neutral, slightly warm */
   --background: #fafaf9;
@@ -134,8 +134,25 @@
   --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -18px rgb(0 0 0 / 0.7);
 }
 
+/* The product screens' own faces. They're well below the first screen, so they wait for the page to
+   have loaded (app/layout.tsx says when) and never hold up the headline. */
+:root[data-loaded] {
+  --font-geist-sans: var(--font-geist-sans-base);
+  --font-geist-mono: var(--font-geist-mono-base);
+}
+
+/* Times New Roman, scaled and spaced to match Newsreader, so the headline holds its shape until the face loads. */
+@font-face {
+  font-family: "Headline Fallback";
+  src: local("Times New Roman");
+  ascent-override: 69.68%;
+  descent-override: 25.12%;
+  line-gap-override: 0%;
+  size-adjust: 105.48%;
+}
+
 @theme inline {
-  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-headline), "Headline Fallback", "Iowan Old Style", Georgia, serif;
   --font-text: var(--font-mona-sans), ui-sans-serif, system-ui, sans-serif;
 
   --color-ink: var(--ink);

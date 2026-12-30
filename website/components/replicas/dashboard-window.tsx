@@ -52,7 +52,7 @@ const nav = [
 
 /**
  * The Today page of the Eyezen window at the end of the sample day: the rings,
- * the week, nine insight cards and the day's print, then apps and sites. Put it
+ * the week, six insight cards and the day's print, then apps and sites. Put it
  * inside a <Reveal> to get the count-ups and the rings.
  */
 export function DashboardWindow({ className }: { className?: string }) {

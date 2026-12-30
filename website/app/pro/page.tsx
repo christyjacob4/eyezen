@@ -2,7 +2,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import { DotPicture, Halftone } from "@/components/dots/dot-picture";
 import { Closing } from "@/components/home/closing";
 import { BuyCta, DownloadCta } from "@/components/home/cta";
-import { Faq } from "@/components/home/faq";
+import { Faq } from "@/components/home/lazy-sections";
 import { CenterHead, Ground, SplitHead, wide } from "@/components/home/layout";
 import { Page } from "@/components/home/page-shell";
 import { Pricing } from "@/components/home/pricing";

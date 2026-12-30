@@ -80,6 +80,12 @@ struct DashboardView: View {
             .pageText()
             .background { Theme.ground.ignoresSafeArea() }
             .toolbar {
+                // Always at least this, or the toolbar collapses to a plain title bar on pages
+                // without items and the window's buttons jump up. It's nothing to see or hit.
+                ToolbarItem(placement: .navigation) {
+                    Color.clear.frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
                     ToolbarItem(placement: .navigation) { DayNavigator(day: $day) }
                     if day != today {
@@ -93,7 +99,7 @@ struct DashboardView: View {
         }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .toolbar(removing: .title)
-        .frame(minWidth: Self.minimumWidth, minHeight: 600)
+        .frame(minWidth: Self.minimumWidth, minHeight: 540)
         // An award earned while Eyezen ran, shown once the dashboard is open.
         .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
                              set: { if $0 == nil, !model.rings.pending.isEmpty { model.rings.pending.removeFirst() } })) { award in
@@ -222,7 +228,19 @@ private struct SidebarLock: NSViewRepresentable {
                   let sidebar = split.splitViewItems.first(where: { isDescendant(of: $0.viewController.view) }) else { return }
             if sidebar.canCollapse { sidebar.canCollapse = false }
             if sidebar.canCollapseFromWindowResize { sidebar.canCollapseFromWindowResize = false }
+            // The toolbar changing between pages can turn them back on with no layout after.
+            if watched !== sidebar {
+                watched = sidebar
+                watches = [sidebar.observe(\.canCollapse, options: .new) { [weak self] _, change in
+                    if change.newValue == true { Task { @MainActor in self?.lock() } }
+                }, sidebar.observe(\.canCollapseFromWindowResize, options: .new) { [weak self] _, change in
+                    if change.newValue == true { Task { @MainActor in self?.lock() } }
+                }]
+            }
         }
+
+        private weak var watched: NSSplitViewItem?
+        private var watches: [NSKeyValueObservation] = []
     }
 }
 

@@ -185,18 +185,13 @@ export const dayStats = {
       100,
   ), // 64
   topDistraction: { domain: "youtube.com", minutes: 42 },
-  /** The app you kept going back to, and how often in each hour from 9 AM to 5 PM. */
-  mostChecked: { app: "Mail", byHour: [4, 1, 2, 3, 4, 6, 2, 1, 1] },
   screenTime: 6 * 60 + 26,
   firstActive: sampleDay.segments[0].start,
-  /** Recent daily average, for "vs. your average". */
-  average: 4 * 60 + 24,
   /** App switches per hour from 9 AM to 5 PM; they add up to the day's total. */
   switchesByHour: [22, 12, 19, 14, 25, 26, 18, 16, 10],
 };
 
 export const breaksDue = dayStats.breaksTaken + dayStats.breaksSkipped; // 15
-export const vsAverage = Math.round(((dayStats.focus - dayStats.average) / dayStats.average) * 100); // +18
 export const appSwitches = dayStats.switchesByHour.reduce((a, b) => a + b, 0); // 162
 export const switchesPerHour = Math.round(appSwitches / (dayStats.screenTime / 60)); // 25
 export const distractionShare = Math.round((dayStats.topDistraction.minutes / dayStats.screenTime) * 100); // 11

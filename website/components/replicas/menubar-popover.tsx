@@ -85,7 +85,7 @@ export function MenubarPopover({ remaining, total, paused, breakAt, onTogglePaus
           <PanelButton onClick={onBreakNow} prominent={!paused} className="flex-1">
             Break now
           </PanelButton>
-          <PanelButton onClick={onSnooze} label="Snooze the break by 5 minutes" className="w-[58px] max-[359px]:w-12">
+          <PanelButton onClick={onSnooze} label="+5m, snooze the break by 5 minutes" className="w-[58px] max-[359px]:w-12">
             +5m
           </PanelButton>
         </div>

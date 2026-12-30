@@ -19,7 +19,7 @@ cask "eyezen" do
   url "${URL}"
   name "Eyezen"
   desc "Menu bar break reminders with guided eye exercises and activity insights"
-  homepage "https://eyezen.dev"
+  homepage "https://eyezen.dev/"
 
   livecheck do
     url :url

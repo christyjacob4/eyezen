@@ -171,9 +171,9 @@ struct TodayView: View {
     // MARK: Insights
 
     private var insights: some View {
-        // Full rows of three, up to three of them.
+        // Full rows of three, up to two of them.
         let count = report.insights.count
-        let shown = count < 3 ? count : min(9, count - count % 3)
+        let shown = count < 3 ? count : min(6, count - count % 3)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
             ForEach(Array(report.insights.prefix(shown).enumerated()), id: \.element.id) { index, insight in
                 InsightCard(insight: insight, index: index)

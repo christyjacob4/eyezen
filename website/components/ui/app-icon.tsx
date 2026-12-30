@@ -7,8 +7,9 @@ import appIcon from "@/public/app-icon.png";
 import { cn } from "@/lib/utils";
 
 /**
- * The real Eyezen app icon (the green squircle with an eye), as the app
- * draws it on the cards it exports. Copied from the app's asset catalog.
+ * The real Eyezen app icon (cream lines loosening into dots on an ink tile),
+ * as the app draws it on the cards it exports. Copied from the app's asset
+ * catalog.
  * The brand lab can swap in a candidate icon.
  */
 export function AppIcon({ className, sizes = "64px" }: { className?: string; sizes?: string }) {

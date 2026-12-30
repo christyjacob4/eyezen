@@ -62,13 +62,13 @@ export function Nav({ dark = false }: { dark?: boolean }) {
       )}
     >
       <nav aria-label="Main" className={cn("grid grid-cols-[1fr_auto] items-center px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr] lg:px-[3.4vw]", atTop ? "h-[88px]" : "h-[72px]")}>
-        <Link href="/#top" className="justify-self-start rounded-[5px]" aria-label="Eyezen home">
+        <Link href="/#top" prefetch={false} className="justify-self-start rounded-[5px]" aria-label="Eyezen home">
           <Wordmark />
         </Link>
         <ul className="hidden items-center gap-9 md:flex lg:gap-11">
           {navLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href} className="block py-2 text-[17px] opacity-80 transition-opacity hover:opacity-100">
+              <Link href={link.href} prefetch={link.href.startsWith("/#") ? false : undefined} className="block py-2 text-[17px] opacity-80 transition-opacity hover:opacity-100">
                 {link.label}
               </Link>
             </li>

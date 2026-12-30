@@ -105,8 +105,9 @@ export const logos: LogoInfo[] = [
   {
     id: "current",
     name: "Today",
-    idea: "What ships now: a glossy eye on a green tile.",
-    construction: "The app icon is a bitmap; the site logo is a separate ring mark.",
+    idea: "What ships now: lines, like text on a screen, that loosen into dots.",
+    construction:
+      "Round-capped lines in a circle, each letting go of its end as dots that shrink. Cream on an ink tile, with 11 rows in the app icon, 7 from about 28 px and 5 below that. The app, the site and the favicon draw the same shape.",
   },
 ];
 

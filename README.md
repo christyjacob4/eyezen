@@ -12,7 +12,7 @@ Eyezen is a menu bar app for macOS. It reminds you to look away from the screen,
 - **Guided eye exercises** sized to each break and based on [published research](docs/RESEARCH.md).
 - **Smart pause** during calls, games and fullscreen apps, and while you're away. Any macOS Focus can pause Eyezen or switch its rhythm.
 - **Time tracking** by app, website and Claude Code session, with a dashboard and CSV or JSON export.
-- **Built into macOS**: a progress ring in the menu bar, global shortcuts (⌃⌥⌘P, B, N, D) and Shortcuts actions.
+- **Built into macOS**: a timer in the menu bar that turns lines into dots as a break gets closer, global shortcuts (⌃⌥⌘P, B, N, D) and Shortcuts actions.
 
 ## Install
 
