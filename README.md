@@ -4,7 +4,7 @@
 
 Eyezen is a menu bar app for macOS. It reminds you to look away from the screen, walks you through a short eye exercise, and shows where your time went. It's free, it keeps everything on your Mac, and it's built natively for macOS 26.
 
-![A Focus Card from Eyezen with sample data: 5h 12m focused, 14 breaks, 93% eyes rested, a 6-day streak and the day's rhythm of apps and breaks](docs/focus-card.png)
+![A Focus Card from Eyezen with sample data: 5h 12m focused, 21 breaks, 95% eyes rested, a 60-day streak and the day's rhythm of apps and breaks](docs/focus-card.png)
 
 ## Features
 

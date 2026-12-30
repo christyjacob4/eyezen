@@ -1,163 +1,183 @@
 import {
-  DashboardSquare02Icon,
-  PauseIcon,
+  ArrowDown01Icon,
+  ArrowRight02Icon,
+  ChartColumnIcon,
+  MoreHorizontalIcon,
   PlayIcon,
-  PlusSignIcon,
+  SecurityCheckIcon,
   Settings02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
 import { formatClock } from "@/lib/format";
+import { categories, dayStats, formatMinutes, ringGoals, sampleDay, sampleRings, topApps } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
+import { DotBar, DotClock, DotCountdown, PauseBars } from "./app-dots";
 import { AppGlyph, type AppName } from "./app-glyph";
-import { ProgressRing } from "./progress-ring";
+import { RhythmRibbon } from "./rhythm-ribbon";
+import { Rings, ringText } from "./rings";
 
-type TopApp = { app: AppName; name: string; detail?: string; duration: string; share: number };
-
-// The same sample Sunday as the Focus Card and the dashboard.
-const topApps: TopApp[] = [
-  { app: "xcode", name: "Xcode", duration: "1h 56m", share: 1 },
-  { app: "chrome", name: "Chrome", detail: "youtube.com · github.com", duration: "1h 8m", share: 68 / 116 },
-  { app: "ghostty", name: "Ghostty — Claude Code", duration: "30m", share: 30 / 116 },
-];
-
-const stats = [
-  { label: "Focus", value: "5h 12m" },
-  { label: "Breaks", value: "14/15" },
-  { label: "Streak", value: "6d" },
-];
+/** What was open in the sample day's top apps. */
+const appDetails: Record<string, { glyph: AppName; detail: string }> = {
+  Xcode: { glyph: "xcode", detail: "BreakScheduler.swift" },
+  Chrome: { glyph: "chrome", detail: "youtube.com · github.com" },
+  Figma: { glyph: "figma", detail: "Eyezen 1.0, Menu bar" },
+};
+const apps = topApps.slice(0, 3);
 
 type MenubarPopoverProps = {
   remaining: number;
   total: number;
   paused: boolean;
-  onTogglePause?: () => void;
-  onBreakNow?: () => void;
-  onSnooze?: () => void;
+  /** "6:14 PM", when the next break comes. */
+  breakAt: string;
+  onTogglePause: () => void;
+  onBreakNow: () => void;
+  onSnooze: () => void;
   className?: string;
 };
 
-export function MenubarPopover({
-  remaining,
-  total,
-  paused,
-  onTogglePause,
-  onBreakNow,
-  onSnooze,
-  className,
-}: MenubarPopoverProps) {
+/**
+ * The panel under the menu bar item: the timer on a dot display, its block
+ * coloured by what it's doing, then the day's rings and top apps. The timer's
+ * buttons work.
+ */
+export function MenubarPopover({ remaining, total, paused, breakAt, onTogglePause, onBreakNow, onSnooze, className }: MenubarPopoverProps) {
   return (
-    <div className={cn("glass w-full max-w-[340px] rounded-[18px] p-3.5 text-foreground", className)}>
+    <div
+      className={cn(
+        "w-full max-w-[340px] space-y-3.5 rounded-[14px] bg-cream p-3.5 text-ink shadow-[0_0_0_1px_rgb(23_33_28/0.12),0_18px_44px_-18px_rgb(23_33_28/0.55)]",
+        className,
+      )}
+    >
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--glass-button)] py-1 pr-2.5 pl-2 text-[12px] text-foreground">
-          <span className="size-1.5 rounded-full bg-primary" />
-          Eye Care · 20m/20s
+        <span className="flex h-7 items-baseline gap-1.5 pl-1">
+          <span className="app-title text-[20px] leading-7">Eye Care</span>
+          <span className="tabular text-[12px] text-ink/84">20m/20s</span>
+          <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2.4} className="translate-y-0.5 text-ink/84" />
         </span>
-        <div className="flex gap-1">
-          <GlassIconButton label="Open dashboard" icon={DashboardSquare02Icon} />
-          <GlassIconButton label="Open settings" icon={Settings02Icon} />
+        <div className="flex text-ink/84" aria-hidden>
+          {[ChartColumnIcon, Settings02Icon, MoreHorizontalIcon].map((icon, i) => (
+            <span key={i} className="grid size-7 place-items-center max-[359px]:w-6">
+              <Icon icon={icon} size={16} strokeWidth={1.9} />
+            </span>
+          ))}
         </div>
       </div>
 
-      <div className="flex justify-center pt-4 pb-3.5">
-        <ProgressRing progress={remaining / total} size={168} stroke={7} barClassName={paused ? "stroke-faint-foreground" : "stroke-primary"}>
-          <p className="tabular font-mono text-[34px] leading-none tracking-[-0.04em] text-foreground">
-            {formatClock(remaining)}
-          </p>
-          <p className="mt-2 text-[11.5px] text-muted-foreground">
-            {paused ? "paused" : "until your next break"}
-          </p>
-        </ProgressRing>
+      <div className={cn("space-y-3 rounded-[10px] p-3.5 transition-colors duration-300", paused ? "bg-sun" : "bg-leaf")}>
+        <div className="flex items-center justify-between gap-2 text-[12.5px] whitespace-nowrap">
+          <span className="flex items-center gap-1.5 font-medium">
+            {paused ? <PauseBars /> : <Icon icon={ViewIcon} size={15} strokeWidth={2} />}
+            {paused ? "Paused" : "Focusing"}
+          </span>
+          <span className="tabular text-ink/84">{paused ? "Timer is on hold" : `Break at ${breakAt}`}</span>
+        </div>
+        <div>
+          <span className="sr-only">{formatClock(remaining)} until the break</span>
+          <DotClock text={formatClock(remaining)} />
+          <DotCountdown left={remaining / total} className="mt-2" />
+        </div>
+        <div className="flex gap-[7px]">
+          <PanelButton onClick={onTogglePause} icon={paused ? <Icon icon={PlayIcon} size={13} strokeWidth={2.2} /> : <PauseBars />} prominent={paused} className="flex-1">
+            {paused ? "Resume" : "Pause"}
+          </PanelButton>
+          <PanelButton onClick={onBreakNow} prominent={!paused} className="flex-1">
+            Break now
+          </PanelButton>
+          <PanelButton onClick={onSnooze} label="Snooze the break by 5 minutes" className="w-[58px] max-[359px]:w-12">
+            +5m
+          </PanelButton>
+        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5">
-        <GlassButton onClick={onTogglePause} icon={paused ? PlayIcon : PauseIcon} pressed={paused}>
-          {paused ? "Resume" : "Pause"}
-        </GlassButton>
-        <GlassButton onClick={onBreakNow} icon={ViewIcon}>
-          Break now
-        </GlassButton>
-        <GlassButton onClick={onSnooze} icon={PlusSignIcon}>
-          5 min
-        </GlassButton>
+      <div className="flex items-center gap-[18px] rounded-[10px] bg-ink p-3.5 text-cream max-[359px]:gap-3">
+        <Rings rings={sampleRings} size={84} bead={7} className="size-[84px] max-[359px]:size-[64px]" />
+        <dl className="flex-1 space-y-1.5 text-[12.5px] whitespace-nowrap max-[359px]:text-[11.5px]">
+          <RingRow name="Focus" tone={ringText.focus} value={formatMinutes(dayStats.focus)} goal={formatMinutes(ringGoals.focus)} />
+          <RingRow name="Rest" tone={ringText.rest} value={dayStats.breaksTaken} goal={`${ringGoals.rest} breaks`} />
+          <RingRow name="Eyes" tone={ringText.eyes} value={dayStats.eyeExercises} goal={`${ringGoals.eyes} exercises`} />
+        </dl>
       </div>
 
-      <dl className="mt-3 grid grid-cols-3 gap-1.5">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-[10px] bg-[var(--glass-button)] px-2.5 py-2">
-            <dt className="text-[11px] text-muted-foreground">{stat.label}</dt>
-            <dd className="tabular mt-0.5 text-[14px] text-foreground">{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="mt-3.5">
-        <p className="px-0.5 text-[11.5px] text-muted-foreground">Top apps today</p>
-        <ul className="mt-2 space-y-2.5">
-          {topApps.map((item) => (
-            <li key={item.name} className="flex items-start gap-2.5">
-              <AppGlyph app={item.app} className="mt-0.5" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[12.5px] text-foreground">{item.name}</span>
-                  <span className="tabular shrink-0 font-mono text-[11.5px] text-muted-foreground">{item.duration}</span>
+      <div>
+        <p className="flex items-baseline justify-between">
+          <span className="app-title text-[17px]">Top apps today</span>
+          <span className="tabular text-[11.5px] text-ink/84">{formatMinutes(dayStats.focus)}</span>
+        </p>
+        <RhythmRibbon day={sampleDay} from={9 * 60} to={18 * 60} columns={62} rows={2} labels={false} className="mt-1.5" />
+        <ul className="mt-3 space-y-2.5">
+          {apps.map((item) => {
+            const { glyph, detail } = appDetails[item.app];
+            return (
+              <li key={item.app} className="flex items-start gap-2.5">
+                <AppGlyph app={glyph} className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[12.5px]">{item.app}</span>
+                    <span className="tabular shrink-0 text-[11.5px] text-ink/84">{formatMinutes(item.minutes)}</span>
+                  </div>
+                  <p className="truncate text-[11px] text-ink/84">{detail}</p>
+                  <DotBar fraction={item.minutes / apps[0].minutes} count={44} color={categories[item.category].color} className="mt-1" />
                 </div>
-                {item.detail ? <p className="truncate text-[11px] text-muted-foreground">{item.detail}</p> : null}
-                <div className="mt-1.5 h-[3px] rounded-full bg-[var(--glass-button)]">
-                  <div className="h-full rounded-full bg-primary/80" style={{ width: `${item.share * 100}%` }} />
-                </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between border-t border-[var(--glass-edge)] pt-2.5 text-[11.5px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="relative flex size-1.5">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/60 [animation-duration:2.4s]" />
-            <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-          </span>
+      <div className="flex items-center justify-between text-[11.5px] font-medium">
+        <span className="inline-flex items-center gap-1.5 text-ink/84">
+          <Icon icon={SecurityCheckIcon} size={13} strokeWidth={1.9} />
           Smart pause on
         </span>
-        <span>Eyezen 1.0</span>
+        <span className="inline-flex items-center gap-1 text-[#0c7f3e]" aria-hidden>
+          Dashboard
+          <Icon icon={ArrowRight02Icon} size={13} strokeWidth={2.2} />
+        </span>
       </div>
     </div>
   );
 }
 
-function GlassIconButton({ label, icon }: { label: string; icon: typeof ViewIcon }) {
+function RingRow({ name, tone, value, goal }: { name: string; tone: string; value: React.ReactNode; goal: string }) {
   return (
-    <span
-      role="img"
-      aria-label={label}
-      className="grid size-7 place-items-center rounded-full bg-[var(--glass-button)] text-muted-foreground"
-    >
-      <Icon icon={icon} size={14} />
-    </span>
+    <div className="flex items-baseline justify-between gap-2">
+      <dt className={cn("font-semibold", tone)}>{name}</dt>
+      <dd className="tabular">
+        <span className="font-semibold">{value}</span> <span className="text-cream/84">/ {goal}</span>
+      </dd>
+    </div>
   );
 }
 
-function GlassButton({
+function PanelButton({
   children,
   icon,
+  label,
+  prominent,
   onClick,
-  pressed,
+  className,
 }: {
   children: React.ReactNode;
-  icon: typeof ViewIcon;
-  onClick?: () => void;
-  pressed?: boolean;
+  icon?: React.ReactNode;
+  label?: string;
+  prominent?: boolean;
+  onClick: () => void;
+  className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={pressed}
-      disabled={!onClick}
-      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--glass-button)] text-[12px] text-foreground ring-1 ring-[var(--glass-edge)] transition-colors ring-inset hover:bg-foreground/[0.09] focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-[var(--glass-button)]"
+      aria-label={label}
+      className={cn(
+        "inline-flex h-[34px] items-center justify-center gap-1.5 rounded-[7px] text-[12.5px] font-medium whitespace-nowrap transition-colors pointer-coarse:h-10",
+        prominent ? "bg-ink text-cream hover:bg-[#2c3a33]" : "bg-ink/12 text-ink hover:bg-ink/20",
+        className,
+      )}
     >
-      <Icon icon={icon} size={14} />
+      {icon && <span className="max-[419px]:hidden">{icon}</span>}
       {children}
     </button>
   );

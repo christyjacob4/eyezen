@@ -14,8 +14,8 @@ struct ProBadge: View {
                     .labelStyle(.titleAndIcon)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(Theme.accent.opacity(0.14), in: Capsule())
-                    .foregroundStyle(Theme.accent)
+                    .background(Paint.sun, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .foregroundStyle(Paint.ink)
             }
             .buttonStyle(.plain)
             .help("Part of Eyezen Pro")
@@ -67,32 +67,25 @@ struct ProOffer: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: feature.symbol)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 42, height: 42)
-                .background(Theme.accent.opacity(0.12), in: Circle())
+            DotPicture(rows: DotArt.padlock.rows, swap: ["s": Paint.cream])
+                .frame(height: 74)
+                .padding(.bottom, 4)
             Text(feature.title)
-                .font(.system(size: 15, weight: .semibold))
+                .title(24)
             Text(feature.blurb)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(.soft)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Unlock Eyezen Pro") { model.openSettings(.pro) }
-                .buttonStyle(.glassProminent)
-                .tint(Theme.accent)
-                .controlSize(.large)
-                .padding(.top, 4)
+                .buttonStyle(FlatButtonStyle(kind: .ink))
+                .padding(.top, 6)
             Text("\(ProStore.price) once. Every future update included.")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 12))
+                .foregroundStyle(.soft)
         }
-        .padding(22)
+        .block(Paint.sky, padding: 24)
         .frame(maxWidth: 360)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.cardStroke))
-        .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }
 }
 
@@ -107,7 +100,7 @@ struct SidebarProButton: View {
             Button { model.openSettings(.pro) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: access.isUnlocked ? "gift" : "lock.open")
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Paint.sun)
                         .frame(width: 18)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(access.isUnlocked ? "Pro free trial" : "Unlock Eyezen Pro")
@@ -115,14 +108,14 @@ struct SidebarProButton: View {
                         if case .trial(let days) = access {
                             Text(days == 1 ? "Last day" : "\(days) days left")
                                 .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                         }
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
-                .background(Theme.accent.opacity(hovering ? 0.14 : 0.08),
+                .background(Color.primary.opacity(hovering ? 0.16 : 0.08),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .contentShape(Rectangle())
             }
@@ -151,10 +144,10 @@ struct ProPane: View {
                         .font(.system(size: 30))
                         .foregroundStyle(Theme.accent)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(headline(license.access)).font(.system(size: 15, weight: .semibold))
+                        Text(headline(license.access)).title(20)
                         Text(detail(license.access))
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -176,7 +169,7 @@ struct ProPane: View {
                             Text(feature.title).font(.system(size: 13, weight: .medium))
                             Text(feature.blurb)
                                 .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -194,16 +187,14 @@ struct ProPane: View {
                 Section {
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(ProStore.price), once").font(.system(size: 15, weight: .semibold))
+                            Text("\(ProStore.price), once").title(24)
                             Text("Every future update included.")
                                 .font(.callout)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                         }
                         Spacer()
                         Button("Buy Eyezen Pro") { NSWorkspace.shared.open(ProStore.checkoutURL) }
-                            .buttonStyle(.glassProminent)
-                            .tint(Theme.accent)
-                            .controlSize(.large)
+                            .buttonStyle(FlatButtonStyle())
                     }
                     .padding(.vertical, 4)
                 } footer: {

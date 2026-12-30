@@ -14,6 +14,7 @@ struct BreaksPane: View {
                 Toggle(isOn: $prefs.guidedExercises) {
                     Text("Guided eye exercises")
                     Text("Animated routines that fit the length of each break.")
+                        .foregroundStyle(.soft)
                 }
                 if prefs.guidedExercises {
                     ForEach(ExerciseLibrary.all) { exercise in
@@ -33,6 +34,7 @@ struct BreaksPane: View {
                 Text("Exercises")
             } footer: {
                 Text("Body exercises (stretch, water, walk) only appear in long breaks.")
+                    .foregroundStyle(.soft)
             }
 
             Section("Break screen") {
@@ -46,7 +48,7 @@ struct BreaksPane: View {
                             Text("Strict mode")
                             Text("Hide the Skip button. Snoozes still apply.")
                                 .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                         }
                         Spacer()
                         ProBadge()
@@ -75,22 +77,23 @@ struct BreaksPane: View {
                 .onChange(of: prefs.breakEndSound) { _, sound in SoundPlayer.play(sound, volume: prefs.soundVolume) }
                 .disabled(!prefs.proUnlocked)
                 HStack {
-                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Image(systemName: "speaker.fill").foregroundStyle(.soft)
                     Slider(value: $prefs.soundVolume, in: 0...1) { editing in
                         if !editing { SoundPlayer.play(prefs.breakEndSound.isEmpty ? "Tink" : prefs.breakEndSound, volume: prefs.soundVolume) }
                     }
-                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.soft)
                 }
             } header: {
                 ProSectionHeader(title: "Sound")
             } footer: {
-                if !prefs.proUnlocked { Text("Without Pro, breaks use the standard sounds. The volume is yours either way.") }
+                if !prefs.proUnlocked { Text("Without Pro, breaks use the standard sounds. The volume is yours either way.").foregroundStyle(.soft) }
             }
 
             Section {
                 Toggle(isOn: $prefs.pauseMediaDuringBreaks) {
                     Text("Pause music and video during breaks")
                     Text("Sends the Play/Pause key when audio is playing, and again afterwards. Needs Accessibility.")
+                        .foregroundStyle(.soft)
                 }
             }
         }
@@ -120,7 +123,7 @@ private struct BackdropPicker: View {
                         }
                     } label: {
                         swatch(backdrop)
-                            .frame(width: 34, height: 24)
+                            .frame(width: 44, height: 30)
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -154,10 +157,11 @@ private struct BackdropPicker: View {
             if let image = NSImage(contentsOfFile: imagePath) {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
-                Color.primary.opacity(0.06).overlay(Image(systemName: "photo").font(.system(size: 10)).foregroundStyle(.secondary))
+                Color.primary.opacity(0.06).overlay(Image(systemName: "photo").font(.system(size: 10)).foregroundStyle(.soft))
             }
         default:
-            BreakBackdropView.gradient(for: backdrop)
+            // The scene in miniature.
+            BreakBackdropView(backdrop: backdrop, imagePath: "", pitch: 2.6, moves: false)
         }
     }
 
@@ -183,7 +187,7 @@ struct SmartPausePane: View {
                 let active = model.smartPause.active.sorted { $0.priority < $1.priority }
                 if active.isEmpty {
                     Label("Nothing is holding your timer right now.", systemImage: "checkmark.shield")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                 } else {
                     ForEach(active, id: \.self) { reason in
                         Label(reason.label, systemImage: reason.symbol).foregroundStyle(Theme.warning)
@@ -197,10 +201,12 @@ struct SmartPausePane: View {
                 Toggle(isOn: $prefs.pauseForCalls) {
                     Text("Calls and meetings")
                     Text("When your camera or microphone is in use. No camera or mic permission needed.")
+                        .foregroundStyle(.soft)
                 }
                 Toggle(isOn: $prefs.pauseWhenIdle) {
                     Text("When you step away")
                     Text("If you've been gone longer than a break, Eyezen counts it as one and starts fresh.")
+                        .foregroundStyle(.soft)
                 }
                 if prefs.pauseWhenIdle {
                     StepperRow(title: "Away after", value: $prefs.idleMinutes, range: 1...30) { "\($0) min without input" }
@@ -210,10 +216,12 @@ struct SmartPausePane: View {
                 Toggle(isOn: $prefs.pauseForGames) {
                     Text("Games")
                     Text("Any app that the App Store lists as a game, fullscreen or windowed.")
+                        .foregroundStyle(.soft)
                 }
                 Toggle(isOn: $prefs.pauseForFullscreen) {
                     Text("Fullscreen apps")
                     Text("Presentations and fullscreen video.")
+                        .foregroundStyle(.soft)
                 }
             } header: {
                 Text("Pause automatically")
@@ -223,12 +231,12 @@ struct SmartPausePane: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "moon.circle.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(Theme.accent)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Pause breaks or switch rhythm per Focus")
                         Text("In System Settings › Focus, choose a Focus, then Add Filter › Eyezen. For example, pause breaks during Gaming, or use Deep Work while Work is on.")
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                         if model.isFocusFilterActive {
                             Label("A Focus filter is active right now.", systemImage: "checkmark.circle.fill")
@@ -242,7 +250,7 @@ struct SmartPausePane: View {
             } header: {
                 ProSectionHeader(title: "Focus filters")
             } footer: {
-                if !prefs.proUnlocked { Text("Focus filters stay set up, and work again with Eyezen Pro.") }
+                if !prefs.proUnlocked { Text("Focus filters stay set up, and work again with Eyezen Pro.").foregroundStyle(.soft) }
             }
 
             Section {
@@ -251,6 +259,7 @@ struct SmartPausePane: View {
                 Text("Focus apps")
             } footer: {
                 Text("Breaks wait while one of these apps is in front, such as Keynote.")
+                    .foregroundStyle(.soft)
             }
 
             Section {
@@ -273,7 +282,7 @@ struct SmartPausePane: View {
             } header: {
                 ProSectionHeader(title: "Schedule")
             } footer: {
-                if !prefs.proUnlocked { Text("Your schedule is kept, and applies again with Eyezen Pro.") }
+                if !prefs.proUnlocked { Text("Your schedule is kept, and applies again with Eyezen Pro.").foregroundStyle(.soft) }
             }
         }
         .formStyle(.grouped)
@@ -302,15 +311,18 @@ struct ActivityPane: View {
                 Toggle(isOn: $prefs.trackingEnabled) {
                     Text("Record activity")
                     Text("Which apps have your attention, so you can see where your focus goes.")
+                        .foregroundStyle(.soft)
                 }
             } footer: {
                 Text("Stored only on this Mac. Never uploaded.")
+                    .foregroundStyle(.soft)
             }
 
             Section("Details") {
                 Toggle(isOn: $prefs.trackBrowserTabs) {
                     Text("Browser tabs")
                     Text("The site you're on, in any browser: Safari, Chrome, Firefox, Arc, Brave, Comet and the rest.")
+                        .foregroundStyle(.soft)
                 }
                 if prefs.trackBrowserTabs, !browserStatus.isEmpty {
                     ForEach(browserStatus, id: \.id) { browser in
@@ -326,15 +338,18 @@ struct ActivityPane: View {
                 Toggle(isOn: $prefs.storeFullURLs) {
                     Text("Keep full page addresses")
                     Text("Off: only the domain (github.com) is saved.")
+                        .foregroundStyle(.soft)
                 }
                 Toggle(isOn: $prefs.showSiteIcons) {
                     Text("Site icons")
                     Text("Each site's icon, fetched once from the site itself and kept on this Mac. Nothing else is sent.")
+                        .foregroundStyle(.soft)
                 }
                 Toggle(isOn: $prefs.trackWindowTitles) {
                     Text("Window and tab titles")
                     Text(accessibility ? "Editors, terminals and documents show what you worked on."
                                        : "Needs Accessibility permission for non-browser apps.")
+                        .foregroundStyle(.soft)
                 }
                 if prefs.trackWindowTitles, !accessibility {
                     Button("Grant Accessibility…") {
@@ -347,6 +362,7 @@ struct ActivityPane: View {
                     Text("Claude Code sessions")
                     Text(model.claude.isAvailable ? "Reads session titles and projects from ~/.claude on this Mac."
                                                   : "Claude Code transcripts weren't found in ~/.claude.")
+                        .foregroundStyle(.soft)
                 }
             }
 
@@ -379,6 +395,7 @@ struct ActivityPane: View {
                 Text("Your data")
             } footer: {
                 Text("Each finished day is also kept as a day print, the hour-by-hour picture on the Your Year page, after its history is cleared. Deleting activity deletes the prints too.")
+                    .foregroundStyle(.soft)
             }
         }
         .formStyle(.grouped)
@@ -402,7 +419,7 @@ struct ActivityPane: View {
     private func browserBadge(_ id: String, _ status: AutomationPermission) -> some View {
         switch status {
         case .granted:
-            Text("Allowed").font(.caption).foregroundStyle(.secondary)
+            Text("Allowed").font(.caption).foregroundStyle(.soft)
         case .denied:
             Button("Allow in Settings…") { Permissions.openAutomationSettings() }.controlSize(.small)
         case .notDetermined:
@@ -411,7 +428,7 @@ struct ActivityPane: View {
             }
             .controlSize(.small)
         case .notRunning, .unknown:
-            Text("Asks when first used").font(.caption).foregroundStyle(.tertiary)
+            Text("Asks when first used").font(.caption).foregroundStyle(.faint)
         }
     }
 

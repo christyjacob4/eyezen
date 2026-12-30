@@ -30,7 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 // Browser state the panel reads, as stores so the static HTML hydrates cleanly.
 const noSubscribe = () => () => {};
-const isLabHost = () => !PRODUCTION_HOSTS.has(window.location.hostname);
+const isLabHost = () => !PRODUCTION_HOSTS.has(window.location.hostname) && window.location.pathname.startsWith("/brand");
 const subscribeTheme = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });

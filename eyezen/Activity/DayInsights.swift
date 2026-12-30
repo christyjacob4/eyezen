@@ -45,6 +45,8 @@ enum DayInsights {
 
     struct Input: Sendable {
         var records: [SegmentRecord]
+        /// The day's stretches of focus, when they're known; otherwise worked out from `records`.
+        var focusRuns: [TimeInterval]?
         var breaksTaken: Int = 0
         var breaksDue: Int = 0
         var focus: TimeInterval = 0
@@ -67,10 +69,10 @@ enum DayInsights {
                                        series: hourly, highlight: peak))
         }
 
-        let runs = focusRuns(records)
+        let runs = input.focusRuns ?? focusRuns(records)
         if let longest = runs.max(), longest >= 5 * 60 {
-            insights.append(DayInsight(kind: .longestRun, title: "Longest streak", value: Format.duration(longest),
-                                       detail: "of focus without a detour",
+            insights.append(DayInsight(kind: .longestRun, title: "Longest focus", value: Format.duration(longest),
+                                       detail: "in one stretch, quick glances aside",
                                        series: runs.map { $0 / 60 }, highlight: runs.firstIndex(of: longest)))
         }
 
@@ -144,25 +146,37 @@ enum DayInsights {
         return minutes
     }
 
-    /// Lengths of stretches of focused work. Consecutive focus segments join when
-    /// the gap between them is at most `gap`; anything else ends the stretch.
-    static func focusRuns(_ records: [SegmentRecord], gap: TimeInterval = 120) -> [TimeInterval] {
+    /// Lengths of stretches of focused work, across apps. Focus segments join over a short gap,
+    /// and over a quick glance elsewhere that's left within moments, by the same rules as the
+    /// Activity page's stretches; the glance itself isn't counted. A real detour ends the stretch.
+    static func focusRuns(_ records: [SegmentRecord]) -> [TimeInterval] {
         var runs: [TimeInterval] = []
         var current: TimeInterval = 0
         var lastEnd: Date?
+        /// The visit elsewhere since the last focus segment, if there was one.
+        var detour: (key: String, duration: TimeInterval)?
+
+        func finish() {
+            if current > 0 { runs.append(current) }
+            current = 0
+            lastEnd = nil
+            detour = nil
+        }
         for record in records.sorted(by: { $0.start < $1.start }) {
-            let isFocus = focusCategories.contains(record.category)
-            let continues = lastEnd.map { record.start.timeIntervalSince($0) <= gap } ?? false
-            if isFocus {
-                if !continues, current > 0 { runs.append(current); current = 0 }
+            if focusCategories.contains(record.category) {
+                let window = detour == nil ? ActivityTimeline.mergeGap : ActivityTimeline.detourWindow
+                if let end = lastEnd, record.start.timeIntervalSince(end) > window { finish() }
                 current += record.duration
                 lastEnd = record.end
-            } else {
-                if current > 0 { runs.append(current); current = 0 }
-                lastEnd = nil
+                detour = nil
+            } else if current > 0 {
+                let key = ActivityTimeline.key(record)
+                let spent = (detour?.key == key ? detour?.duration ?? 0 : 0) + record.duration
+                detour = (key, spent)
+                if spent >= ActivityTimeline.quickSwitch { finish() }
             }
         }
-        if current > 0 { runs.append(current) }
+        finish()
         return runs
     }
 

@@ -1,52 +1,43 @@
 import SwiftUI
 
-/// One insight: a title, a big value, a line of context and a tiny chart.
+/// One insight on a flat block of colour: a title, a big value, a tiny chart in dots and a line
+/// of context.
 struct InsightCard: View {
     let insight: DayInsight
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: insight.symbol)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 22, height: 22)
-                    .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text(insight.title)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(insight.title)
+                .font(.system(size: 12.5))
+                .foregroundStyle(.soft)
             Text(insight.value)
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .title(32)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(insight.kind == .trend ? tint : .primary)
+                .padding(.top, 4)
             visual
-                .frame(height: 18)
+                .frame(height: 34)
+                .padding(.vertical, 10)
             Text(insight.detail)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12))
+                .foregroundStyle(.soft)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .card(padding: 14)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .block(Self.paint(for: insight), padding: 15)
     }
 
-    var tint: Color { Self.tint(for: insight) }
+    private var tint: Color { Paint.ink }
 
-    static func tint(for insight: DayInsight) -> Color {
+    static func paint(for insight: DayInsight) -> Color {
         switch insight.kind {
-        case .peakHour: Color(hex: 0xF59E0B)
-        case .longestRun: Theme.accent
-        case .deepWork: Color(hex: 0x8B5CF6)
-        case .breaks: Theme.calm
-        case .trend: insight.isPositive == false ? Color(hex: 0xF97316) : Theme.accent
-        case .claude: Color(hex: 0xE07A5F)
-        case .distraction: Color(hex: 0xEF4444)
-        case .switches: Color(hex: 0x3B82F6)
+        case .peakHour, .trend: Paint.sky
+        case .longestRun, .claude: Paint.leaf
+        case .deepWork, .distraction: Paint.sun
+        case .breaks, .switches: Paint.pale
         }
     }
 
@@ -69,7 +60,7 @@ struct InsightCard: View {
     }
 }
 
-/// Today against the average, as two thin bars.
+/// Today against the average, as two rows of dots.
 struct CompareBars: View {
     let average: Double
     let today: Double
@@ -77,19 +68,15 @@ struct CompareBars: View {
 
     var body: some View {
         let top = max(average, today, 1)
-        GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
-                Capsule().fill(Color.primary.opacity(0.18))
-                    .frame(width: max(6, geo.size.width * average / top), height: 6)
-                Capsule().fill(tint)
-                    .frame(width: max(6, geo.size.width * today / top), height: 6)
-            }
-            .frame(maxHeight: .infinity, alignment: .center)
+        VStack(alignment: .leading, spacing: 6) {
+            DotBar(fraction: average / top, tint: tint.opacity(0.4), unlit: tint.opacity(0.2), height: 7)
+            DotBar(fraction: today / top, tint: tint, unlit: tint.opacity(0.2), height: 7)
         }
+        .frame(maxHeight: .infinity)
     }
 }
 
-/// A row of tiny bars, with some emphasised.
+/// Columns of dots, a dot for each step up, with some columns emphasised.
 struct MiniBars: View {
     let values: [Double]
     var highlight: Int? = nil
@@ -100,32 +87,36 @@ struct MiniBars: View {
         Canvas { context, size in
             guard !values.isEmpty else { return }
             let top = max(values.max() ?? 1, 1)
-            let gap: CGFloat = 2
-            let width = max(1.5, (size.width - gap * CGFloat(values.count - 1)) / CGFloat(values.count))
+            let step = min(size.width / CGFloat(values.count), 13)
+            let pitch = min(step, size.height / 4)
+            let rows = max(1, Int(size.height / pitch))
+            var bold = Path(), quiet = Path(), base = Path()
             for (index, value) in values.enumerated() {
-                let height = max(2, CGFloat(value / top) * size.height)
-                let rect = CGRect(x: CGFloat(index) * (width + gap), y: size.height - height, width: width, height: height)
+                let x = (CGFloat(index) + 0.5) * step
+                let filled = value > 0 ? max(1, Int((value / top * Double(rows)).rounded())) : 0
                 let emphasised = index == highlight || (highlightWhere?(value) ?? false)
-                context.fill(Path(roundedRect: rect, cornerRadius: min(2, width / 2)),
-                             with: .color(emphasised ? tint : tint.opacity(0.28)))
+                for row in 0..<max(1, filled) {
+                    let centre = CGPoint(x: x, y: size.height - (CGFloat(row) + 0.5) * pitch)
+                    if filled == 0 { base.addDot(centre, pitch * 0.3) }
+                    else if emphasised { bold.addDot(centre, pitch * 0.84) }
+                    else { quiet.addDot(centre, pitch * 0.84) }
+                }
             }
+            context.fill(base, with: .color(tint.opacity(0.35)))
+            context.fill(quiet, with: .color(tint.opacity(0.34)))
+            context.fill(bold, with: .color(tint))
         }
+        .accessibilityHidden(true)
     }
 }
 
-/// A two-part bar: taken versus missed.
+/// Taken versus missed, in dots.
 struct SplitBar: View {
     let fraction: Double
     var tint: Color
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(tint.opacity(0.18))
-                Capsule().fill(tint).frame(width: max(6, geo.size.width * min(1, max(0, fraction))))
-            }
-        }
-        .frame(height: 8)
-        .frame(maxHeight: .infinity, alignment: .center)
+        DotBar(fraction: fraction, tint: tint, unlit: tint.opacity(0.35), height: 8)
+            .frame(maxHeight: .infinity)
     }
 }

@@ -33,12 +33,28 @@
 }
 
 /*
- * Design tokens. Light is the default look; `.dark` on <html> is set before
- * first paint by the inline script in app/layout.tsx (system preference or
- * the stored choice from the theme toggle).
+ * Two sets of tokens. The site has one look: seven flat inks, the same day and
+ * night. The app's own tokens follow it, for the product screens; `.dark` on
+ * them is only used by the brand options page.
  */
 :root {
   color-scheme: light;
+
+  /* The site's inks. Dot pictures name them by letter. */
+  --ink: #17211c;
+  --cream: #fff9ec;
+  --sky: #bbd4ff;
+  --pale: #dfe9ff;
+  --leaf: #25b35f;
+  --leaf-deep: #119149;
+  --sun: #ffdc3d;
+  --dot-k: var(--ink);
+  --dot-c: var(--cream);
+  --dot-s: var(--sky);
+  --dot-p: var(--pale);
+  --dot-g: var(--leaf);
+  --dot-d: var(--leaf-deep);
+  --dot-y: var(--sun);
 
   /* Type: Geist, unless the brand lab picks another face. */
   --font-geist-sans: var(--font-geist-sans-base);
@@ -71,34 +87,15 @@
   --series-web: #2a78d6;
   --series-chat: #d97706;
 
-  /* Liquid Glass, as used by the product replicas */
-  --glass: rgb(255 255 255 / 0.66);
-  --glass-strong: rgb(255 255 255 / 0.78);
-  --glass-border: rgb(255 255 255 / 0.7);
-  --glass-edge: rgb(28 25 23 / 0.08);
-  --glass-button: rgb(28 25 23 / 0.05);
-  --glass-shadow: 0 1px 1px rgb(28 25 23 / 0.04), 0 24px 48px -16px rgb(28 25 23 / 0.22);
-
-  /* Desktop wallpaper in the hero replica */
+  /* Desktop wallpaper on the brand options page */
   --wall-1: #dfe9e4;
   --wall-2: #b9dcc8;
   --wall-3: #c9d9ee;
   --wall-4: #efe6d6;
-  --menubar: rgb(255 255 255 / 0.5);
   --menubar-ink: #1c1917;
 
   --shadow-block: 0 1px 2px rgb(28 25 23 / 0.04);
   --shadow-float: 0 1px 2px rgb(28 25 23 / 0.05), 0 16px 40px -18px rgb(28 25 23 / 0.18);
-
-  /* Signature visuals, shared with the app */
-  --heat-0: #eef5f0;
-  --heat-1: #bbf7d0;
-  --heat-2: #4ade80;
-  --heat-3: #16a34a;
-  --heat-4: #166534;
-  --ribbon-track: rgb(28 25 23 / 0.06);
-  --rest: #5eead4; /* completed breaks */
-  --rest-edge: rgb(13 148 136 / 0.55); /* keeps the pale teal visible on white */
 }
 
 .dark {
@@ -127,33 +124,28 @@
   --series-web: #3987e5;
   --series-chat: #d97706;
 
-  --glass: rgb(30 29 28 / 0.62);
-  --glass-strong: rgb(36 34 33 / 0.78);
-  --glass-border: rgb(255 255 255 / 0.1);
-  --glass-edge: rgb(255 255 255 / 0.06);
-  --glass-button: rgb(255 255 255 / 0.07);
-  --glass-shadow: 0 1px 1px rgb(0 0 0 / 0.2), 0 24px 48px -16px rgb(0 0 0 / 0.6);
-
   --wall-1: #0d1714;
   --wall-2: #12402f;
   --wall-3: #172c47;
   --wall-4: #1d1a14;
-  --menubar: rgb(20 19 18 / 0.45);
   --menubar-ink: #f5f5f4;
 
   --shadow-block: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -18px rgb(0 0 0 / 0.7);
-
-  --heat-0: #12201a;
-  --heat-1: #14532d;
-  --heat-2: #15803d;
-  --heat-3: #22c55e;
-  --heat-4: #4ade80;
-  --ribbon-track: rgb(255 255 255 / 0.06);
-  --rest-edge: rgb(94 234 212 / 0);
 }
 
 @theme inline {
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-text: var(--font-mona-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-sky: var(--sky);
+  --color-pale: var(--pale);
+  --color-leaf: var(--leaf);
+  --color-leaf-deep: var(--leaf-deep);
+  --color-sun: var(--sun);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
@@ -175,22 +167,9 @@
   --color-series-code: var(--series-code);
   --color-series-web: var(--series-web);
   --color-series-chat: var(--series-chat);
-  --color-glass: var(--glass);
-  --color-glass-strong: var(--glass-strong);
-  --color-glass-border: var(--glass-border);
-  --color-glass-edge: var(--glass-edge);
-  --color-glass-button: var(--glass-button);
-  --color-heat-0: var(--heat-0);
-  --color-heat-1: var(--heat-1);
-  --color-heat-2: var(--heat-2);
-  --color-heat-3: var(--heat-3);
-  --color-heat-4: var(--heat-4);
-  --color-ribbon-track: var(--ribbon-track);
-  --color-rest: var(--rest);
 
   --shadow-block: var(--shadow-block);
   --shadow-float: var(--shadow-float);
-  --shadow-glass: var(--glass-shadow);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -248,34 +227,69 @@
   }
 }
 
-/* Translucent "Liquid Glass" panel used by the product replicas. */
-@utility glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), inset 0 0 0 0.5px var(--glass-edge);
-  @apply backdrop-blur-[28px] backdrop-saturate-[1.6];
+/* The site's page: Mona Sans in ink, set a little tight. */
+@utility site {
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-feature-settings: normal;
+  letter-spacing: -0.018em;
+
+  & ::selection {
+    background: var(--sun);
+    color: var(--ink);
+  }
+
+  & :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+/* Headlines: Newsreader at its display size, light, set tight. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 330;
+  font-optical-sizing: auto;
+  font-feature-settings: "lnum";
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* The app's titles and large numbers: the same face, a touch sturdier and looser. */
+@utility app-title {
+  font-family: var(--font-display);
+  font-weight: 370;
+  font-optical-sizing: auto;
+  font-feature-settings: "lnum";
+  letter-spacing: -0.028em;
+}
+
+/* Three green dots stepping along a dotted wire (components/home/waits.tsx), a dot at a time. */
+.wire-pulse {
+  stroke-dashoffset: 40px;
+  animation: wire-pulse 4.4s steps(44) infinite both;
+}
+
+@keyframes wire-pulse {
+  to {
+    stroke-dashoffset: -400px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire-pulse {
+    display: none;
+  }
+}
+
+/* Quieter text on a flat colour: its own ink, thinned. Green needs more of it, so green grounds set --soft. */
+@utility soft {
+  color: color-mix(in oklab, currentColor var(--soft, 76%), transparent);
 }
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
-}
-
-/* Calm, abstract macOS-style wallpaper for the desktop replica. */
-@utility wallpaper {
-  background-color: var(--wall-1);
-  background-image:
-    radial-gradient(60% 80% at 18% 100%, var(--wall-2) 0%, transparent 70%),
-    radial-gradient(55% 70% at 85% 10%, var(--wall-3) 0%, transparent 70%),
-    radial-gradient(40% 50% at 55% 60%, var(--wall-4) 0%, transparent 75%);
-}
-
-/* Diagonal hatching for "paused" spans in timelines. */
-@utility hatch {
-  background-image: repeating-linear-gradient(
-    135deg,
-    var(--border-strong) 0 1px,
-    transparent 1px 6px
-  );
 }
 
 /*
@@ -287,13 +301,13 @@
  * block scrolls into view; "play" runs it once. They are plain CSS
  * animations, so recording tools can find, pause and seek them.
  */
-:where([data-motion]) :where(.m-rise, .m-fade, .m-draw, .m-sweep, .m-sweep-glow, .m-pop, .m-grow-x, .m-grow-y, .m-cell, .m-ring, .m-count-anim) {
+:where([data-motion]) :where(.m-rise, .m-fade, .m-draw, .m-bead, .m-count-anim) {
   animation-delay: var(--d, 0ms);
   animation-fill-mode: both;
   animation-play-state: paused;
 }
 
-:where([data-motion="play"]) :where(.m-rise, .m-fade, .m-draw, .m-sweep, .m-sweep-glow, .m-pop, .m-grow-x, .m-grow-y, .m-cell, .m-ring, .m-count-anim) {
+:where([data-motion="play"]) :where(.m-rise, .m-fade, .m-draw, .m-bead, .m-count-anim) {
   animation-play-state: running;
 }
 
@@ -309,58 +323,18 @@
   animation-timing-function: ease-out;
 }
 
-/* The ribbon reveals left to right, with a soft light riding the edge. */
+/* Strips of dots reveal left to right. */
 [data-motion] .m-draw {
   animation-name: m-draw;
   animation-duration: var(--draw, 1600ms);
   animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
 }
 
-[data-motion] .m-sweep {
-  animation-name: m-sweep;
-  animation-duration: var(--draw, 1600ms);
-  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-}
-
-[data-motion] .m-sweep-glow {
-  animation-name: m-sweep-glow;
-  animation-duration: var(--draw, 1600ms);
-  animation-timing-function: linear;
-}
-
-.m-sweep-glow {
-  opacity: 0;
-}
-
-[data-motion] .m-pop {
-  animation-name: m-pop;
+[data-motion] .m-bead {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: m-bead;
   animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-[data-motion] .m-grow-x {
-  transform-origin: left center;
-  animation-name: m-grow-x;
-  animation-duration: 900ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-motion] .m-grow-y {
-  transform-origin: center bottom;
-  animation-name: m-grow-y;
-  animation-duration: 800ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-motion] .m-cell {
-  animation-name: m-cell;
-  animation-duration: 520ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-motion] .m-ring {
-  animation-name: m-ring;
-  animation-duration: 1500ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -440,57 +414,10 @@
   }
 }
 
-@keyframes m-sweep {
+@keyframes m-bead {
   from {
-    left: 0%;
-  }
-  to {
-    left: 100%;
-  }
-}
-
-@keyframes m-sweep-glow {
-  0% {
-    opacity: 0;
-  }
-  8%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes m-pop {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.3);
-  }
-}
-
-@keyframes m-grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes m-grow-y {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@keyframes m-cell {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-}
-
-@keyframes m-ring {
-  from {
-    stroke-dashoffset: var(--ring-c);
+    transform: scale(0.36);
+    fill: rgb(255 249 236 / 0.26);
   }
 }
 

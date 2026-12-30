@@ -23,7 +23,7 @@ export type ExerciseId =
 export type Exercise = {
   id: ExerciseId;
   name: string;
-  /** Headline shown on the break screen */
+  /** The headline on the break screen, word for word as the app has it. */
   title: string;
   instruction: string;
   summary: string;
@@ -38,7 +38,7 @@ export const exercises: Exercise[] = [
     id: "far-focus",
     name: "Far Focus",
     title: "Look into the distance",
-    instruction: "Find something at least 20 feet (6 m) away and let your eyes rest on it.",
+    instruction: "Find something at least 20 feet (6\u00a0m) away and let your eyes rest on it.",
     summary: "The classic 20-20-20 look-away.",
     seconds: 20,
     icon: BinocularsIcon,
@@ -46,8 +46,8 @@ export const exercises: Exercise[] = [
   {
     id: "blink",
     name: "Blink Reset",
-    title: "Blink slowly and fully",
-    instruction: "Close your eyes, squeeze gently, then open. Fifteen times.",
+    title: "Blink reset",
+    instruction: "Close your eyes gently, squeeze for a moment, then open wide. Follow the rhythm.",
     summary: "Close, squeeze, open, fifteen times.",
     seconds: 30,
     icon: EyeIcon,
@@ -56,7 +56,7 @@ export const exercises: Exercise[] = [
     id: "movements",
     name: "Eye Movements",
     title: "Follow the dot",
-    instruction: "Keep your head still and let your eyes follow the dot around the screen.",
+    instruction: "Keep your head still and follow the dot with just your eyes: left, right, up, down.",
     summary: "Left, right, up, down and across.",
     seconds: 24,
     icon: ArrowAllDirectionIcon,
@@ -64,8 +64,8 @@ export const exercises: Exercise[] = [
   {
     id: "near-far",
     name: "Near–Far Focus",
-    title: "Shift your focus",
-    instruction: "Focus on a fingertip held close, then on something far away. Keep alternating.",
+    title: "Near and far",
+    instruction: "Hold up a thumb about 10\u00a0in (25\u00a0cm) away. Focus on it, then on something far. Switch with the guide.",
     summary: "Alternate between close and distant points.",
     seconds: 24,
     icon: CenterFocusIcon,
@@ -73,8 +73,8 @@ export const exercises: Exercise[] = [
   {
     id: "palming",
     name: "Palming",
-    title: "Rest your eyes in the dark",
-    instruction: "Rub your palms warm, cup them over your closed eyes, and breathe slowly.",
+    title: "Palming",
+    instruction: "Rub your palms together until warm, cup them over your closed eyes, and breathe slowly.",
     summary: "Warm palms over closed eyes.",
     seconds: 30,
     icon: HandIcon,
@@ -82,8 +82,8 @@ export const exercises: Exercise[] = [
   {
     id: "stretch",
     name: "Stand & Stretch",
-    title: "Stand up and stretch",
-    instruction: "Roll your shoulders, reach overhead, and loosen your neck.",
+    title: "Stand and stretch",
+    instruction: "Stand up. Roll your shoulders back, reach up tall, then tilt your head gently side to side.",
     summary: "Get out of the chair for a minute.",
     seconds: 60,
     icon: WorkoutStretchingIcon,
@@ -92,8 +92,8 @@ export const exercises: Exercise[] = [
   {
     id: "hydrate",
     name: "Hydrate",
-    title: "Drink some water",
-    instruction: "Fill a glass and finish it before you sit back down.",
+    title: "Grab some water",
+    instruction: "Refill your glass and take a few sips. Look out a window on the way if you can.",
     summary: "A glass of water, away from the desk.",
     seconds: 60,
     icon: GlassWaterIcon,
@@ -103,7 +103,7 @@ export const exercises: Exercise[] = [
     id: "walk",
     name: "Walk",
     title: "Take a short walk",
-    instruction: "A few minutes on your feet is good for your eyes and your back.",
+    instruction: "Step away from your desk. Daylight and distance are both good for your eyes.",
     summary: "A few minutes on your feet.",
     seconds: 60,
     icon: WalkingIcon,

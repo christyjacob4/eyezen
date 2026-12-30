@@ -17,14 +17,14 @@ export type Category =
 
 /** Fixed category colors, shared with the app. Same in light and dark. */
 export const categories: Record<Category, { label: string; color: string }> = {
-  coding: { label: "Coding", color: "#22C55E" },
-  writing: { label: "Writing", color: "#F59E0B" },
-  design: { label: "Design", color: "#EC4899" },
-  communication: { label: "Communication", color: "#3B82F6" },
-  meetings: { label: "Meetings", color: "#8B5CF6" },
-  browsing: { label: "Browsing", color: "#06B6D4" },
-  entertainment: { label: "Entertainment", color: "#EF4444" },
-  other: { label: "Other", color: "#94A3B8" },
+  coding: { label: "Coding", color: "#25B35F" },
+  writing: { label: "Writing", color: "#F2B40E" },
+  design: { label: "Design", color: "#F07DB8" },
+  communication: { label: "Communication", color: "#5B93F2" },
+  meetings: { label: "Meetings", color: "#A583F0" },
+  browsing: { label: "Browsing", color: "#2FB6C4" },
+  entertainment: { label: "Entertainment", color: "#F0695A" },
+  other: { label: "Other", color: "#A3AEA8" },
 };
 
 export const categoryOrder = Object.keys(categories) as Category[];
@@ -159,12 +159,16 @@ const dayTotal = focusMinutes(sampleDay);
 const longest = longestBlock(sampleDay);
 const peak = minutesPerHour(sampleDay).reduce((best, h) => (h.minutes > best.minutes ? h : best));
 
+/** What closes each ring: the app's own starting goals. Focus is in minutes. */
+export const ringGoals = { focus: 4 * 60, rest: 12, eyes: 6 };
+
 /** Headline numbers for the sample day. */
 export const dayStats = {
   focus: dayTotal, // 312
   breaksTaken: sampleDay.breaks.length, // 14
   breaksSkipped: 1,
-  breakGoal: 12,
+  /** Guided eye exercises finished during those breaks. */
+  eyeExercises: 6,
   /** The eye score: breaks rested ÷ (rested + skipped). Skipped breaks are the only misses. */
   eyesRested: Math.round((sampleDay.breaks.length / (sampleDay.breaks.length + 1)) * 100), // 93
   streakDays: 6,
@@ -199,6 +203,13 @@ export const peakLabel = `${formatHour(dayStats.peakHour, false)}–${formatHour
 
 export const topApps = minutesByApp(sampleDay);
 
+/** How far along the sample day's three rings are; 1 is closed. */
+export const sampleRings = {
+  focus: dayStats.focus / ringGoals.focus,
+  rest: dayStats.breaksTaken / ringGoals.rest,
+  eyes: dayStats.eyeExercises / ringGoals.eyes,
+};
+
 export const topSites = [
   { domain: "youtube.com", minutes: 42 },
   { domain: "github.com", minutes: 14 },
@@ -228,8 +239,15 @@ function mulberry32(seed: number) {
 const weekdaysLong = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 /** Focus minutes for the last two weeks, Monday first. The sample Sunday closes a 6-day streak. */
-const lastWeekTotals = [300, 262, 318, 240, 210, 0, 90];
-const thisWeekTotals = [0, 276, 364, 328, 290, 106, dayTotal];
+const lastWeekTotals = [300, 262, 318, 240, 210, 0, 70];
+const thisWeekTotals = [0, 276, 364, 328, 290, 246, dayTotal];
+
+/** The sample week's rings, Monday off and every ring closed since: the 6-day streak. */
+export const sampleWeek = thisWeekTotals.map((focus, i) => ({
+  weekday: weekdaysLong[i].slice(0, 3),
+  date: 16 + i,
+  rings: i === 6 ? sampleRings : { focus: focus / ringGoals.focus, rest: focus ? 1 : 0, eyes: focus ? 1 : 0 },
+}));
 
 // ---------------------------------------------------------------------------
 // 26 weeks of focus for the heatmap, ending on the sample Sunday

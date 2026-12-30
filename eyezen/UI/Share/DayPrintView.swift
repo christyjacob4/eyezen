@@ -1,18 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// A day print: the hours across, the day's top apps down, each cell brighter the more
-/// minutes that app had in that hour. The top row is the whole day, each hour in the colour
-/// of what had most of it; the bottom row marks breaks.
+/// A day print, in halftone: the hours across, the day's top apps down, each dot bigger the more
+/// minutes that app had in that hour. The top row is the whole day, each hour in the colour of
+/// what had most of it; the bottom row marks breaks.
 struct DayPrintGrid: View {
     let print: DayPrint
     var cell: CGFloat = 14
     var gap: CGFloat = 3
     var labelWidth: CGFloat = 160
     var fontSize: CGFloat = 12
-    /// An empty cell, and the colour of quiet text. The share card passes its own.
-    var empty: Color = .primary.opacity(0.07)
-    var muted: Color = .secondary
+    /// An hour with nothing in it, and the colour of quiet text. The share card passes its own.
+    var empty: Color = Theme.unlit
+    var muted: Color = Theme.quiet
 
     var body: some View {
         VStack(alignment: .leading, spacing: gap) {
@@ -116,9 +116,9 @@ struct DayPrintGrid: View {
 
     private func square(minutes: Double, color: Color, help: String) -> some View {
         let level = DayPrint.level(minutes: minutes)
-        let shape = RoundedRectangle(cornerRadius: cell * 0.24, style: .continuous)
-        return shape.fill(empty)
-            .overlay { if level > 0 { shape.fill(color.opacity(DayPrint.strength[level])) } }
+        let size = (cell + gap * 0.7) * DotScale.size(level)
+        return Circle().fill(level > 0 ? color : empty)
+            .frame(width: size, height: size)
             .frame(width: cell, height: cell)
             .help(level > 0 ? help : "")
     }
@@ -160,7 +160,7 @@ struct DayPrintStats: View {
     var spacing: CGFloat = 32
     /// Off where the time active is already shown large.
     var showsActive = true
-    var muted: Color = .secondary
+    var muted: Color = Theme.quiet
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: spacing) {
@@ -178,7 +178,7 @@ struct DayPrintStats: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: valueSize, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(valueSize < 24 ? .heading(valueSize * 1.15) : .display(valueSize * 1.15)).monospacedDigit()
             Text(label)
                 .font(.system(size: labelSize))
                 .foregroundStyle(muted)
@@ -187,23 +187,23 @@ struct DayPrintStats: View {
     }
 }
 
-/// "Fewer minutes ▢▢▢▢▢ More · ● Break".
+/// "Fewer minutes · • ● More   ● Break".
 struct DayPrintLegend: View {
-    var hue: Color = Color(hex: 0x22C55E)
+    var hue: Color = Paint.leaf
     var size: CGFloat = 10
     var fontSize: CGFloat = 11
-    var empty: Color = .primary.opacity(0.07)
-    var muted: Color = .secondary
+    var empty: Color = Theme.unlit
+    var muted: Color = Theme.quiet
     var showsBreak = true
 
     var body: some View {
         HStack(spacing: 5) {
             Text("Fewer minutes")
             ForEach(0..<5, id: \.self) { level in
-                let shape = RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                shape.fill(empty)
-                    .overlay { if level > 0 { shape.fill(hue.opacity(DayPrint.strength[level])) } }
-                    .frame(width: size, height: size)
+                let dot = size * 1.2 * DotScale.size(level)
+                Circle().fill(level > 0 ? hue : empty)
+                    .frame(width: dot, height: dot)
+                    .frame(width: size * 1.2, height: size * 1.2)
             }
             Text("More")
             if showsBreak {
@@ -216,7 +216,7 @@ struct DayPrintLegend: View {
         .font(.system(size: fontSize))
         .foregroundStyle(muted)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Brighter cells mean more minutes in that hour")
+        .accessibilityLabel("Bigger dots mean more minutes in that hour")
     }
 }
 
@@ -228,15 +228,19 @@ struct FittedDayPrint: View {
 
     @State private var width: CGFloat = 0
 
-    private var cell: CGFloat {
+    private var cell: CGFloat { Self.cell(width: width, labelWidth: labelWidth, gap: gap) }
+
+    /// The largest cell that fits all 24 hours in `width`, beside the labels.
+    static func cell(width: CGFloat, labelWidth: CGFloat = 192, gap: CGFloat = 3) -> CGFloat {
         let columns = CGFloat(DayPrint.hourCount)
-        let available = width - labelWidth - gap * columns
-        return max(9, min(26, (available / columns).rounded(.down)))
+        return max(9, min(26, ((width - labelWidth - gap * columns) / columns).rounded(.down)))
     }
 
     var body: some View {
         DayPrintGrid(print: print, cell: cell, gap: gap, labelWidth: labelWidth)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The grid is as wide as its cells, so without a minimum of 0 it would hold the page
+            // at the width it was last drawn for, and the window could grow but never shrink.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
@@ -282,7 +286,8 @@ struct DayPrintCardView: View {
                 footer
             }
             .padding(.horizontal, square ? 72 : 60)
-            .padding(.vertical, square ? 68 : 46)
+            .padding(.top, square ? 64 : 38)
+            .padding(.bottom, (square ? 44 : 26) + CardBackground.grass)
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .foregroundStyle(palette.text)
@@ -296,8 +301,7 @@ struct DayPrintCardView: View {
                 .interpolation(.high)
                 .frame(width: square ? 44 : 40, height: square ? 44 : 40)
             Text("Eyezen")
-                .font(.system(size: square ? 24 : 22, weight: .semibold))
-                .tracking(-0.3)
+                .title(square ? 32 : 29)
             Spacer()
             Text(print.day, format: .dateTime.weekday(.wide).day().month(.wide))
                 .font(.system(size: square ? 19 : 18, weight: .medium))
@@ -319,11 +323,8 @@ struct DayPrintCardView: View {
 enum DayPrintCardRenderer {
     static func image(_ print: DayPrint, layout: FocusCardLayout, scheme: ColorScheme, collectionNumber: Int?,
                       scale: CGFloat = 2) -> NSImage? {
-        let renderer = ImageRenderer(content: DayPrintCardView(print: print, layout: layout, collectionNumber: collectionNumber)
-            .environment(\.colorScheme, scheme))
-        renderer.scale = scale
-        renderer.proposedSize = ProposedViewSize(layout.size)
-        return renderer.nsImage
+        FocusCardRenderer.picture(DayPrintCardView(print: print, layout: layout, collectionNumber: collectionNumber)
+            .environment(\.colorScheme, scheme), size: layout.size, scale: scale)
     }
 }
 

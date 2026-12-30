@@ -1,32 +1,42 @@
 import SwiftUI
 
-/// The menu bar item as it is right now: Eyezen's eye and the time left. It blinks now and
-/// then while you focus (a nudge to blink yourself), shuts for breaks and droops while
-/// paused, with each change animated.
-struct LiveStatusLabel: View {
+/// The menu bar item: Eyezen's eye, drawn as a template image like the system's own icons, and
+/// the time left beside it. The eye shuts for breaks, droops while paused, and blinks now and
+/// then while you focus, a nudge to blink yourself.
+struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The copy drawn in the open island stays still; only the one in the menu bar blinks.
-    var blinks = true
 
     @State private var blinking = false
 
     var body: some View {
         let engine = model.engine
         let pose = EyePose.make(phase: engine.phase, paused: engine.isPaused, remaining: engine.remaining,
-                                duration: engine.phaseDuration,
-                                ringsClosed: model.license.isUnlocked && model.rings.today.allClosed)
-        StatusItemLabel(pose: blinking ? pose.blinking : pose, time: time)
-            .task(id: blinks && !reduceMotion && engine.isFocusing && !engine.isPaused) {
-                guard blinks, !reduceMotion, engine.isFocusing, !engine.isPaused else { return }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(Double.random(in: 40...75)))
-                    guard !Task.isCancelled else { return }
-                    withAnimation(.easeIn(duration: 0.08)) { blinking = true }
-                    try? await Task.sleep(for: .milliseconds(110))
-                    withAnimation(.easeOut(duration: 0.16)) { blinking = false }
-                }
+                                duration: engine.phaseDuration)
+        HStack(spacing: 4) {
+            Image(nsImage: EyeImage.image(for: blinking ? pose.blinking : pose))
+            if let time {
+                Text(time).monospacedDigit()
             }
+        }
+        .accessibilityLabel(accessibilityText(pose))
+        .task {
+            // The label is the one view that's always there, so it hands the model SwiftUI's
+            // window opener.
+            model.openWindowAction = openWindow
+            if !SharedModelContainer.isRunningTests { model.presentFirstRun() }
+        }
+        .task(id: !reduceMotion && engine.isFocusing && !engine.isPaused) {
+            guard !reduceMotion, engine.isFocusing, !engine.isPaused else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Double.random(in: 40...75)))
+                guard !Task.isCancelled else { return }
+                blinking = true
+                try? await Task.sleep(for: .milliseconds(140))
+                blinking = false
+            }
+        }
     }
 
     /// The time left, unless it's switched off or the timer hasn't started.
@@ -34,6 +44,38 @@ struct LiveStatusLabel: View {
         let engine = model.engine
         guard model.prefs.menuBarShowsTime, engine.phase != .idle else { return nil }
         return Format.clock(engine.remaining)
+    }
+
+    private func accessibilityText(_ pose: EyePose) -> String {
+        let engine = model.engine
+        guard engine.phase != .idle else { return "Eyezen" }
+        let time = Format.clock(engine.remaining)
+        if pose.dimmed { return "Eyezen, paused, \(time) left" }
+        return pose.openness == 0 ? "Eyezen, on a break, \(time) left" : "Eyezen, \(time) until your break"
+    }
+}
+
+/// The eye as a template image for the menu bar, so it takes the menu bar's own colour and
+/// vibrancy. The ring of time left is drawn in 48 steps, and each pose is drawn once.
+enum EyeImage {
+    private static var cache: [String: NSImage] = [:]
+    private static let steps = 48.0
+
+    static func image(for pose: EyePose) -> NSImage {
+        var pose = pose
+        pose.remaining = (pose.remaining * steps).rounded() / steps
+        // A template image is one colour; the menu bar decides which.
+        pose.tint = .plain
+        let key = "\(pose.openness)-\(pose.remaining)-\(pose.dimmed)"
+        if let image = cache[key] { return image }
+
+        let renderer = ImageRenderer(content: EyeGlyph(pose: pose).environment(\.colorScheme, .light))
+        renderer.scale = 2
+        let image = renderer.nsImage ?? NSImage(size: EyeGlyph.size)
+        image.size = EyeGlyph.size
+        image.isTemplate = true
+        cache[key] = image
+        return image
     }
 }
 

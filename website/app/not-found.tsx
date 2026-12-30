@@ -1,37 +1,36 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ProgressRing } from "@/components/replicas/progress-ring";
-import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
+import { DotPicture } from "@/components/dots/dot-picture";
+import { Cta } from "@/components/home/cta";
+import { wide } from "@/components/home/layout";
+import { Page } from "@/components/home/page-shell";
+import questionCat from "@/lib/dots/pictures/question-cat.json";
 
 export const metadata: Metadata = {
   title: "Page not found · Eyezen",
 };
 
+/** Lit in cream here, as sky blue would vanish on the sky. */
+const cat = questionCat.rows.map((row) => row.replaceAll("s", "c"));
+
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-16 text-center">
-      <Link href="/" aria-label="Eyezen home" className="rounded-[8px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        <Logo />
-      </Link>
-
-      <div className="mt-14 rounded-full p-4 dark:shadow-[0_0_100px_-30px_var(--primary-glow)]" aria-hidden>
-        <ProgressRing progress={1} size={152} stroke={7} trackClassName="stroke-surface-2" barClassName="stroke-primary">
-          <p className="tabular font-mono text-[30px] leading-none tracking-[-0.04em] text-foreground">0:20</p>
-        </ProgressRing>
-      </div>
-
-      <p className="mt-12 font-mono text-[13px] text-muted-foreground">404</p>
-      <h1 className="mt-3 text-[34px] leading-[1.06] font-medium tracking-[-0.04em] text-balance sm:text-[44px]">
-        Nothing to see here.
-      </h1>
-      <p className="mt-4 max-w-[40ch] text-[16px] leading-relaxed text-muted-foreground text-pretty">
-        This page doesn&apos;t exist. Since you&apos;re looking away anyway, give your eyes twenty seconds, then head
-        back.
-      </p>
-      <Button asChild size="lg" className="mt-8">
-        <Link href="/">Back to Eyezen</Link>
-      </Button>
-    </main>
+    <Page>
+      <section aria-labelledby="missing-title" className="bg-sky text-ink">
+        <div className={`${wide} grid items-end gap-x-12 gap-y-14 pt-[140px] sm:pt-[170px] lg:min-h-[86svh] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)]`}>
+          <div className="lg:self-center lg:pb-24">
+            <h1 id="missing-title" className="display text-[clamp(48px,6.4vw,108px)] leading-[0.96]">
+              Nothing to look at here
+            </h1>
+            <p className="mt-6 max-w-[30em] text-[clamp(18px,1.4vw,22px)] leading-[1.42] text-ink/80">
+              This page doesn&rsquo;t exist. Since you&rsquo;ve stopped anyway, give your eyes 20 seconds on something far away, then head back.
+            </p>
+            <Cta href="/" className="mt-8">
+              Back to Eyezen
+            </Cta>
+          </div>
+          <DotPicture rows={cat} className="mx-auto w-[200px] lg:w-[260px]" />
+        </div>
+      </section>
+    </Page>
   );
 }

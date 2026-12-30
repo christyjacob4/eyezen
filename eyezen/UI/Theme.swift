@@ -1,23 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum Theme {
-    /// Brand green; adapts between light (#16A34A) and dark (#4ADE80) via the asset catalog.
-    static let accent = Color.accentColor
-    /// The original Eyezen neon, used for glows on dark backdrops.
-    static let glow = Color(hex: 0x3DFF88)
-    static let calm = Color(hex: 0x5EEAD4)
-    static let warning = Color(hex: 0xF59E0B)
-
-    static let cardFill = Color.primary.opacity(0.045)
-    static let cardStroke = Color.primary.opacity(0.08)
-    static let cornerRadius: CGFloat = 14
-
-    static func countdown(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .medium, design: .rounded).monospacedDigit()
-    }
-}
-
 extension Color {
     nonisolated init(hex: UInt, alpha: Double = 1) {
         self.init(
@@ -40,10 +23,6 @@ struct CardModifier: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                    .strokeBorder(Theme.cardStroke, lineWidth: 1)
-            )
     }
 }
 
@@ -53,24 +32,18 @@ extension View {
 
 // MARK: - Progress ring
 
+/// A share of time as a ring of dots, as many as fit round it.
 struct ProgressRing: View {
     var progress: Double
     var lineWidth: CGFloat = 8
-    var tint: Color = Theme.accent
-    var track: Color = .primary.opacity(0.08)
+    var tint: Color = Paint.leaf
+    var track: Color = Theme.unlit
 
     var body: some View {
-        ZStack {
-            Circle().stroke(track, lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: max(0.001, min(1, progress)))
-                .stroke(
-                    AngularGradient(colors: [tint.opacity(0.55), tint], center: .center,
-                                    startAngle: .degrees(0), endAngle: .degrees(360 * max(0.001, progress))),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .animation(.smooth(duration: 0.6), value: progress)
+        GeometryReader { geometry in
+            let radius = (min(geometry.size.width, geometry.size.height) - lineWidth) / 2
+            DotRing(progress: min(1, max(0, progress)), count: max(8, Int(2 * .pi * radius / (lineWidth * 1.32))),
+                    dot: lineWidth, lit: tint, unlit: track)
         }
     }
 }
@@ -82,7 +55,7 @@ struct StatTile: View {
     let value: String
     var caption: String?
     var symbol: String?
-    var tint: Color = .secondary
+    var tint: Color = Theme.quiet
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -94,10 +67,10 @@ struct StatTile: View {
                 }
                 Text(title)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
             }
             Text(value)
-                .font(.system(size: 17, weight: .medium, design: .rounded))
+                .font(.heading(20))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1)
@@ -105,7 +78,7 @@ struct StatTile: View {
             if let caption {
                 Text(caption)
                     .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .lineLimit(1)
             }
         }
@@ -141,7 +114,7 @@ struct AppIcon: View {
             RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
                 .fill(.quaternary)
                 .frame(width: size, height: size)
-                .overlay(Image(systemName: "app").font(.system(size: size * 0.5)).foregroundStyle(.secondary))
+                .overlay(Image(systemName: "app").font(.system(size: size * 0.5)).foregroundStyle(.soft))
         }
     }
 }
@@ -213,23 +186,16 @@ struct UsageRow<Leading: View>: View {
                     Text(Format.duration(duration))
                         .font(.system(size: 11, weight: .regular))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                 }
                 // The line is kept even when empty, so every row is the same height.
                 Text(subtitle ?? " ")
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .accessibilityHidden(subtitle == nil)
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.primary.opacity(0.06))
-                        Capsule().fill(tint.gradient)
-                            .frame(width: max(3, proxy.size.width * min(1, fraction)))
-                    }
-                }
-                .frame(height: 4)
+                DotBar(fraction: fraction, tint: tint, height: 5)
             }
         }
     }
@@ -244,12 +210,12 @@ struct SectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .title(17)
             Spacer()
             if let trailing {
                 Text(trailing)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .monospacedDigit()
             }
         }
@@ -267,14 +233,14 @@ struct EmptyHint: View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.faint)
             Text(title)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.soft)
             if let message {
                 Text(message)
                     .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.faint)
                     .multilineTextAlignment(.center)
             }
         }

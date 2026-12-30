@@ -69,6 +69,18 @@ struct DayPrint: Codable, Equatable, Sendable {
         start(of: day, calendar: calendar).addingTimeInterval(TimeInterval(hourCount) * 3600)
     }
 
+    /// The parts of `records` that fall inside the print's 24 hours.
+    static func inside(_ records: [SegmentRecord], day: Date, calendar: Calendar = .current) -> [SegmentRecord] {
+        let start = start(of: day, calendar: calendar)
+        let end = end(of: day, calendar: calendar)
+        return records.compactMap { record in
+            var trimmed = record
+            trimmed.start = max(record.start, start)
+            trimmed.end = min(record.end, end)
+            return trimmed.end > trimmed.start ? trimmed : nil
+        }
+    }
+
     /// The hour of the clock that a column of the print shows, 0–23.
     static func clockHour(ofColumn column: Int) -> Int { (firstHour + column) % 24 }
 
@@ -94,22 +106,14 @@ struct DayPrint: Codable, Equatable, Sendable {
         var minutes = empty
         var byCategory = Array(repeating: [ActivityCategory: Double](), count: hourCount)
         var byApp: [String: (name: String, category: ActivityCategory, minutes: [Double])] = [:]
-        var inside: [SegmentRecord] = []
+        let inside = inside(records, day: day, calendar: calendar)
 
-        for record in records {
-            let from = max(record.start, start)
-            let to = min(record.end, end)
-            guard to > from else { continue }
-            var trimmed = record
-            trimmed.start = from
-            trimmed.end = to
-            inside.append(trimmed)
-
+        for record in inside {
             var app = byApp[record.bundleID] ?? (record.appName, record.category, empty)
-            var cursor = from
-            while cursor < to {
+            var cursor = record.start
+            while cursor < record.end {
                 let column = min(hourCount - 1, Int(cursor.timeIntervalSince(start) / 3600))
-                let sliceEnd = min(to, start.addingTimeInterval(TimeInterval(column + 1) * 3600))
+                let sliceEnd = min(record.end, start.addingTimeInterval(TimeInterval(column + 1) * 3600))
                 let slice = sliceEnd.timeIntervalSince(cursor) / 60
                 minutes[column] += slice
                 byCategory[column][record.category, default: 0] += slice

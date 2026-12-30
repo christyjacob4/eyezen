@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Where the dashboard window is: one of its pages, or a settings pane.
@@ -37,7 +38,15 @@ struct DashboardView: View {
     }
 
     @Environment(AppModel.self) private var model
-    @State private var day = Calendar.current.startOfDay(for: .now)
+    @State private var day = Self.openingDay
+    @State private var today = Calendar.current.startOfDay(for: .now)
+
+    private static var openingDay: Date {
+        #if DEBUG
+        if DemoMode.isOn { return DemoMode.openingDay }
+        #endif
+        return Calendar.current.startOfDay(for: .now)
+    }
 
     private var inSettings: Bool {
         if case .settings = model.dashboardRoute { return true }
@@ -45,9 +54,14 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
-                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
+                .background { Theme.sidebar.ignoresSafeArea() }
+                .onDisplay()
+                .toolbar(removing: .sidebarToggle)
+                .background(SidebarLock())
+                // Last, or the split view doesn't see it.
+                .navigationSplitViewColumnWidth(Self.sidebarWidth)
         } detail: {
             Group {
                 switch model.dashboardRoute {
@@ -60,21 +74,48 @@ struct DashboardView: View {
                 case .settings(let pane): SettingsPage(pane: pane)
                 }
             }
+            // A page gets the room beside the sidebar and no more. Left to ask for its own width, a
+            // wide one would push the sidebar off the window's edge.
+            .frame(minWidth: Self.minimumPageWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .pageText()
+            .background { Theme.ground.ignoresSafeArea() }
             .toolbar {
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
-                    ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
+                    ToolbarItem(placement: .navigation) { DayNavigator(day: $day) }
+                    if day != today {
+                        ToolbarSpacer(.fixed, placement: .navigation)
+                        ToolbarItem(placement: .navigation) {
+                            Button("Today") { day = today }.help("Back to today")
+                        }
+                    }
                 }
             }
         }
-        .frame(minWidth: 860, minHeight: 600)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .toolbar(removing: .title)
+        .frame(minWidth: Self.minimumWidth, minHeight: 600)
         // An award earned while Eyezen ran, shown once the dashboard is open.
         .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
                              set: { if $0 == nil, !model.rings.pending.isEmpty { model.rings.pending.removeFirst() } })) { award in
             NewAwardSheet(award: award)
         }
+        // Left open past midnight on today, the dashboard moves on to the new day.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            let newDay = Calendar.current.startOfDay(for: .now)
+            if day == today { day = newDay }
+            today = newDay
+        }
         // Esc leaves Settings.
         .onExitCommand { if inSettings { withAnimation(Self.swap) { model.closeSettings() } } }
     }
+
+    /// The sidebar is always there, always this wide.
+    static let sidebarWidth: CGFloat = 210
+    /// macOS 26 floats the sidebar and adds this much around it; macOS 27 doesn't.
+    static let sidebarMargin: CGFloat = 8
+    /// The narrowest window, and the room that leaves a page beside the sidebar.
+    static let minimumWidth: CGFloat = 860
+    static let minimumPageWidth = minimumWidth - sidebarWidth - sidebarMargin
 
     /// The sidebar trades the dashboard pages for the settings sections and back.
     static let swap: Animation = .smooth(duration: 0.28)
@@ -90,7 +131,7 @@ struct DashboardView: View {
                     withAnimation(Self.swap) { model.closeSettings() }
                 } label: {
                     Label("Dashboard", systemImage: "chevron.left")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                 }
                 .buttonStyle(.plain)
                 .help("Back to the dashboard (Esc)")
@@ -98,19 +139,23 @@ struct DashboardView: View {
 
                 Section("Settings") {
                     ForEach(SettingsPane.allCases) { pane in
-                        Label(pane.title, systemImage: pane.symbol).tag(DashboardRoute.settings(pane))
+                        HStack {
+                            SidebarLabel(title: pane.title, symbol: pane.symbol)
+                            Spacer(minLength: 0)
+                        }
+                        .tag(DashboardRoute.settings(pane))
                     }
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else {
                 ForEach(Page.allCases) { page in
                     HStack {
-                        Label(page.title, systemImage: page.symbol)
+                        SidebarLabel(title: page.title, symbol: page.symbol)
                         Spacer(minLength: 0)
                         if (page == .activity || page == .awards) && !model.license.isUnlocked {
                             Image(systemName: "lock.fill")
                                 .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.faint)
                                 .help("Part of Eyezen Pro")
                         }
                     }
@@ -119,8 +164,9 @@ struct DashboardView: View {
                 .transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if !inSettings {
                     SidebarProButton()
                         .transition(.opacity)
@@ -132,6 +178,50 @@ struct DashboardView: View {
                 SidebarTimer()
             }
             .padding(12)
+        }
+    }
+}
+
+/// A sidebar row's words and symbol: dark on the green of the selected row, light otherwise.
+private struct SidebarLabel: View {
+    let title: String
+    let symbol: String
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        let selected = prominence == .increased
+        Label {
+            Text(title).foregroundStyle(selected ? Paint.ink : Paint.cream)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(selected ? Paint.ink : Paint.leaf)
+        }
+    }
+}
+
+/// Stops the sidebar collapsing when its edge is dragged or the window gets small. SwiftUI fixes
+/// the width but has no say in this, so it's set on the split view AppKit makes underneath.
+private struct SidebarLock: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Anchor() }
+    func updateNSView(_ view: NSView, context: Context) { (view as? Anchor)?.lock() }
+
+    private final class Anchor: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            lock()
+        }
+
+        override func layout() {
+            super.layout()
+            lock()
+        }
+
+        func lock() {
+            var ancestor = superview
+            while let view = ancestor, !(view is NSSplitView) { ancestor = view.superview }
+            guard let split = (ancestor as? NSSplitView)?.delegate as? NSSplitViewController,
+                  let sidebar = split.splitViewItems.first(where: { isDescendant(of: $0.viewController.view) }) else { return }
+            if sidebar.canCollapse { sidebar.canCollapse = false }
+            if sidebar.canCollapseFromWindowResize { sidebar.canCollapseFromWindowResize = false }
         }
     }
 }
@@ -148,7 +238,7 @@ private struct SidebarSettingsButton: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
-                .background(.primary.opacity(hovering ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(.primary.opacity(hovering ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -158,7 +248,7 @@ private struct SidebarSettingsButton: View {
     }
 }
 
-/// Previous / next day controls.
+/// The day being shown, with the days before and after it either side.
 struct DayNavigator: View {
     @Environment(AppModel.self) private var model
     @Binding var day: Date
@@ -172,16 +262,21 @@ struct DayNavigator: View {
     var body: some View {
         let isToday = calendar.isDateInToday(day)
         let atLimit = earliest.map { day <= $0 } ?? false
-        ControlGroup {
+        HStack(spacing: 2) {
             Button { atLimit ? model.openSettings(.pro) : shift(-1) } label: {
-                Image(systemName: atLimit ? "lock.fill" : "chevron.left")
+                Image(systemName: atLimit ? "lock.fill" : "chevron.left").frame(width: 20)
             }
             .help(atLimit ? "Earlier days are part of Eyezen Pro" : "Previous day")
-            Button { day = calendar.startOfDay(for: .now) } label: { Text("Today") }
-                .disabled(isToday)
-            Button { shift(1) } label: { Image(systemName: "chevron.right") }
+            .accessibilityLabel("Previous day")
+            Text(Format.day(day))
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                // As wide as any day needs, so the arrows stay under the pointer.
+                .frame(width: 88)
+            Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 20) }
                 .disabled(isToday)
                 .help("Next day")
+                .accessibilityLabel("Next day")
         }
         // Back inside the free week if Pro locks while an older day is open.
         .task(id: model.license.isUnlocked) {
@@ -200,32 +295,30 @@ private struct SidebarTimer: View {
 
     var body: some View {
         let engine = model.engine
-        HStack(spacing: 10) {
-            ProgressRing(progress: engine.progress, lineWidth: 4,
-                         tint: engine.isPaused ? Theme.warning : (engine.isOnBreak ? Theme.calm : Theme.accent))
-                .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(engine.phase == .idle ? "Ready" : Format.clock(engine.remaining))
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                Text(subtitle)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(engine.phase == .idle ? "Ready" : Format.clock(engine.remaining))
+                        .title(23)
+                        .monospacedDigit()
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.soft)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    model.togglePause()
+                } label: {
+                    Image(systemName: engine.pauseReasons.contains(.manual) || engine.phase == .idle ? "play.fill" : "pause.fill")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(FlatButtonStyle(kind: .ink, height: 30))
+                .disabled(engine.isOnBreak || (engine.isPaused && !engine.pauseReasons.contains(.manual)))
             }
-            Spacer(minLength: 0)
-            Button {
-                model.togglePause()
-            } label: {
-                Image(systemName: engine.pauseReasons.contains(.manual) || engine.phase == .idle ? "play.fill" : "pause.fill")
-                    .font(.system(size: 11))
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .disabled(engine.isOnBreak || (engine.isPaused && !engine.pauseReasons.contains(.manual)))
+            DotCountdown(remaining: engine.phase == .idle ? 1 : 1 - engine.progress, count: 20, perRow: 20, maxDot: 6)
         }
-        .padding(10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .block(engine.isPaused ? Paint.sun : engine.phase == .focus ? Paint.leaf : Paint.sky, padding: 12)
     }
 
     private var subtitle: String {
@@ -246,17 +339,17 @@ struct DashboardPage<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(.system(size: 26, weight: .semibold))
+                        .title(46)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 14))
+                            .foregroundStyle(.soft)
                     }
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, 8)
                 content
             }
             .padding(28)

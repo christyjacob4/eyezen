@@ -44,9 +44,17 @@ jobs:
             -project eyezen.xcodeproj \
             -scheme eyezen \
             -destination 'platform=macOS' \
+            -resultBundlePath build/Tests.xcresult \
             -quiet \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=NO
+
+      # xcodebuild only names the tests that failed; the reasons are in the result bundle.
+      - name: Why tests failed
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results summary --path build/Tests.xcresult \
+            | jq -r '.testFailures[]? | "\(.testName): \(.failureText)"'
 
       - uses: actions/setup-python@v7
         with:

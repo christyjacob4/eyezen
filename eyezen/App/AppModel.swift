@@ -29,7 +29,6 @@ final class AppModel {
     @ObservationIgnored let notifications = NotificationService()
     @ObservationIgnored let media = MediaController()
     @ObservationIgnored private(set) lazy var overlay = BreakOverlayController(model: self)
-    @ObservationIgnored private(set) lazy var statusBar = StatusBarController(model: self)
     @ObservationIgnored var openWindowAction: OpenWindowAction?
     #if DEBUG
     /// Demo renders draw the break screen offscreen instead of covering the displays.
@@ -126,7 +125,6 @@ final class AppModel {
         prefs.launchAtLogin = LoginItem.isEnabled
         registerHotKeys()
         watchPreferences()
-        statusBar.start()
         #if DEBUG
         if DemoMode.isOn, DemoMode.storePath == nil { DemoMode.seed(stats.context) }
         #endif
@@ -166,7 +164,6 @@ final class AppModel {
         tracker.stop()
         smartPause.stop()
         overlay.hide(animated: false)
-        statusBar.stop()
     }
 
     // MARK: Commands

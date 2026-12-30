@@ -83,7 +83,7 @@ struct LicensingTests {
             #expect(prefs.activeMode == .eyeCare)
             #expect(prefs.timerConfig == TimerConfig.preset(.eyeCare))
             #expect(!prefs.strictModeActive)
-            #expect(prefs.activeBackdrop == .frosted)
+            #expect(prefs.activeBackdrop == .paper)
             #expect(prefs.activeBreakMessage.isEmpty)
             #expect(prefs.activeBreakStartSound == Preferences.defaultBreakStartSound)
             #expect(!prefs.skipWeekendsActive)

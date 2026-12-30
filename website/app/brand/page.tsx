@@ -48,7 +48,7 @@ export default function BrandPage() {
         </h1>
         <p className="mt-6 max-w-[62ch] text-[17px] leading-relaxed text-muted-foreground">
           {logos.length - 1} logos, {palettes.length} palettes and {fonts.length} typefaces, and {proposals.length} presets that put them
-          together. Pick anything here or in the brand lab in the corner and the whole site changes with it, this page included.
+          together. Pick anything here or in the brand lab in the corner and this page changes with it. The site itself has its own fixed look.
         </p>
         <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2 text-[13.5px]">
           {[
@@ -80,7 +80,7 @@ export default function BrandPage() {
       <Section
         id="colour"
         title="Colour"
-        intro="Each palette retints the whole site, light and dark: paper, surfaces, ink, the accent and a supporting colour for illustrations. The previews use the logo you've picked."
+        intro="Each palette retints this page, light and dark: paper, surfaces, ink, the accent and a supporting colour for illustrations. The previews use the logo you've picked."
       >
         <PaletteGallery />
       </Section>

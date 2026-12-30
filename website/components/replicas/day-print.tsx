@@ -1,5 +1,4 @@
 import { Sun03Icon } from "@hugeicons/core-free-icons";
-import { AppIcon } from "@/components/ui/app-icon";
 import { Icon } from "@/components/ui/icon";
 import { categories, formatMinutes } from "@/lib/sample-data";
 import {
@@ -7,14 +6,14 @@ import {
   PRINT_HOURS,
   printAxisLabel,
   printCategoryColor,
+  printDot,
   printHourName,
   printLevel,
-  printStrength,
-  withAlpha,
 } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
+import { Grass } from "./app-dots";
 import { AppGlyph, type AppName } from "./app-glyph";
-import { Backdrop, type FocusCardFormat, type FocusCardTheme, palettes } from "./focus-card";
+import { CardHeader, type FocusCardFormat, type FocusCardTheme, palettes } from "./focus-card";
 
 /** Sizes are in card units, a fraction of the card's width, so it scales like the exported image. */
 const u = (n: number) => `calc(var(--u) * ${n})`;
@@ -40,14 +39,14 @@ const columns = Array.from({ length: PRINT_HOURS }, (_, i) => i);
  */
 const formatClasses = {
   wide: cn(
-    "aspect-[1200/630] [--u:calc(100cqw/1200)] [--label:calc(var(--u)*240)] [--pad:calc(var(--u)*46)_calc(var(--u)*60)]",
-    "@max-2xl/card:aspect-auto @max-2xl/card:[--u:calc(100cqw/420)] @max-2xl/card:[--pad:calc(var(--u)*30)]",
+    "aspect-[1200/630] [--u:calc(100cqw/1200)] [--label:calc(var(--u)*240)] [--pad:calc(var(--u)*38)_calc(var(--u)*60)_calc(5.8cqw+var(--u)*26)]",
+    "@max-2xl/card:aspect-auto @max-2xl/card:[--u:calc(100cqw/420)] @max-2xl/card:[--pad:calc(var(--u)*30)_calc(var(--u)*30)_calc(5.8cqw+var(--u)*20)]",
     "@max-2xl/card:[--cols:repeat(24,minmax(0,1fr))] @max-2xl/card:[--label-col:1/-1] @max-2xl/card:[--label-top:calc(var(--u)*7)]",
     "@max-2xl/card:[--spacer:none] @max-2xl/card:[--stat-cols:repeat(2,minmax(0,1fr))] @max-2xl/card:[--cell-gap:calc(var(--u)*3)] @max-2xl/card:[--label-pad:0px]",
   ),
   square: cn(
-    "aspect-square [--u:calc(100cqw/1080)] [--label:calc(var(--u)*236)] [--pad:calc(var(--u)*68)_calc(var(--u)*72)]",
-    "@max-md/card:aspect-auto @max-md/card:[--u:calc(100cqw/420)] @max-md/card:[--pad:calc(var(--u)*30)]",
+    "aspect-square [--u:calc(100cqw/1080)] [--label:calc(var(--u)*236)] [--pad:calc(var(--u)*64)_calc(var(--u)*72)_calc(5.8cqw+var(--u)*44)]",
+    "@max-md/card:aspect-auto @max-md/card:[--u:calc(100cqw/420)] @max-md/card:[--pad:calc(var(--u)*30)_calc(var(--u)*30)_calc(5.8cqw+var(--u)*20)]",
     "@max-md/card:[--cols:repeat(24,minmax(0,1fr))] @max-md/card:[--label-col:1/-1] @max-md/card:[--label-top:calc(var(--u)*7)]",
     "@max-md/card:[--spacer:none] @max-md/card:[--stat-cols:repeat(2,minmax(0,1fr))] @max-md/card:[--cell-gap:calc(var(--u)*3)] @max-md/card:[--label-pad:0px]",
     "@max-md/card:[--big:calc(var(--u)*84)]",
@@ -56,8 +55,8 @@ const formatClasses = {
 
 /**
  * The day print as the app shares it: the day's numbers over its print. The
- * hours run across from 5 AM, the day's top apps run down, and each cell is
- * brighter the more of that hour the app had.
+ * hours run across from 5 AM, the day's top apps run down, and each dot is
+ * bigger the more of that hour the app had.
  */
 export function DayPrintCard({
   print,
@@ -82,25 +81,12 @@ export function DayPrintCard({
       <article
         aria-label={`Sample day print for ${date}, ${square ? "square" : "wide"}, ${theme}`}
         className={cn(
-          "relative isolate flex w-full flex-col overflow-hidden bg-[var(--fc-bg)] font-sans text-[var(--fc-text)]",
-          theme === "dark" && "dark",
+          "relative isolate flex w-full flex-col overflow-hidden bg-[var(--fc-bg)] text-[var(--fc-text)]",
           formatClasses[format],
         )}
-        style={{ ...palettes[theme], borderRadius: u(28), padding: "var(--pad)" } as React.CSSProperties}
+        style={{ ...palettes[theme], borderRadius: u(12), padding: "var(--pad)" } as React.CSSProperties}
       >
-        <Backdrop />
-
-        <header className="flex items-center justify-between" style={{ gap: u(12) }}>
-          <span className="flex items-center" style={{ gap: u(12) }}>
-            <AppIcon className="-my-[calc(var(--u)*6)] -ml-[calc(var(--u)*6)] size-[calc(var(--u)*52)]" />
-            <span className="font-medium tracking-[-0.02em] text-[var(--fc-strong)]" style={{ fontSize: u(square ? 24 : 22) }}>
-              Eyezen
-            </span>
-          </span>
-          <span className="text-[var(--fc-faint)]" style={{ fontSize: u(square ? 19 : 18) }}>
-            {date}
-          </span>
-        </header>
+        <CardHeader size={square ? 32 : 29} date={date} />
 
         <div className="flex flex-1 flex-col justify-center" style={{ paddingBlock: u(20) }}>
           {square && (
@@ -109,8 +95,8 @@ export function DayPrintCard({
                 At my Mac
               </p>
               <p
-                className="tabular leading-[1] font-medium tracking-[-0.05em] text-[var(--fc-strong)]"
-                style={{ fontSize: `var(--big, ${u(120)})`, marginTop: u(8) }}
+                className="app-title tabular leading-[1]"
+                style={{ fontSize: `var(--big, ${u(134)})`, marginTop: u(8) }}
               >
                 {formatMinutes(Math.round(print.active))}
               </p>
@@ -122,16 +108,42 @@ export function DayPrintCard({
 
         <footer className="flex flex-wrap items-center justify-between" style={{ gap: `${u(10)} ${u(16)}` }}>
           <Legend square={square} />
-          <p className="text-[var(--fc-faint)]" style={{ fontSize: u(square ? 16 : 15) }}>
+          <p className="font-medium text-[var(--fc-muted)]" style={{ fontSize: u(square ? 16 : 15) }}>
             {number ? `Day ${number} of my collection · ` : ""}Eyezen for Mac
           </p>
         </footer>
+        <Grass color="var(--fc-grass)" ground="var(--fc-ground)" className="absolute inset-x-0 bottom-0 -z-10" />
       </article>
     </div>
   );
 }
 
-function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: boolean; square: boolean }) {
+/**
+ * The print as the Today page shows it: in the page's own colours, with its
+ * numbers above and its legend below. Labels move above their rows on phones.
+ */
+export function DayPrintPanel({ print }: { print: DayPrint }) {
+  return (
+    <div className="@container/print">
+      <div
+        className={cn(
+          "[--label:180px] [--u:0.74px]",
+          "[--fc-break:#c79400] [--fc-muted:rgb(23_33_28/0.84)] [--fc-track:rgb(23_33_28/0.2)]",
+          "@max-xl/print:[--cell-gap:2px] @max-xl/print:[--cols:repeat(24,minmax(0,1fr))] @max-xl/print:[--label-col:1/-1] @max-xl/print:[--label-pad:0px]",
+          "@max-xl/print:[--label-top:6px] @max-xl/print:[--spacer:none] @max-xl/print:[--stat-cols:repeat(2,minmax(0,1fr))]",
+        )}
+      >
+        <Stats print={print} showsActive square={false} compact />
+        <PrintGrid print={print} />
+        <div className="mt-3.5">
+          <Legend square={false} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stats({ print, showsActive, square, compact = false }: { print: DayPrint; showsActive: boolean; square: boolean; compact?: boolean }) {
   const stats = [
     ...(showsActive ? [{ value: formatMinutes(Math.round(print.active)), label: "Active" }] : []),
     { value: formatMinutes(Math.round(print.longestFocus)), label: "Longest focus" },
@@ -146,7 +158,7 @@ function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: b
         columnGap: u(square ? 44 : 56),
         rowGap: u(14),
         marginTop: u(square ? 22 : 0),
-        marginBottom: u(square ? 52 : 34),
+        marginBottom: u(square ? 52 : compact ? 22 : 34),
       }}
     >
       {stats.map((s) => (
@@ -154,7 +166,7 @@ function Stats({ print, showsActive, square }: { print: DayPrint; showsActive: b
           <dt className="text-[var(--fc-muted)]" style={{ fontSize: u(square ? 17 : 16), marginTop: u(2) }}>
             {s.label}
           </dt>
-          <dd className="tabular font-medium tracking-[-0.03em] text-[var(--fc-strong)]" style={{ fontSize: u(square ? 30 : 34) }}>
+          <dd className="app-title tabular leading-tight" style={{ fontSize: u(square ? 35 : compact ? 30 : 39) }}>
             {s.value}
           </dd>
         </div>
@@ -181,7 +193,7 @@ export function PrintGrid({ print, square = false }: { print: DayPrint; square?:
       {/* The corner above the labels; gone when the labels sit above their rows. */}
       <span aria-hidden style={{ display: "var(--spacer, block)" }} />
       {columns.map((c) => (
-        <span key={c} aria-hidden className="overflow-visible whitespace-nowrap text-[var(--fc-faint)]" style={{ fontSize: u(14) }}>
+        <span key={c} aria-hidden className="overflow-visible whitespace-nowrap text-[var(--fc-muted)]" style={{ fontSize: u(14) }}>
           {printAxisLabel(c)}
         </span>
       ))}
@@ -205,14 +217,14 @@ export function PrintGrid({ print, square = false }: { print: DayPrint; square?:
       ))}
 
       <RowLabel name="Breaks" total={null} count={print.breakCount} fontSize={fontSize}>
-        <span className="block rounded-full bg-[var(--fc-accent)]" style={{ width: u(10), height: u(10) }} />
+        <span className="block rounded-full bg-[var(--fc-break)]" style={{ width: u(10), height: u(10) }} />
       </RowLabel>
       {columns.map((c) => {
         const n = print.breaks[c];
         const scale = n === 0 ? 0 : n === 1 ? 0.42 : n === 2 ? 0.58 : 0.74;
         return (
           <span key={c} aria-hidden className="grid aspect-square place-items-center" title={n ? `${printHourName(c)}: ${n === 1 ? "1 break" : `${n} breaks`}` : undefined}>
-            {n > 0 && <span className="rounded-full bg-[var(--fc-accent)]" style={{ width: `${scale * 100}%`, height: `${scale * 100}%` }} />}
+            {n > 0 && <span className="rounded-full bg-[var(--fc-break)]" style={{ width: `${scale * 100}%`, height: `${scale * 100}%` }} />}
           </span>
         );
       })}
@@ -268,7 +280,7 @@ function RowLabel({
       <span className="grid shrink-0 place-items-center" style={{ width: u(22), height: u(22) }}>
         {children}
       </span>
-      <span className={cn("truncate text-[var(--fc-strong)]", strong && "font-medium")}>{name}</span>
+      <span className={cn("truncate font-medium", strong && "font-semibold")}>{name}</span>
       <span className="tabular ml-auto shrink-0 text-[var(--fc-muted)]" style={{ fontSize: `calc(${fontSize} * 0.9)` }}>
         {total !== null ? formatMinutes(Math.round(total)) : count}
       </span>
@@ -279,37 +291,24 @@ function RowLabel({
 function Cell({ minutes, color, title }: { minutes: number; color: string; title: string }) {
   const level = printLevel(minutes);
   return (
-    <span
-      aria-hidden
-      title={level ? title : undefined}
-      className="block aspect-square bg-[var(--fc-track)]"
-      style={{
-        borderRadius: "24%",
-        backgroundImage: level ? `linear-gradient(${withAlpha(color, printStrength[level])}, ${withAlpha(color, printStrength[level])})` : undefined,
-      }}
-    />
+    <span aria-hidden title={level ? title : undefined} className="grid aspect-square place-items-center">
+      <span className="block aspect-square rounded-full" style={{ width: `${printDot[level] * 108}%`, backgroundColor: level ? color : "var(--fc-track)" }} />
+    </span>
   );
 }
 
 function Legend({ square }: { square: boolean }) {
-  const size = u(square ? 14 : 13);
+  const size = square ? 17 : 16;
   return (
-    <p className="flex items-center text-[var(--fc-faint)]" style={{ gap: u(5), fontSize: u(square ? 15 : 14) }} aria-hidden>
+    <p className="flex items-center text-[var(--fc-muted)]" style={{ gap: u(5), fontSize: u(square ? 15 : 14) }} aria-hidden>
       <span>Fewer minutes</span>
-      {printStrength.map((s, i) => (
-        <span
-          key={i}
-          className="block bg-[var(--fc-track)]"
-          style={{
-            width: size,
-            height: size,
-            borderRadius: "24%",
-            backgroundImage: i ? `linear-gradient(${withAlpha("#22C55E", s)}, ${withAlpha("#22C55E", s)})` : undefined,
-          }}
-        />
+      {printDot.map((share, i) => (
+        <span key={i} className="grid place-items-center" style={{ width: u(size), height: u(size) }}>
+          <span className="block aspect-square rounded-full" style={{ width: `${share * 100}%`, backgroundColor: i ? "var(--leaf)" : "var(--fc-track)" }} />
+        </span>
       ))}
       <span>More</span>
-      <span className="block rounded-full bg-[var(--fc-accent)]" style={{ width: u(8), height: u(8), marginLeft: u(12) }} />
+      <span className="block rounded-full bg-[var(--fc-break)]" style={{ width: u(8), height: u(8), marginLeft: u(12) }} />
       <span>Break</span>
     </p>
   );

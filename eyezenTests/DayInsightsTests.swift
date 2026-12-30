@@ -31,6 +31,45 @@ struct DayInsightsTests {
         #expect(runs == [59 * 60, 10 * 60])
     }
 
+    @Test func quickGlancesDontEndAStretchButDontCountEither() {
+        let start = at(9)
+        func record(_ from: Double, _ to: Double, _ app: String, _ category: ActivityCategory) -> SegmentRecord {
+            SegmentRecord(start: start + from, end: start + to, bundleID: "app.\(app)", appName: app, category: category)
+        }
+        let glanced = [
+            record(0, 1200, "Xcode", .coding),
+            record(1200, 1230, "Slack", .communication),      // 30 s: a glance
+            record(1230, 1275, "Finder", .utilities),         // and 45 s somewhere else
+            record(1275, 2400, "Xcode", .coding),
+        ]
+        #expect(DayInsights.focusRuns(glanced) == [2325])
+        // The Activity page's own stretch of Xcode is the same length.
+        #expect(ActivityTimeline.make(glanced).items.map(\.duration) == [2325])
+
+        let detoured = [
+            record(0, 1200, "Xcode", .coding),
+            record(1200, 1235, "Slack", .communication),
+            record(1235, 1270, "Slack", .communication),      // 70 s in one place: a detour
+            record(1270, 2400, "Xcode", .coding),
+        ]
+        #expect(DayInsights.focusRuns(detoured) == [1200, 1130])
+
+        // A glance, then away from the Mac for longer than a detour lasts.
+        let left = [
+            record(0, 1200, "Xcode", .coding),
+            record(1200, 1230, "Slack", .communication),
+            record(1600, 2400, "Xcode", .coding),
+        ]
+        #expect(DayInsights.focusRuns(left) == [1200, 800])
+    }
+
+    @Test func usesTheDaysOwnStretchesWhenGiven() {
+        let records = [record((9, 0), (9, 30), "Xcode", .coding)]
+        let insight = DayInsights.make(.init(records: records, focusRuns: [600, 5400]), calendar: calendar)
+            .first { $0.kind == .longestRun }
+        #expect(insight?.value == Format.duration(5400))
+    }
+
     @Test func findsThePeakHourAndSplitsSegmentsAcrossHours() {
         let records = [
             record((9, 40), (10, 40), "Xcode", .coding),     // 20 min at 9, 40 min at 10

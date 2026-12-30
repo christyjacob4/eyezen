@@ -50,14 +50,15 @@ struct FocusCardView: View {
                 }
                 Spacer(minLength: 0)
                 topApps(width: 380, iconSize: 32, nameSize: 17, rowSpacing: 16)
-                    .padding(.top, 8)
+                    .padding(.top, 2)
             }
             Spacer(minLength: 24)
             ribbon(height: 40, labelSize: 13)
             footer(size: 15).padding(.top, 22)
         }
         .padding(.horizontal, 60)
-        .padding(.vertical, 52)
+        .padding(.top, 46)
+        .padding(.bottom, 40 + CardBackground.grass)
     }
 
     private var square: some View {
@@ -86,7 +87,8 @@ struct FocusCardView: View {
             Spacer(minLength: 30)
             footer(size: 17)
         }
-        .padding(72)
+        .padding([.horizontal, .top], 68)
+        .padding(.bottom, 44 + CardBackground.grass)
     }
 
     // MARK: Pieces
@@ -98,8 +100,7 @@ struct FocusCardView: View {
                 .interpolation(.high)
                 .frame(width: iconSize, height: iconSize)
             Text("Eyezen")
-                .font(.system(size: titleSize, weight: .semibold))
-                .tracking(-0.3)
+                .title(titleSize * 1.3)
             Spacer()
             Text(report.day, format: .dateTime.weekday(.wide).day().month(.wide))
                 .font(.system(size: dateSize, weight: .medium))
@@ -108,23 +109,22 @@ struct FocusCardView: View {
     }
 
     private func eyebrow(size: CGFloat) -> some View {
-        Text(report.isToday ? "FOCUSED TODAY" : "FOCUSED")
-            .font(.system(size: size, weight: .semibold))
-            .tracking(size * 0.16)
-            .foregroundStyle(palette.accent)
+        Text(report.isToday ? "Focused today" : "Focused")
+            .font(.system(size: size * 1.4))
+            .foregroundStyle(palette.muted)
     }
 
     private func statsRow(size: CGFloat, labelSize: CGFloat, spacing: CGFloat, showsScore: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: spacing) {
             stat(symbol: "leaf.fill", value: "\(report.rested)", label: report.rested == 1 ? "break" : "breaks",
-                 tint: Color(hex: 0x5EEAD4), size: size, labelSize: labelSize)
+                 tint: palette.rest, size: size, labelSize: labelSize)
             if showsScore, let score = report.eyeScore {
                 stat(symbol: "eye.fill", value: Format.percent(score), label: "eyes rested",
-                     tint: Color(hex: 0x4ADE80), size: size, labelSize: labelSize)
+                     tint: palette.accent, size: size, labelSize: labelSize)
             }
             if report.streak > 0 {
                 stat(symbol: "flame.fill", value: "\(report.streak)", label: report.streak == 1 ? "day streak" : "day streak",
-                     tint: Color(hex: 0xFB923C), size: size, labelSize: labelSize)
+                     tint: palette.rest, size: size, labelSize: labelSize)
             }
         }
     }
@@ -135,7 +135,7 @@ struct FocusCardView: View {
                 .font(.system(size: size * 0.72, weight: .semibold))
                 .foregroundStyle(tint)
             Text(value)
-                .font(.system(size: size, weight: .semibold, design: .rounded))
+                .font(.display(size * 1.25))
                 .monospacedDigit()
             Text(label)
                 .font(.system(size: labelSize, weight: .medium))
@@ -145,7 +145,7 @@ struct FocusCardView: View {
 
     private func ribbon(height: CGFloat, labelSize: CGFloat) -> some View {
         RhythmRibbon(records: report.records, breaks: report.breakTimes, range: report.range,
-                     stripHeight: height, tickColor: Color(hex: 0x5EEAD4), trackColor: palette.track,
+                     stripHeight: height, tickColor: palette.rest, trackColor: palette.track,
                      labelColor: palette.muted, labelSize: labelSize)
     }
 
@@ -155,9 +155,8 @@ struct FocusCardView: View {
         if !apps.isEmpty {
             let longest = apps.first?.duration ?? 1
             VStack(alignment: .leading, spacing: rowSpacing) {
-                Text("TOP APPS")
-                    .font(.system(size: nameSize * 0.72, weight: .semibold))
-                    .tracking(nameSize * 0.1)
+                Text("Top apps")
+                    .font(.system(size: nameSize))
                     .foregroundStyle(palette.muted)
                 ForEach(apps) { app in
                     HStack(spacing: 12) {
@@ -170,14 +169,7 @@ struct FocusCardView: View {
                                     .font(.system(size: nameSize * 0.88, weight: .medium).monospacedDigit())
                                     .foregroundStyle(palette.muted)
                             }
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(palette.track)
-                                    Capsule().fill(app.category.color)
-                                        .frame(width: max(8, geo.size.width * app.duration / longest))
-                                }
-                            }
-                            .frame(height: nameSize * 0.32)
+                            DotBar(fraction: app.duration / longest, tint: app.category.color, unlit: palette.track, height: nameSize * 0.46)
                         }
                     }
                 }
@@ -207,73 +199,36 @@ struct FocusCardView: View {
         let background: Color
         let text: Color
         let muted: Color
+        /// A dot that isn't lit.
         let track: Color
         let accent: Color
-        let glow: Double
-        let dots: Color
-        let grain: Double
+        /// Breaks.
+        let rest: Color
+        let grass: Color
+        let ground: Color
 
-        static let dark = Palette(background: Color(hex: 0x070B09), text: Color(hex: 0xF1F5F3), muted: Color(hex: 0x8FA39A),
-                                  track: .white.opacity(0.08), accent: Color(hex: 0x4ADE80), glow: 0.32,
-                                  dots: .white.opacity(0.07), grain: 0.14)
-        static let light = Palette(background: Color(hex: 0xF6F8F7), text: Color(hex: 0x0D1511), muted: Color(hex: 0x5B6862),
-                                   track: .black.opacity(0.06), accent: Color(hex: 0x15803D), glow: 0.2,
-                                   dots: .black.opacity(0.06), grain: 0.1)
+        static let dark = Palette(background: Paint.ink, text: Paint.cream, muted: Paint.cream.opacity(0.74),
+                                  track: Paint.cream.opacity(0.24), accent: Paint.leaf, rest: Paint.sun,
+                                  grass: Color(hex: 0x1C7343), ground: Paint.leaf)
+        static let light = Palette(background: Paint.cream, text: Paint.ink, muted: Paint.ink.opacity(0.74),
+                                   track: Paint.ink.opacity(0.22), accent: Paint.leafDeep, rest: Color(hex: 0xE0A800),
+                                   grass: Paint.leaf, ground: Paint.leafDeep)
     }
 }
 
-/// The card's ground: a soft green glow over a faint dot grid. Drawn without
-/// materials so `ImageRenderer` reproduces it exactly.
+/// The card's ground: one flat ink, with a strip of grass along the bottom.
 struct CardBackground: View {
     let palette: FocusCardView.Palette
+    /// The room the grass takes.
+    static let grass: CGFloat = 70
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             palette.background
-            Canvas { context, size in
-                func glow(_ hex: UInt, _ x: Double, _ y: Double, _ radius: Double, _ opacity: Double) {
-                    let rect = CGRect(x: x * size.width - radius, y: y * size.height - radius, width: radius * 2, height: radius * 2)
-                    context.fill(Path(ellipseIn: rect), with: .radialGradient(
-                        Gradient(colors: [Color(hex: hex).opacity(opacity), Color(hex: hex).opacity(0)]),
-                        center: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0, endRadius: radius))
-                }
-                glow(0x22C55E, 0.18, -0.1, size.width * 0.5, palette.glow)
-                glow(0x2DD4BF, 0.95, 0.15, size.width * 0.35, palette.glow * 0.6)
-                glow(0x86EFAC, 0.6, 1.1, size.width * 0.4, palette.glow * 0.35)
-            }
-            DotGrid(spacing: 22)
-                .foregroundStyle(palette.dots)
-                .mask(LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
-            // Fine grain hides the banding that 8-bit gradients show on large flat areas.
-            if let grain = Grain.image {
-                Image(decorative: grain, scale: 2)
-                    .resizable(resizingMode: .tile)
-                    .blendMode(.overlay)
-                    .opacity(palette.grain)
-            }
+            Meadow(inks: Meadow.Inks(sky: palette.background, grass: palette.grass, ground: palette.ground), pitch: 13, fade: 4)
+                .frame(height: 13 * 7)
         }
     }
-}
-
-/// A tile of fixed random noise.
-private enum Grain {
-    static let image: CGImage? = {
-        let size = 128
-        var bytes = [UInt8](repeating: 255, count: size * size * 4)
-        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
-        for pixel in 0..<(size * size) {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            let value = UInt8(truncatingIfNeeded: seed >> 56)
-            bytes[pixel * 4] = value
-            bytes[pixel * 4 + 1] = value
-            bytes[pixel * 4 + 2] = value
-        }
-        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
-        return CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
-                       space: CGColorSpaceCreateDeviceRGB(),
-                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-    }()
 }
 
 /// "5h 12m" with the units set smaller than the numbers.
@@ -301,15 +256,14 @@ struct BigDuration: View {
 
     private func number(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: size, weight: .semibold, design: .rounded))
+            .title(size * 1.12)
             .monospacedDigit()
-            .tracking(-size * 0.03)
     }
 
     private func unit(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: size * unitScale, weight: .semibold, design: .rounded))
-            .opacity(0.6)
+            .title(size * unitScale * 1.2)
+            .opacity(0.7)
     }
 }
 
@@ -317,16 +271,28 @@ struct BigDuration: View {
 
 enum FocusCardRenderer {
     static func image(_ report: DayReport, layout: FocusCardLayout, scheme: ColorScheme, scale: CGFloat = 2) -> NSImage? {
-        let renderer = ImageRenderer(content: FocusCardView(report: report, layout: layout)
-            .environment(\.colorScheme, scheme))
+        picture(FocusCardView(report: report, layout: layout).environment(\.colorScheme, scheme), size: layout.size, scale: scale)
+    }
+
+    /// Draws a view as a picture to share. An app icon can be HDR, which would otherwise make the
+    /// whole picture HDR, and look dim wherever that isn't understood.
+    static func picture(_ view: some View, size: CGSize, scale: CGFloat) -> NSImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        let renderer = ImageRenderer(content: view)
         renderer.scale = scale
-        renderer.proposedSize = ProposedViewSize(layout.size)
-        return renderer.nsImage
+        renderer.proposedSize = ProposedViewSize(size)
+        context.scaleBy(x: scale, y: scale)
+        renderer.render(rasterizationScale: scale) { _, draw in draw(context) }
+        return context.makeImage().map { NSImage(cgImage: $0, size: size) }
     }
 
     static func png(_ image: NSImage) -> Data? {
-        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
-        return rep.representation(using: .png, properties: [:])
+        guard let drawn = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        return NSBitmapImageRep(cgImage: drawn).representation(using: .png, properties: [:])
     }
 
     static func fileName(for report: DayReport) -> String {
@@ -363,11 +329,11 @@ struct ShareCardSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Share your day").font(.system(size: 17, weight: .semibold))
+                    Text("Share your day").title(24)
                     // Short enough to stay on one line beside the three pickers.
                     Text(kind == .print ? "Your day, hour by hour." : "A picture of your focus.")
                         .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .lineLimit(1)
                 }
                 Spacer()
@@ -404,8 +370,8 @@ struct ShareCardSheet: View {
                 .environment(\.colorScheme, scheme)
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: previewWidth, height: layout.size.height * scale, alignment: .topLeading)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous).strokeBorder(Theme.cardStroke))
                 .frame(maxWidth: .infinity)
                 .animation(.smooth, value: layout)
 
@@ -442,6 +408,8 @@ struct ShareCardSheet: View {
         }
         .padding(22)
         .frame(width: 724)
+        .pageText()
+        .background(Theme.ground)
         .onAppear {
             let drawn = model.dayPrint(for: report.day)
             dayPrint = drawn

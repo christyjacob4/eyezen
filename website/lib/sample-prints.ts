@@ -30,7 +30,7 @@ export type DayPrint = {
   topCategory: Category | null;
 };
 
-/** How bright a cell is, from 0 (nothing) to 4 (most of the hour). */
+/** How big a dot is, from 0 (nothing) to 4 (most of the hour). */
 export function printLevel(minutes: number) {
   if (minutes < 0.5) return 0;
   if (minutes < 15) return 1;
@@ -39,8 +39,8 @@ export function printLevel(minutes: number) {
   return 4;
 }
 
-/** The opacity of each level's colour. */
-export const printStrength = [0, 0.3, 0.5, 0.72, 1];
+/** The width of each level's dot, as a share of its cell. */
+export const printDot = [0.24, 0.46, 0.64, 0.8, 0.96];
 
 /** "6a", "12p": the hour of the clock a column shows, for every third column. */
 export function printAxisLabel(column: number) {
@@ -291,10 +291,4 @@ function buildYear() {
 
 export const sampleYear = buildYear();
 
-export const printCategoryColor = (category: Category | null) => (category ? categories[category].color : "#94A3B8");
-
-/** "rgb(34 197 94 / 0.5)" from "#22C55E" and 0.5. */
-export function withAlpha(hex: string, alpha: number) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${n >> 16} ${(n >> 8) & 255} ${n & 255} / ${alpha})`;
-}
+export const printCategoryColor = (category: Category | null) => (category ? categories[category].color : "#A3AEA8");

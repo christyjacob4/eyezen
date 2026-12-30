@@ -24,7 +24,7 @@ struct DayReport {
         return (focus - averageFocus) / averageFocus
     }
 
-    /// Two short insights for one line, e.g. "Peak focus 10–11 AM · Longest streak 1h 42m".
+    /// Two short insights for one line, e.g. "Peak focus 10–11 AM · Longest focus 1h 42m".
     var headlineInsights: String? {
         let preferred: [DayInsight.Kind] = [.peakHour, .longestRun, .deepWork, .claude]
         let picks = preferred.compactMap { kind in insights.first { $0.kind == kind } }.prefix(2)
@@ -53,6 +53,7 @@ struct DayReport {
 
         let insights = DayInsights.make(DayInsights.Input(
             records: records,
+            focusRuns: model.focusRuns(on: day, calendar: calendar),
             breaksTaken: rested,
             breaksDue: rested + skipped,
             focus: focus,
@@ -65,7 +66,7 @@ struct DayReport {
         return DayReport(
             day: day, records: records, summary: summary, breakTimes: breakTimes, focus: focus,
             rested: rested, skipped: skipped, goal: model.prefs.dailyBreakGoal,
-            eyeScore: snapshot?.eyeCareScore, streak: model.stats.currentStreak(),
+            eyeScore: snapshot?.eyeCareScore, streak: model.stats.streak(on: day),
             averageFocus: average, insights: insights,
             range: RhythmRibbon.dayRange(for: day, records: records, breaks: breakTimes)
         )

@@ -12,9 +12,9 @@ import UniformTypeIdentifiers
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
-/// `panel` runs the timer a few minutes in and opens the panel from the menu bar item, kept open.
+/// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
+/// `panel` runs the timer a few minutes in and shows the menu bar panel in a window, for snapshots.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
-/// `panelprobe` clicks the open panel's Pause button from inside the app and prints whether it took.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
 /// `tabprobe` asks each running browser whether its front window is private, and prints only that.
 /// Uses an in-memory store, a throwaway defaults suite and fake Claude Code
@@ -284,7 +284,7 @@ enum DemoMode {
             switch target {
             case "panel":
                 fastForward(model, by: 460)
-                model.statusBar.pinOpen()
+                showPanel(model)
             case "dashboard", "today", "share": model.openDashboard(.today)
             case "sharecard": renderShareCards(model)
             case "activity", "breaks", "exercises", "awards", "year": model.openDashboard(initialDashboardPage)
@@ -300,11 +300,7 @@ enum DemoMode {
             case "onboarding": model.openOnboarding()
             case "move": model.openWindowAction?(id: WindowID.moveToApplications); NSApp.activate()
             case "install": showInstallPreview()
-            case "island":
-                fastForward(model, by: 460)
-                model.statusBar.pinOpen()
             case "menubarrender": renderStatus(model)
-            case "panelprobe": await probePanel(model)
             case "siteicons": showSiteIcons(model)
             case "tabprobe": probeTabs()
             case "breakrender": renderBreak(model)
@@ -340,53 +336,20 @@ enum DemoMode {
         model.engine.tick()
     }
 
-    /// Opens the panel and clicks its Pause button from inside the app (the pointer isn't
-    /// touched), through the app's own event routing, then says whether the button acted. Also
-    /// reports which window the window server would hand that click to, and the menu bar
-    /// item's size. Prints to stderr.
-    private static func probePanel(_ model: AppModel) async {
-        func log(_ line: String) { FileHandle.standardError.write(Data("[probe] \(line)\n".utf8)) }
-        fastForward(model, by: 460)
-        // Paused, the item opens the panel and closes it again.
-        try? await Task.sleep(for: .milliseconds(800))
-        model.togglePause()
-        for expected in ["open", "closed"] {
-            model.statusBar.debugItem?.button?.performClick(nil)
-            try? await Task.sleep(for: .milliseconds(700))
-            let state = model.statusBar.panelState.presentation
-            log("paused, item clicked: panel \(state) (want \(expected)), window visible=\(model.statusBar.debugPanel?.isVisible ?? false)")
-        }
-        model.togglePause()
-        model.statusBar.pinOpen()
-        try? await Task.sleep(for: .milliseconds(1200))
-        if let item = model.statusBar.debugItem, let button = item.button {
-            log("item length=\(item.length) button=\(button.frame) window=\(button.window?.frame ?? .zero)")
-            for sub in button.subviews { log("  subview \(type(of: sub)) frame=\(sub.frame) fitting=\(sub.fittingSize)") }
-        }
-        guard let panel = model.statusBar.debugPanel, let content = panel.contentView else { log("no panel"); return }
-        log("panel frame=\(panel.frame) key=\(panel.isKeyWindow) visible=\(panel.isVisible) ignoresMouse=\(panel.ignoresMouseEvents) level=\(panel.level.rawValue)")
-        // The Pause button: 16 in from the panel's left, past the card's padding, half a button over;
-        // down past the header, the card's padding, the ring and the gaps. Window coordinates have
-        // their origin at the bottom left; the panel sits 30 in and 4 down.
-        let fromTop: CGFloat = 4 + 16 + 30 + 14 + 14 + 72 + 14 + 14
-        let point = NSPoint(x: 30 + 16 + 14 + 45, y: panel.frame.height - fromTop)
-        let screen = panel.convertPoint(toScreen: point)
-        let top = NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0)
-        log("point=\(point) screen=\(screen) topWindow=\(top) panel=\(panel.windowNumber)")
-        let hit = content.hitTest(content.convert(point, from: nil))
-        log("hitTest -> \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
-        let before = model.engine.pauseReasons.contains(.manual)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                              windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
-                NSApp.postEvent(event, atStart: false)
-            }
-            try? await Task.sleep(for: .milliseconds(120))
-        }
-        try? await Task.sleep(for: .milliseconds(400))
-        let after = model.engine.pauseReasons.contains(.manual)
-        log(after != before ? "Pause took the click" : "Pause did NOT take the click")
-        NSApp.terminate(nil)
+    /// Shows the menu bar panel in a regular window so it can be captured.
+    private static func showPanel(_ model: AppModel) {
+        let hosting = NSHostingView(rootView: MenuBarPanel().environment(model).background(.regularMaterial))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 340, height: 640),
+                              styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.title = "Eyezen Panel Preview"
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        self.window = window
     }
 
     /// Asks each running browser that Eyezen may script what its front window is, printing only
@@ -448,22 +411,52 @@ enum DemoMode {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        model.prefs.breakBackdrop = .midnight
+        model.prefs.breakBackdrop = .paper
         model.suppressesBreakOverlay = true
+        // Begun a few seconds ago, so the ensō and the guide have something to show.
+        model.engine.now = { Date.now.addingTimeInterval(-14) }
         model.engine.startBreak(kind: .long, duration: 300)
-        func write(_ name: String, primary: Bool, size: CGSize) {
-            let view = BreakOverlayView(isPrimary: primary)
-                .environment(model)
-                .frame(width: size.width, height: size.height)
+        model.engine.now = { Date.now }
+        model.engine.tick()
+        func write(_ name: String, _ view: some View, scale: CGFloat = 1) {
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 1
+            renderer.scale = scale
             guard let image = renderer.cgImage,
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
-        write("break-laptop", primary: true, size: CGSize(width: 1728, height: 1117))
-        write("break-short", primary: true, size: CGSize(width: 1280, height: 720))
-        write("break-second-display", primary: false, size: CGSize(width: 1720, height: 720))
+        func screen(primary: Bool, size: CGSize, dark: Bool = false) -> some View {
+            BreakOverlayView(isPrimary: primary, skipsArrival: true)
+                .environment(model)
+                .frame(width: size.width, height: size.height)
+                .environment(\.colorScheme, dark ? .dark : .light)
+        }
+        write("break-laptop", screen(primary: true, size: CGSize(width: 1728, height: 1117)))
+        write("break-laptop-night", screen(primary: true, size: CGSize(width: 1728, height: 1117), dark: true))
+        write("break-short", screen(primary: true, size: CGSize(width: 1280, height: 720)))
+        write("break-second-display", screen(primary: false, size: CGSize(width: 1720, height: 720)))
+        for backdrop in [BreakBackdrop.midnight, .forest, .dusk, .ocean] {
+            model.prefs.breakBackdrop = backdrop
+            write("break-\(backdrop.rawValue)", screen(primary: true, size: CGSize(width: 1280, height: 800)))
+        }
+
+        // Every guide at a telling moment, its ring part way round.
+        let moments: [(GuideStyle, TimeInterval, Double)] = [
+            (.distance, 8, 0.4), (.blink, 1.6, 0.55), (.movement, 2, 0.7), (.nearFar, 5.5, 0.85),
+            (.breathe, 3.6, 0.3), (.stretch, 4.6, 0.5), (.hydrate, 4, 0.65), (.walk, 4.2, 0.9),
+        ]
+        for dark in [false, true] {
+            let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 0), count: 4), spacing: 0) {
+                ForEach(moments.indices, id: \.self) { index in
+                    let (style, t, progress) = moments[index]
+                    GuideInRing(style: style, elapsed: t, duration: t / progress, inks: dark ? .onDark : .onPaint)
+                        .frame(width: 380, height: 380)
+                        .padding(20)
+                }
+            }
+            .background(dark ? Meadow.Inks.night.sky : Paint.sky)
+            write(dark ? "break-guides-night" : "break-guides", grid)
+        }
     }
 
     private static func renderStatus(_ model: AppModel) {
@@ -649,6 +642,13 @@ enum DemoMode {
     /// `-EyezenSettingsPane timer` picks the settings pane for the `settings` target.
     static var initialSettingsPane: SettingsPane {
         UserDefaults.standard.string(forKey: "EyezenSettingsPane").flatMap(SettingsPane.init(rawValue:)) ?? .general
+    }
+
+    /// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
+    static var openingDay: Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return calendar.date(byAdding: .day, value: -UserDefaults.standard.integer(forKey: "EyezenDaysAgo"), to: today) ?? today
     }
 
     static var initialDashboardPage: DashboardView.Page {

@@ -24,14 +24,16 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo settings -EyezenSettingsPane timer  # Settings open in the dashboard, at a pane
 "$APP" -EyezenDemo panel -EyezenAppearance dark
 "$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
+"$APP" -EyezenDemo dashboard -EyezenDaysAgo 5             # open the dashboard on an earlier day
 "$APP" -EyezenDemo onboarding -EyezenOnboardingStep 3      # open onboarding at a step (0–6)
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
-"$APP" -EyezenDemo panel                                    # the menu bar panel, opened from the item and kept open, mid-countdown
+"$APP" -EyezenDemo panel                                    # the menu bar panel in a window, mid-countdown, for snapshots
 "$APP" -EyezenDemo menubarrender -EyezenSnapshot /tmp/item  # the menu bar item in each state, as PNGs, no screen needed
-"$APP" -EyezenDemo panelprobe 2>&1 | grep probe             # clicks Pause in the open panel from inside the app; says whether it took
+"$APP" -EyezenDemo tabprobe 2>&1 | grep tabprobe            # asks running browsers whether their front window is private
 "$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
 "$APP" -EyezenDemo medalrender -EyezenSnapshot /tmp/medals  # every award medal (light and dark), the showcase and a detail, as PNGs
+"$APP" -EyezenDemo breakrender -EyezenSnapshot /tmp/breaks  # the break screen by day, by night and on each backdrop, and every exercise, as PNGs
 "$APP" -EyezenDemo sharecard -EyezenSnapshot /tmp/cards -EyezenSnapshotDelay 20  # the Focus Card and the last week's day prints, as PNGs
 ```
 
@@ -48,12 +50,24 @@ eyezen/
   Data/         SwiftData models, StatsStore
   Intents/      App Intents for the Shortcuts app
   UI/           Menu bar, break overlay + exercise guides, dashboard, settings, onboarding
+    Look/       The inks, type, buttons and dot pictures everything is drawn with
+  Resources/    Newsreader (titles and big numbers) and the dot pictures
 eyezenTests/    Swift Testing suites (engine, planner, insights, Claude Code parser, stats, preferences)
 website/        Landing page (Next.js) — see website/README.md
 Config/         Entitlements, icon generator, DMG background + dmgbuild settings, package.sh, make_cask.sh
 ```
 
 The focus engine has no AppKit dependencies and takes an injectable clock, so the timer logic (long breaks, snoozes, natural breaks, idle rewind, post-call grace) is unit-tested directly.
+
+## Look
+
+The app and eyezen.dev share one look: seven flat inks, small corners, no shadows or gradients, and pictures made of round dots. `UI/Look/Paint.swift` has the colours, type, grounds and buttons; `UI/Look/Dots.swift` draws the pictures, clocks, bars and rings.
+
+- A page is cream by day and ink by night. `.block(paint)` puts dark text on a flat colour and `.display()` puts light text on a dark card; both look the same in light and dark mode.
+- Use `.soft` for supporting text and `.faint` for hints instead of `.secondary` and `.tertiary`. They follow the ink around them, and `LookTests` checks they stay readable on every ground.
+- Titles and large numbers use `Text.title(size)`, which is Newsreader. Everything else is the system font.
+- A dot usually means something: a minute, a break, a day. Bigger dots mean more time.
+- The cats, the padlock and the far view come from `website/art`. After changing one there, run `node art/build.mjs` in `website/` and copy its JSON from `website/lib/dots/pictures/` to `eyezen/Resources/Pictures/`.
 
 To regenerate the app icon: `swift Config/make_icon.swift eyezen/Assets.xcassets/AppIcon.appiconset`.
 

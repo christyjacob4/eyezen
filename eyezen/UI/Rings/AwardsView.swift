@@ -43,10 +43,10 @@ private struct AwardSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(family.title).font(.system(size: 17, weight: .semibold))
-                Text(family.blurb).font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(family.title).title(26)
+                Text(family.blurb).font(.system(size: 13)).foregroundStyle(.soft)
             }
-            Divider()
+            Hairline()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 136, maximum: 190), spacing: 10, alignment: .top)], spacing: 14) {
                 ForEach(items, id: \.award.id) { progress in
                     AwardTile(progress: progress) { open(progress) }
@@ -68,27 +68,25 @@ private struct AwardTile: View {
                     .frame(width: 120, height: 133)
                     .scaleEffect(hovering ? 1.04 : 1)
                 Text(progress.award.title)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .title(18)
                     .lineLimit(1)
                 // Two lines whether or not the rule needs them, so the line below sits at the
                 // same height across a row. Nothing shrinks to fit: every tile is set in one size.
                 Text(progress.award.rule)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .multilineTextAlignment(.center)
                     .lineLimit(2, reservesSpace: true)
                 Text(AwardText.short(progress))
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(progress.earned ? Theme.accent : Color.secondary)
+                    .foregroundStyle(progress.earned ? Theme.accent : Theme.quiet)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if !progress.earned, progress.fraction > 0 {
-                    ProgressView(value: min(1, progress.fraction))
-                        .progressViewStyle(.linear)
-                        .tint(Color.secondary)
+                    DotBar(fraction: progress.fraction, tint: Paint.leaf, height: 5)
                         .frame(width: 84)
-                        .scaleEffect(y: 0.7)
+                        .padding(.top, 2)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -104,8 +102,7 @@ private struct AwardTile: View {
 
 // MARK: - Detail
 
-/// One award up close, on a dark stage: the medal tilts and catches the light under the
-/// pointer, with how many times it's been earned, progress to the next, each time it was
+/// One award up close, on a dark stage: the medal tilts under the pointer, with how many times it's been earned, progress to the next, each time it was
 /// earned, and a way to share it.
 struct AwardDetailSheet: View {
     let progress: AwardProgress
@@ -130,14 +127,13 @@ struct AwardDetailSheet: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(award.family.singular)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(accent)
                     Text(award.title)
-                        .font(.system(size: 34, weight: .semibold))
-                        .tracking(-0.6)
+                        .title(50)
                     Text(award.sentence(earned: progress.earned))
                         .font(.system(size: 14.5))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(Paint.cream.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -145,11 +141,11 @@ struct AwardDetailSheet: View {
                     if award.repeats {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text("×\(progress.count)")
-                                .font(.system(size: 50, weight: .semibold, design: .rounded))
+                                .title(58)
                                 .monospacedDigit()
                             Text(progress.summary.isEmpty ? (progress.count == 1 ? "earned once" : "earned") : "earned, \(progress.summary)")
                                 .font(.system(size: 14))
-                                .foregroundStyle(.white.opacity(0.7))
+                                .foregroundStyle(Paint.cream.opacity(0.78))
                         }
                     } else {
                         Text(AwardText.status(progress))
@@ -166,7 +162,7 @@ struct AwardDetailSheet: View {
                             Spacer()
                             Text(progress.detail.replacingOccurrences(of: " towards the next", with: ""))
                                 .font(.system(size: 13))
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(Paint.cream.opacity(0.74))
                                 .lineLimit(1)
                         }
                         MetalBar(fraction: progress.fraction, metal: award.metal)
@@ -180,25 +176,22 @@ struct AwardDetailSheet: View {
                 HStack(spacing: 10) {
                     if progress.earned {
                         Button { sharing = true } label: { Label("Share", systemImage: "square.and.arrow.up") }
-                            .buttonStyle(BrandButtonStyle())
+                            .buttonStyle(FlatButtonStyle())
                     }
                     // Same height and corners as Share, so the pair reads as one row.
                     Button("Done") { dismiss() }
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(FlatButtonStyle(kind: .quiet))
                         .keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Paint.cream)
         .padding(.horizontal, 48)
         .padding(.vertical, 40)
         .frame(width: 820, height: 500)
-        .background(
-            RadialGradient(colors: [Color(hex: 0x2A2F3B), Color(hex: 0x171A21), Color(hex: 0x0F1116)],
-                           center: UnitPoint(x: 0.27, y: 0.5), startRadius: 0, endRadius: 560)
-        )
+        .background(Paint.ink)
         .environment(\.colorScheme, .dark)
     }
 
@@ -209,22 +202,13 @@ struct AwardDetailSheet: View {
         ZStack {
             PremiumMedal(award: progress.award, earned: true, count: progress.earned ? progress.count : 0, shine: true)
                 .frame(width: 290, height: 322)
-            Circle()
-                .fill(RadialGradient(colors: [.white.opacity(0.32), .white.opacity(0)],
-                                     center: UnitPoint(x: 0.5 + tilt.x * 0.7, y: 0.42 + tilt.y * 0.7),
-                                     startRadius: 0, endRadius: 120))
-                .frame(width: 262, height: 262)
-                .offset(y: -14)
-                .blendMode(.screen)
-                .allowsHitTesting(false)
             if !progress.earned {
                 Text("Not earned yet")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Paint.ink)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(.black.opacity(0.55), in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                    .background(Paint.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .offset(y: 150)
             }
         }
@@ -260,35 +244,26 @@ struct AwardDetailSheet: View {
                             .minimumScaleFactor(0.7)
                         Text(date.formatted(.dateTime.day().month(.abbreviated)))
                             .font(.system(size: 10.5))
-                            .foregroundStyle(.white.opacity(0.65))
+                            .foregroundStyle(Paint.cream.opacity(0.74))
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(.white.opacity(0.08)))
+                    .background(Paint.cream.opacity(0.09), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
                 }
             }
         }
     }
 }
 
-/// A progress bar in the award's metal.
+/// Progress as dots in the award's metal.
 struct MetalBar: View {
     let fraction: Double
     let metal: Award.Metal
 
     var body: some View {
         let colors = MedalStyle.metal(metal)
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.1))
-                Capsule()
-                    .fill(LinearGradient(colors: [colors[1], colors[2], colors[3]], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(8, geometry.size.width * min(1, max(0, fraction))))
-            }
-        }
-        .frame(height: 8)
+        DotBar(fraction: fraction, tint: colors[1], unlit: Paint.cream.opacity(0.3), height: 9)
         .accessibilityElement()
         .accessibilityValue("\(Int((min(1, fraction) * 100).rounded())) percent")
     }
@@ -362,25 +337,27 @@ struct NewAwardSheet: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(MedalStyle.accent(award, dark: false))
                     Text(progress.count > 1 ? "\(award.title) ×\(progress.count)" : award.title)
-                        .font(.system(size: 21, weight: .semibold))
+                        .title(30)
                     Text(award.description)
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.soft)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         Button("Share") { sharing = true }
-                            .buttonStyle(BrandButtonStyle())
+                            .buttonStyle(FlatButtonStyle())
                         Button("See all awards") {
                             model.openDashboard(.awards)
                             dismiss()
                         }
-                        .buttonStyle(QuietButtonStyle())
+                        .buttonStyle(FlatButtonStyle(kind: .quiet))
                     }
                     .padding(.top, 8)
                 }
             }
             .padding(28)
-            .frame(width: 480)
+            .frame(width: 500)
+            .pageText()
+            .background(Theme.ground)
         }
     }
 }

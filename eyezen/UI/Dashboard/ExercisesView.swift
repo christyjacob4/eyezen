@@ -10,33 +10,31 @@ struct ExercisesView: View {
         ) {
             evidenceNote
             group("For your eyes", ExerciseLibrary.eyeExercises)
-            group("For your body · long breaks", ExerciseLibrary.bodyExercises)
+            group("For the rest of you, in long breaks", ExerciseLibrary.bodyExercises)
         }
     }
 
     private var evidenceNote: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "text.book.closed")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.accent)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("What the research says")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .title(17)
                 Text("Regular breaks and blinking exercises have modest but real evidence for easing eye strain and dry eye. 20-second breaks alone may not be enough, which is why Eyezen adds a longer rest every hour. Eye-movement drills and palming are relaxation techniques; they won't change your prescription. If symptoms persist, see an optometrist.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12.5))
+                    .lineSpacing(2)
+                    .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .card(padding: 16)
+        .card(padding: 18)
     }
 
     private func group(_ title: String, _ exercises: [Exercise]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 13, weight: .semibold)).padding(.top, 6)
+            Text(title).title(24).padding(.top, 10)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
-                ForEach(exercises) { exercise in
-                    ExerciseCard(exercise: exercise)
+                ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
+                    ExerciseCard(exercise: exercise, paint: [Paint.sky, Paint.leaf, Paint.pale, Paint.sun][index % 4])
                 }
             }
         }
@@ -45,9 +43,11 @@ struct ExercisesView: View {
 
 private struct ExerciseCard: View {
     let exercise: Exercise
+    let paint: Color
 
     @Environment(AppModel.self) private var model
     @State private var hovering = false
+    @State private var began = Date.now
 
     private var included: Binding<Bool> {
         Binding(
@@ -61,43 +61,44 @@ private struct ExerciseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                Image(systemName: exercise.symbol)
-                    .font(.system(size: 22, weight: .light))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 52, height: 52)
-                    .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .symbolEffect(.bounce, value: hovering)
+                // The break screen's own guide, holding still until the pointer's on it.
+                TimelineView(.animation(minimumInterval: 1 / 12, paused: !hovering)) { timeline in
+                    ExerciseGuideView(style: exercise.guide, elapsed: hovering ? timeline.date.timeIntervalSince(began) : nil, inks: .onPaint)
+                }
+                .frame(width: 118, height: 92)
 
                 Spacer()
                 Toggle("Include in breaks", isOn: included)
                     .toggleStyle(.switch)
                     .controlSize(.mini)
+                    .tint(Paint.ink)
                     .labelsHidden()
                     .help("Include in breaks")
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(exercise.title).font(.system(size: 14, weight: .semibold))
+                    Text(exercise.title).title(22)
                     Spacer()
                     Text(Format.duration(exercise.idealSeconds))
-                        .font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
+                        .font(.system(size: 12)).foregroundStyle(.soft).monospacedDigit()
                 }
                 Text(exercise.instruction)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13))
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(exercise.why)
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 12))
+                .foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
 
             ForEach(exercise.citations, id: \.self) { citation in
                 Link(destination: citation.url) {
-                    Label(citation.label, systemImage: "arrow.up.right.square")
-                        .font(.system(size: 10.5))
+                    Text(citation.label)
+                        .font(.system(size: 11.5))
+                        .underline()
+                        .foregroundStyle(Paint.ink)
                 }
             }
 
@@ -106,13 +107,15 @@ private struct ExerciseCard: View {
             Button {
                 model.practice(exercise)
             } label: {
-                Label("Try now", systemImage: "play.fill").frame(maxWidth: .infinity)
+                Text("Try now")
             }
-            .buttonStyle(.glass)
-            .controlSize(.regular)
+            .buttonStyle(FlatButtonStyle(kind: .ink, height: 34, fills: true))
         }
-        .card(padding: 16)
         .frame(maxHeight: .infinity, alignment: .top)
-        .onHover { hovering = $0 }
+        .block(paint, padding: 16)
+        .onHover { over in
+            if over { began = .now }
+            hovering = over
+        }
     }
 }

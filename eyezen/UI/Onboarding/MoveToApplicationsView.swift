@@ -18,45 +18,40 @@ struct MoveToApplicationsView: View {
 
     var body: some View {
         ZStack {
-            AuroraBackground(intensity: 0.9)
+            SetupBackground(ground: .meadow(cat: false)).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(nsImage: NSApp.applicationIconImage)
                         .resizable()
                         .interpolation(.high)
                         .frame(width: 92, height: 92)
-                        .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
                         .offset(x: travel ? 10 : 0)
+                        .animation(loop, value: travel)
                     ZStack {
                         HStack(spacing: 7) {
                             ForEach(0..<5) { i in
                                 Circle()
-                                    .fill(Theme.accent)
-                                    .frame(width: 5, height: 5)
+                                    .fill(Theme.text)
+                                    .frame(width: 6, height: 6)
                                     .opacity(dotOpacity(i))
+                                    .animation(loop, value: travel)
                             }
                         }
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Theme.accent)
-                            .offset(x: 48)
                     }
                     .frame(width: 120)
                     Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications"))
                         .resizable()
                         .interpolation(.high)
                         .frame(width: 92, height: 92)
-                        .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
                 }
                 .padding(.top, 44)
 
                 VStack(spacing: 10) {
                     Text("Move Eyezen to Applications?")
-                        .font(.system(size: 24, weight: .semibold))
-                        .tracking(-0.3)
+                        .title(34)
                     Text("Eyezen is running from \(source). Move it to your Applications folder so it keeps working after you eject the disk image and can open at login.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(QuietInk(strength: 0.86))
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
                         .frame(maxWidth: 400)
@@ -81,7 +76,7 @@ struct MoveToApplicationsView: View {
                         dismissWindow(id: WindowID.moveToApplications)
                         if model.prefs.needsOnboarding { model.openOnboarding() }
                     }
-                    .buttonStyle(QuietButtonStyle())
+                    .buttonStyle(FlatButtonStyle(kind: .paint(Paint.cream), height: 40))
                     .keyboardShortcut(.cancelAction)
 
                     OnboardingPrimaryButton(title: moving ? "Moving…" : "Move to Applications", action: move)
@@ -91,6 +86,7 @@ struct MoveToApplicationsView: View {
             }
             .padding(.horizontal, 32)
         }
+        .pageText()
         .frame(width: 520, height: 392)
         .task {
             #if DEBUG
@@ -101,10 +97,11 @@ struct MoveToApplicationsView: View {
             #endif
         }
         .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { travel = true }
+            travel = !reduceMotion
         }
     }
+
+    private var loop: Animation { .easeInOut(duration: 1.4).repeatForever(autoreverses: true) }
 
     private func move() {
         moving = true

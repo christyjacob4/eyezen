@@ -1,48 +1,42 @@
 import AppKit
 import SwiftUI
 
-/// The colours of each metal and enamel.
+/// The inks of each metal and enamel: in shade, as it is, and where the light catches it.
 enum MedalStyle {
-    /// Seven stops across a metal, dark to bright to dark, so it reads as polished.
     static func metal(_ metal: Award.Metal) -> [Color] {
         let hexes: [UInt] = switch metal {
-        case .gold: [0x6B4A12, 0xB98524, 0xFFE6A1, 0xE3B04B, 0xFFF4D2, 0xB5801F, 0x6E4B12]
-        case .silver: [0x4A5058, 0x9CA5AE, 0xF9FBFC, 0xC3CAD1, 0xFFFFFF, 0x8C949C, 0x4D535A]
-        case .rose: [0x6B3324, 0xBF7B62, 0xFFE3D6, 0xE2A58D, 0xFFF2EC, 0xB36B53, 0x6E3627]
-        case .bronze: [0x4A2610, 0xA35C2A, 0xF6C899, 0xC9803F, 0xFFE5C8, 0x94511F, 0x4E2911]
-        case .platinum: [0x3E4757, 0x8E9BB0, 0xF2F6FC, 0xB9C4D6, 0xFFFFFF, 0x7D8AA1, 0x414B5C]
-        case .graphite: [0x1B1E23, 0x4E555F, 0xC7CDD5, 0x79828D, 0xEEF1F4, 0x454B54, 0x1E2126]
+        case .gold: [0xB9860C, 0xEFBE2F, 0xFFE88F]
+        case .silver: [0x74818C, 0xB3BFCA, 0xE9EFF4]
+        case .rose: [0xB4674F, 0xE79F88, 0xFBD3C5]
+        case .bronze: [0x8A511B, 0xCE8745, 0xF3C390]
+        case .platinum: [0x66789A, 0xA3B4D2, 0xE3EBF9]
+        case .graphite: [0x3B434C, 0x77828D, 0xCDD5DB]
         }
         return hexes.map { Color(hex: $0) }
     }
 
-    /// Light, base and deep, for an enamel lit from the top left.
     static func enamel(_ enamel: Award.Enamel) -> [Color] {
         let hexes: [UInt] = switch enamel {
-        case .green: [0x7DF2AE, 0x16A34A, 0x0A4D24]
-        case .blue: [0x9CC6FF, 0x2563EB, 0x0F2766]
-        case .amber: [0xFFDB8A, 0xF59E0B, 0x7A3F04]
-        case .teal: [0x7FF5E3, 0x0D9488, 0x053F3A]
-        case .violet: [0xD4C8FF, 0x7C3AED, 0x33137A]
-        case .rose: [0xFFB3BF, 0xE11D48, 0x6E0C26]
-        case .midnight: [0x7E90C2, 0x24335C, 0x0B1226]
-        case .ember: [0xFFC48A, 0xEA580C, 0x6B2209]
-        case .forest: [0x9AF0BC, 0x15803D, 0x052A14]
-        case .ice: [0xE6F6FF, 0x38BDF8, 0x0B4565]
-        case .ruby: [0xFF9AA8, 0xBE123C, 0x5A0618]
-        case .wine: [0xE6A3B8, 0x9F1239, 0x4A0519]
+        case .green: [0x108043, 0x25B35F, 0x8FE8B2]
+        case .blue: [0x3257AD, 0x5B8DF0, 0xBBD4FF]
+        case .amber: [0xD08F00, 0xFFC93F, 0xFFF0AD]
+        case .teal: [0x13776D, 0x2FBBAB, 0xADF0E6]
+        case .violet: [0x6344B8, 0x9C7EF1, 0xDCD0FF]
+        case .rose: [0xB23B67, 0xF1779E, 0xFFC9D6]
+        case .midnight: [0x17211C, 0x32427A, 0x93A5D8]
+        case .ember: [0xB35013, 0xF28643, 0xFFCDA8]
+        case .forest: [0x0C4728, 0x17834B, 0x8FE8B2]
+        case .ice: [0x4489BA, 0x91CEF6, 0xEDF7FF]
+        case .ruby: [0x902236, 0xDB4F62, 0xFFB6BE]
+        case .wine: [0x641A34, 0xA84061, 0xEBBBCA]
         }
         return hexes.map { Color(hex: $0) }
     }
 
     /// A colour that stands for the award in text and progress bars: its enamel, or its metal.
     static func accent(_ award: Award, dark: Bool) -> Color {
-        if let enamel = award.enamel {
-            let colors = Self.enamel(enamel)
-            return dark ? colors[0] : colors[1]
-        }
-        let colors = metal(award.metal)
-        return dark ? colors[3] : colors[1]
+        let colors = award.enamel.map(enamel) ?? metal(award.metal)
+        return dark ? colors[2] : colors[0]
     }
 }
 
@@ -150,13 +144,12 @@ enum MedalShapes {
     }()
 }
 
-/// An award's medal: polished metal rim and bevel, coloured enamel or satin metal face with
-/// fine engraving, a raised emblem, lettering round a coin's edge, a gloss and, where it's
-/// wanted, a slow sweep of light. Locked, it's a quiet silhouette. A count shows when it's
-/// been earned more than once.
+/// An award's medal in dots: a rim in its metal, a face in its enamel, the emblem picked out in
+/// cream or ink, shaded with checkerboards like everything else that's drawn this way. Locked,
+/// it's the same medal in unlit dots. A count shows when it's been earned more than once.
 ///
-/// Drawn in a 200 × 222-point space (the medal, then room below for the count) and scaled
-/// to fit, so it's crisp from 30 points to full screen.
+/// Laid out in a 200 × 222-point space (the medal, then room below for the count) and scaled to
+/// fit, with more dots the larger it's drawn.
 struct PremiumMedal: View {
     let award: Award
     var earned = true
@@ -166,19 +159,19 @@ struct PremiumMedal: View {
     /// Leave room below for the count, so medals line up whether or not they have one.
     var reservesCountSpace = true
 
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let designSize = CGSize(width: 200, height: 222)
 
     var body: some View {
-        Group {
+        GeometryReader { geometry in
+            let grid = MedalGrid.make(award, columns: MedalGrid.columns(for: geometry.size.width))
             if shine, earned, !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-                    canvas(sheen: Self.sheenOffset(at: timeline.date))
+                TimelineView(.animation(minimumInterval: 1 / 20)) { timeline in
+                    canvas(grid, sheen: Self.sheenOffset(at: timeline.date))
                 }
             } else {
-                canvas(sheen: nil)
+                canvas(grid, sheen: nil)
             }
         }
         .aspectRatio(reservesCountSpace ? 200 / 222 : 1, contentMode: .fit)
@@ -191,15 +184,26 @@ struct PremiumMedal: View {
         return count > 1 ? "\(award.title), earned \(count) times" : award.title
     }
 
-    private func canvas(sheen: CGFloat?) -> some View {
-        let painter = MedalPainter(award: award, earned: earned, count: count, dark: scheme == .dark, sheen: sheen)
+    private func canvas(_ grid: MedalGrid, sheen: CGFloat?) -> some View {
         let height: CGFloat = reservesCountSpace ? 222 : 200
         return Canvas { context, size in
             let scale = min(size.width / 200, size.height / height)
             context.translateBy(x: (size.width - 200 * scale) / 2, y: (size.height - height * scale) / 2)
             context.scaleBy(x: scale, y: scale)
-            painter.draw(in: &context)
+            grid.draw(in: context, earned: earned, sheen: sheen)
+            if earned, count > 1 { drawCount(context) }
         }
+    }
+
+    /// "×7" on a dark tag that overlaps the medal's bottom edge.
+    private func drawCount(_ context: GraphicsContext) {
+        let text = "×\(count)"
+        let width = 24 + CGFloat(text.count) * 9
+        let tag = CGRect(x: 100 - width / 2, y: 188, width: width, height: 29)
+        context.fill(Path(roundedRect: tag.insetBy(dx: -4, dy: -4), cornerRadius: 11), with: .color(Theme.ground))
+        context.fill(Path(roundedRect: tag, cornerRadius: 7), with: .color(Theme.text))
+        context.draw(Text(text).font(.system(size: 16, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.ground),
+                     at: CGPoint(x: 100, y: tag.midY), anchor: .center)
     }
 
     /// Where the light is: still for most of a 6.5-second cycle, then sweeping across.
@@ -212,246 +216,139 @@ struct PremiumMedal: View {
     }
 }
 
-/// Paints one medal into a context already scaled to the 200-point design space.
-struct MedalPainter {
-    let award: Award
-    let earned: Bool
-    let count: Int
-    let dark: Bool
-    /// How far the sweep of light has travelled, or nil when it's not passing.
-    let sheen: CGFloat?
+/// A medal worked out dot by dot, in the 200-point design space. Each is made once per size.
+struct MedalGrid {
+    enum Part { case rim, bevel, face, emblem }
 
-    private var metal: [Color] { MedalStyle.metal(award.metal) }
-    private var lettered: Bool { award.shape == .coin && (award.arcTop != nil || award.arcBottom != nil) }
+    private struct Dot {
+        let centre: CGPoint
+        let part: Part
+        let color: Color
+    }
 
-    func draw(in context: inout GraphicsContext) {
+    private let dots: [Dot]
+    private let pitch: CGFloat
+
+    private static var cache: [String: MedalGrid] = [:]
+
+    /// Enough dots to read the emblem, and no more than suits the size.
+    static func columns(for width: CGFloat) -> Int {
+        width < 56 ? 24 : width < 180 ? 42 : width < 260 ? 52 : 60
+    }
+
+    static func make(_ award: Award, columns: Int) -> MedalGrid {
+        let key = "\(award.id)-\(columns)"
+        if let cached = cache[key] { return cached }
+        let grid = MedalGrid(award, columns: columns)
+        cache[key] = grid
+        return grid
+    }
+
+    private init(_ award: Award, columns: Int) {
+        let pitch = 200 / CGFloat(columns)
+        self.pitch = pitch
         let outer = MedalShapes.path(award.shape)
-        let scales = MedalShapes.scales(award.shape, lettered: lettered)
-        let bevel = MedalShapes.scaled(outer, by: scales.bevel)
-        let face = MedalShapes.scaled(outer, by: scales.face)
-        if earned {
-            drawEarned(&context, outer: outer, bevel: bevel, face: face)
-            if count > 1 { drawCount(&context) }
-        } else {
-            drawLocked(&context, outer: outer, bevel: bevel, face: face)
-        }
-    }
+        let bevel = MedalShapes.scaled(outer, by: 0.84), face = MedalShapes.scaled(outer, by: 0.755)
+        let metal = MedalStyle.metal(award.metal)
+        let enamel = award.enamel.map(MedalStyle.enamel) ?? metal
+        let mask = EmblemMask.make(award.emblem)
+        // On bare metal the emblem is struck dark; on enamel it's inlaid light.
+        let inlay = award.enamel == nil ? Paint.ink : Paint.cream
 
-    // MARK: Earned
-
-    private func drawEarned(_ context: inout GraphicsContext, outer: Path, bevel: Path, face: Path) {
-        let metal = metal
-        let box = outer.boundingRect
-        let rim = Gradient(stops: zip(metal, [0, 0.17, 0.36, 0.5, 0.63, 0.82, 1]).map { .init(color: $0, location: $1) })
-        let reversed = Gradient(stops: zip(metal, [0, 0.2, 0.42, 0.55, 0.7, 0.86, 1]).map { .init(color: $0, location: $1) })
-
-        // The rim, casting the medal's shadow.
-        context.drawLayer { layer in
-            layer.addFilter(.shadow(color: .black.opacity(dark ? 0.55 : 0.28), radius: 7, x: 0, y: 7))
-            layer.fill(outer, with: .linearGradient(rim, startPoint: box.origin, endPoint: CGPoint(x: box.maxX, y: box.maxY)))
-        }
-        context.stroke(outer, with: .linearGradient(
-            Gradient(stops: [.init(color: .white.opacity(0.95), location: 0), .init(color: .white.opacity(0.1), location: 0.45),
-                             .init(color: .black.opacity(0.45), location: 1)]),
-            startPoint: CGPoint(x: box.midX, y: box.minY), endPoint: CGPoint(x: box.midX, y: box.maxY)), lineWidth: 2.2)
-
-        // A coin's milled edge.
-        if award.shape == .coin {
-            context.stroke(Path(ellipseIn: CGRect(x: 12, y: 12, width: 176, height: 176)), with: .color(metal[6].opacity(0.38)),
-                           style: StrokeStyle(lineWidth: 5, dash: [1.4, 2.6]))
-        }
-
-        // The bevel, lit the other way so the edge reads as cut.
-        let bevelBox = bevel.boundingRect
-        context.fill(bevel, with: .linearGradient(reversed, startPoint: CGPoint(x: bevelBox.maxX, y: bevelBox.maxY),
-                                                  endPoint: bevelBox.origin))
-        context.stroke(bevel, with: .color(.black.opacity(0.22)), lineWidth: 1.2)
-
-        // The face: enamel, or satin metal.
-        let faceBox = face.boundingRect
-        let faceColors = award.enamel.map(MedalStyle.enamel) ?? [metal[4], metal[3], metal[5]]
-        context.fill(face, with: .radialGradient(
-            Gradient(stops: [.init(color: faceColors[0], location: 0), .init(color: faceColors[1], location: 0.55),
-                             .init(color: faceColors[2], location: 1)]),
-            center: CGPoint(x: faceBox.minX + 0.36 * faceBox.width, y: faceBox.minY + 0.3 * faceBox.height),
-            startRadius: 0, endRadius: 0.85 * max(faceBox.width, faceBox.height)))
-
-        // Engraving, the face's inner shadow and its gloss, all inside the face.
-        var inside = context
-        inside.clip(to: face)
-        inside.stroke(engraving, with: .color(.white.opacity(award.enamel == nil ? 0.16 : 0.07)), lineWidth: 0.9)
-        inside.stroke(face, with: .color(.black.opacity(0.38)), lineWidth: 7)
-        inside.fill(Path(ellipseIn: CGRect(x: 22, y: 6, width: 156, height: 92)), with: .linearGradient(
-            Gradient(stops: [.init(color: .white.opacity(0.55), location: 0), .init(color: .white.opacity(0.06), location: 0.6),
-                             .init(color: .white.opacity(0), location: 1)]),
-            startPoint: CGPoint(x: 100, y: 6), endPoint: CGPoint(x: 100, y: 98)))
-
-        if lettered { drawLettering(&context) }
-        drawEmblem(&context, locked: false)
-
-        if let sheen {
-            var light = context
-            light.clip(to: outer)
-            light.translateBy(x: 100, y: 100)
-            light.rotate(by: .degrees(22))
-            light.translateBy(x: -100, y: -100)
-            light.fill(Path(CGRect(x: -70 + sheen, y: -30, width: 46, height: 290)), with: .linearGradient(
-                Gradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)]),
-                startPoint: CGPoint(x: -70 + sheen, y: 0), endPoint: CGPoint(x: -24 + sheen, y: 0)))
-        }
-    }
-
-    /// Fine concentric rings, or rays from the centre on a sunburst.
-    private var engraving: Path {
-        var path = Path()
-        if award.shape == .burst {
-            for index in 0..<48 {
-                let angle = 2 * .pi * Double(index) / 48
-                path.move(to: CGPoint(x: 100, y: 100))
-                path.addLine(to: CGPoint(x: 100 + 110 * cos(angle), y: 100 + 110 * sin(angle)))
-            }
-        } else {
-            for radius in stride(from: 10.0, through: 90, by: 5) {
-                path.addEllipse(in: CGRect(x: 100 - radius, y: 100 - radius, width: 2 * radius, height: 2 * radius))
-            }
-        }
-        return path
-    }
-
-    // MARK: Emblem
-
-    private func drawEmblem(_ context: inout GraphicsContext, locked: Bool) {
-        let lockLine = lockColors.line
-        switch award.emblem {
-        case .rings:
-            let rings: [(CGFloat, Color)] = [(37, Color(hex: 0x22C55E)), (25, Color(hex: 0x3B82F6)), (13, Color(hex: 0xF59E0B))]
-            if locked {
-                for (radius, _) in rings {
-                    context.stroke(circle(radius), with: .color(lockLine), lineWidth: 4.5)
+        var dots: [Dot] = []
+        for y in 0..<columns {
+            for x in 0..<columns {
+                let centre = CGPoint(x: (CGFloat(x) + 0.5) * pitch, y: (CGFloat(y) + 0.5) * pitch)
+                guard outer.contains(centre) else { continue }
+                // Lit from the top left, from 0 in shade to 1 in full light.
+                let light = 0.5 - (Double(centre.x) * 0.55 + Double(centre.y) * 0.83 - 138) / 200
+                func shaded(_ inks: [Color], _ low: Double, _ high: Double) -> Color {
+                    // Half light and half shade alternate, dot by dot.
+                    let nudge = (x + y).isMultiple(of: 2) ? 0.075 : -0.075
+                    return light + nudge > high ? inks[2] : light + nudge < low ? inks[0] : inks[1]
                 }
-                return
+                if case .rings = award.emblem, face.contains(centre), let ring = Self.ring(centre) {
+                    dots.append(Dot(centre: centre, part: .emblem, color: ring))
+                } else if face.contains(centre), mask?.covers(centre, pitch) == true {
+                    dots.append(Dot(centre: centre, part: .emblem, color: inlay))
+                } else if face.contains(centre) {
+                    dots.append(Dot(centre: centre, part: .face, color: shaded(enamel, 0.26, 0.76)))
+                } else if bevel.contains(centre) {
+                    dots.append(Dot(centre: centre, part: .bevel, color: metal[0]))
+                } else {
+                    dots.append(Dot(centre: centre, part: .rim, color: shaded(metal, 0.42, 2)))
+                }
             }
-            for (radius, _) in rings {
-                context.stroke(circle(radius, dy: 2.2), with: .color(.black.opacity(0.38)), lineWidth: 7.5)
-            }
-            for (radius, color) in rings {
-                context.stroke(circle(radius), with: .color(color), lineWidth: 7)
-                context.stroke(circle(radius, dy: -1.6), with: .color(.white.opacity(0.28)), lineWidth: 1)
-            }
-            context.fill(circle(4.6), with: .color(.white))
-        case .text(let string):
-            let size = textSize(string)
-            let make = { (color: Color) in
-                Text(string).font(.system(size: size, weight: .heavy, design: .rounded))
-                    .tracking(string.count >= 3 ? -2 : -1).foregroundColor(color)
-            }
-            raised(&context, locked: locked, lockLine: lockLine, make: make)
-        case .symbol(let name):
-            let make = { (color: Color) in
-                Text(Image(systemName: name)).font(.system(size: 60, weight: .bold)).foregroundColor(color)
-            }
-            raised(&context, locked: locked, lockLine: lockLine, make: make)
         }
+        self.dots = dots
     }
 
-    /// Draws an emblem as if struck: a shadow below, a highlight above, then the metal.
-    private func raised(_ context: inout GraphicsContext, locked: Bool, lockLine: Color, make: (Color) -> Text) {
-        let centre = CGPoint(x: 100, y: lettered ? 101 : 100)
-        if locked {
-            context.draw(make(lockLine), at: centre, anchor: .center)
-            return
-        }
-        context.draw(make(.black.opacity(0.45)), at: CGPoint(x: centre.x, y: centre.y + 2.6), anchor: .center)
-        context.draw(make(.white.opacity(0.55)), at: CGPoint(x: centre.x, y: centre.y - 1.2), anchor: .center)
-        let metal = metal
-        let shape = make(.white)
-        context.drawLayer { layer in
-            layer.clipToLayer { mask in mask.draw(shape, at: centre, anchor: .center) }
-            layer.fill(Path(CGRect(x: 20, y: 40, width: 160, height: 120)), with: .linearGradient(
-                Gradient(stops: [.init(color: metal[4], location: 0), .init(color: metal[2], location: 0.45),
-                                 .init(color: metal[3], location: 0.55), .init(color: metal[1], location: 1)]),
-                startPoint: CGPoint(x: 100, y: 62), endPoint: CGPoint(x: 100, y: 138)))
-        }
+    /// The day's three rings, as an emblem.
+    private static func ring(_ point: CGPoint) -> Color? {
+        let away = hypot(point.x - 100, point.y - 100)
+        if abs(away - 52) < 5 { return Paint.leaf }
+        if abs(away - 35) < 5 { return Paint.sky }
+        if abs(away - 18.5) < 5 { return Paint.sun }
+        return away < 7 ? Paint.cream : nil
     }
 
-    private func textSize(_ string: String) -> CGFloat {
-        switch string.count {
-        case ...1: 74
-        case 2: 64
-        case 3: string.allSatisfy(\.isNumber) ? 52 : 42
-        default: 38
-        }
-    }
-
-    private func circle(_ radius: CGFloat, dy: CGFloat = 0) -> Path {
-        Path(ellipseIn: CGRect(x: 100 - radius, y: 100 - radius + dy, width: 2 * radius, height: 2 * radius))
-    }
-
-    // MARK: Lettering
-
-    /// Letters round a coin: along the top, reading outwards, and along the bottom, upright.
-    private func drawLettering(_ context: inout GraphicsContext) {
-        let ink = award.enamel == nil ? metal[6].opacity(0.85) : Color.white.opacity(0.85)
-        if let top = award.arcTop { drawArc(top, radius: 55, top: true, ink: ink, context: &context) }
-        if let bottom = award.arcBottom { drawArc(bottom, radius: 61, top: false, ink: ink, context: &context) }
-    }
-
-    private func drawArc(_ string: String, radius: CGFloat, top: Bool, ink: Color, context: inout GraphicsContext) {
-        let font = NSFont.systemFont(ofSize: 10.5, weight: .bold)
-        let spacing: CGFloat = 3.2
-        let glyphs = string.map(String.init)
-        let widths = glyphs.map { (NSAttributedString(string: $0, attributes: [.font: font]).size().width) }
-        let total = widths.reduce(0, +) + spacing * CGFloat(max(0, glyphs.count - 1))
-        var cursor = -total / 2
-        for (glyph, width) in zip(glyphs, widths) {
-            let along = cursor + width / 2
-            let angle = along / radius
-            var g = context
-            g.translateBy(x: 100, y: 100)
-            if top {
-                g.rotate(by: .radians(Double(angle)))
-                g.draw(Text(glyph).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink),
-                       at: CGPoint(x: 0, y: -radius), anchor: .bottom)
+    func draw(in context: GraphicsContext, earned: Bool, sheen: CGFloat?) {
+        var paths: [Color: Path] = [:]
+        let unlit = Theme.unlit
+        for dot in dots {
+            if earned {
+                var color = dot.color
+                if let sheen {
+                    // A slanting band of light, on its way across.
+                    let along = dot.centre.x * 0.93 + dot.centre.y * 0.37 + 70
+                    if abs(along - sheen) < 15 { color = Paint.cream }
+                }
+                paths[color, default: Path()].addDot(dot.centre, pitch * (dot.part == .bevel ? 0.6 : 0.93))
             } else {
-                g.rotate(by: .radians(Double(-angle)))
-                g.draw(Text(glyph).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink),
-                       at: CGPoint(x: 0, y: radius), anchor: .bottom)
+                paths[unlit, default: Path()].addDot(dot.centre, pitch * (dot.part == .emblem ? 0.8 : dot.part == .rim ? 0.52 : 0.26))
             }
-            cursor += width + spacing
         }
+        for (color, path) in paths { context.fill(path, with: .color(color)) }
+    }
+}
+
+/// An emblem's shape, sampled from its text or symbol.
+private struct EmblemMask {
+    private static let side = 200
+    private let alpha: [UInt8]
+
+    static func make(_ emblem: Award.Emblem) -> EmblemMask? {
+        let content: Text
+        switch emblem {
+        case .rings: return nil
+        case .text(let string):
+            let size: CGFloat = string.count <= 1 ? 104 : string.count == 2 ? 88 : string.count == 3 ? 56 : 46
+            content = Text(string).font(.system(size: size, weight: .bold, design: .rounded)).tracking(string.count >= 3 ? -1 : 0)
+        case .symbol(let name):
+            content = Text(Image(systemName: name)).font(.system(size: 78, weight: .bold))
+        }
+        let renderer = ImageRenderer(content: content.foregroundStyle(.black).frame(width: CGFloat(side), height: CGFloat(side)))
+        renderer.scale = 1
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let image = renderer.cgImage,
+              let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return EmblemMask(alpha: stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] })
     }
 
-    // MARK: Count
-
-    /// "×7" on a dark capsule framed in the medal's metal, overlapping its bottom edge.
-    private func drawCount(_ context: inout GraphicsContext) {
-        let text = "×\(count)"
-        let width = 26 + CGFloat(text.count) * 9.5
-        let rect = CGRect(x: 100 - width / 2, y: 186, width: width, height: 30)
-        let capsule = Path(roundedRect: rect, cornerRadius: 15)
-        context.fill(capsule, with: .color(Color(hex: 0x0F1115).opacity(0.92)))
-        let metal = metal
-        context.stroke(capsule, with: .linearGradient(
-            Gradient(stops: zip(metal, [0, 0.17, 0.36, 0.5, 0.63, 0.82, 1]).map { .init(color: $0, location: $1) }),
-            startPoint: rect.origin, endPoint: CGPoint(x: rect.maxX, y: rect.maxY)), lineWidth: 2)
-        context.draw(Text(text).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundColor(.white),
-                     at: CGPoint(x: 100, y: rect.midY), anchor: .center)
-    }
-
-    // MARK: Locked
-
-    private var lockColors: (top: Color, bottom: Color, line: Color) {
-        dark ? (Color(hex: 0x2C3038), Color(hex: 0x1A1D22), Color(hex: 0x454B55))
-             : (Color(hex: 0xE7E5E4), Color(hex: 0xD6D3D1), Color(hex: 0xB7B2AE))
-    }
-
-    private func drawLocked(_ context: inout GraphicsContext, outer: Path, bevel: Path, face: Path) {
-        let colors = lockColors
-        let box = outer.boundingRect
-        context.fill(outer, with: .linearGradient(Gradient(colors: [colors.top, colors.bottom]),
-                                                  startPoint: box.origin, endPoint: CGPoint(x: box.maxX, y: box.maxY)))
-        context.stroke(bevel, with: .color(colors.line), lineWidth: 1.6)
-        context.stroke(face, with: .color(colors.line.opacity(0.6)), lineWidth: 1.2)
-        drawEmblem(&context, locked: true)
+    /// Whether the emblem fills enough of the cell around a point to light its dot.
+    func covers(_ centre: CGPoint, _ pitch: CGFloat) -> Bool {
+        var total = 0, count = 0
+        let reach = max(1, Int(pitch * 0.42))
+        for y in stride(from: Int(centre.y) - reach, through: Int(centre.y) + reach, by: 1) {
+            for x in stride(from: Int(centre.x) - reach, through: Int(centre.x) + reach, by: 1)
+            where x >= 0 && y >= 0 && x < Self.side && y < Self.side {
+                total += Int(alpha[y * Self.side + x])
+                count += 1
+            }
+        }
+        return count > 0 && total / count > 108
     }
 }
