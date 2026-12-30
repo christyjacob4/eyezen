@@ -96,13 +96,17 @@ final class StatsStore {
 
     var today: DailySnapshot? { snapshot(for: now()) }
 
-    /// Consecutive days with at least one break taken. Today counts once it has a break,
-    /// but an empty "so far" today doesn't break the streak.
-    func currentStreak() -> Int {
+    func currentStreak() -> Int { streak(on: now()) }
+
+    /// Consecutive days with at least one break taken, up to and including `date`. Today counts
+    /// once it has a break, but an empty "so far" today doesn't break the streak.
+    func streak(on date: Date) -> Int {
         let snapshots = allSnapshots()
         let rested = Set(snapshots.filter { $0.breaksCompleted + $0.naturalBreaks > 0 }.map(\.date))
-        var day = calendar.startOfDay(for: now())
-        if !rested.contains(day) { day = calendar.date(byAdding: .day, value: -1, to: day) ?? day }
+        var day = calendar.startOfDay(for: date)
+        if !rested.contains(day), calendar.isDate(day, inSameDayAs: now()) {
+            day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        }
         var streak = 0
         while rested.contains(day) {
             streak += 1

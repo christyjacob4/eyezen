@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Where the dashboard window is: one of its pages, or a settings pane.
@@ -37,7 +38,15 @@ struct DashboardView: View {
     }
 
     @Environment(AppModel.self) private var model
-    @State private var day = Calendar.current.startOfDay(for: .now)
+    @State private var day = Self.openingDay
+    @State private var today = Calendar.current.startOfDay(for: .now)
+
+    private static var openingDay: Date {
+        #if DEBUG
+        if DemoMode.isOn { return DemoMode.openingDay }
+        #endif
+        return Calendar.current.startOfDay(for: .now)
+    }
 
     private var inSettings: Bool {
         if case .settings = model.dashboardRoute { return true }
@@ -72,7 +81,13 @@ struct DashboardView: View {
             .background { Theme.ground.ignoresSafeArea() }
             .toolbar {
                 if model.dashboardRoute == .page(.today) || model.dashboardRoute == .page(.activity) {
-                    ToolbarItemGroup(placement: .navigation) { DayNavigator(day: $day) }
+                    ToolbarItem(placement: .navigation) { DayNavigator(day: $day) }
+                    if day != today {
+                        ToolbarSpacer(.fixed, placement: .navigation)
+                        ToolbarItem(placement: .navigation) {
+                            Button("Today") { day = today }.help("Back to today")
+                        }
+                    }
                 }
             }
         }
@@ -83,6 +98,12 @@ struct DashboardView: View {
         .sheet(item: Binding(get: { model.license.isUnlocked ? model.rings.pending.first : nil },
                              set: { if $0 == nil, !model.rings.pending.isEmpty { model.rings.pending.removeFirst() } })) { award in
             NewAwardSheet(award: award)
+        }
+        // Left open past midnight on today, the dashboard moves on to the new day.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            let newDay = Calendar.current.startOfDay(for: .now)
+            if day == today { day = newDay }
+            today = newDay
         }
         // Esc leaves Settings.
         .onExitCommand { if inSettings { withAnimation(Self.swap) { model.closeSettings() } } }
@@ -227,7 +248,7 @@ private struct SidebarSettingsButton: View {
     }
 }
 
-/// Previous / next day controls.
+/// The day being shown, with the days before and after it either side.
 struct DayNavigator: View {
     @Environment(AppModel.self) private var model
     @Binding var day: Date
@@ -241,16 +262,21 @@ struct DayNavigator: View {
     var body: some View {
         let isToday = calendar.isDateInToday(day)
         let atLimit = earliest.map { day <= $0 } ?? false
-        ControlGroup {
+        HStack(spacing: 2) {
             Button { atLimit ? model.openSettings(.pro) : shift(-1) } label: {
-                Image(systemName: atLimit ? "lock.fill" : "chevron.left")
+                Image(systemName: atLimit ? "lock.fill" : "chevron.left").frame(width: 20)
             }
             .help(atLimit ? "Earlier days are part of Eyezen Pro" : "Previous day")
-            Button { day = calendar.startOfDay(for: .now) } label: { Text("Today") }
-                .disabled(isToday)
-            Button { shift(1) } label: { Image(systemName: "chevron.right") }
+            .accessibilityLabel("Previous day")
+            Text(Format.day(day))
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                // As wide as any day needs, so the arrows stay under the pointer.
+                .frame(width: 88)
+            Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 20) }
                 .disabled(isToday)
                 .help("Next day")
+                .accessibilityLabel("Next day")
         }
         // Back inside the free week if Pro locks while an older day is open.
         .task(id: model.license.isUnlocked) {

@@ -66,7 +66,7 @@ struct DayReport {
         return DayReport(
             day: day, records: records, summary: summary, breakTimes: breakTimes, focus: focus,
             rested: rested, skipped: skipped, goal: model.prefs.dailyBreakGoal,
-            eyeScore: snapshot?.eyeCareScore, streak: model.stats.currentStreak(),
+            eyeScore: snapshot?.eyeCareScore, streak: model.stats.streak(on: day),
             averageFocus: average, insights: insights,
             range: RhythmRibbon.dayRange(for: day, records: records, breaks: breakTimes)
         )

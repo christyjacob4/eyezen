@@ -186,10 +186,12 @@ final class RingsModel {
         days.last { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
-    /// Days in a row with every ring closed, ending today (or yesterday, until today closes).
-    var closedStreak: Int {
+    /// Days in a row with every ring closed, up to and including `day`. Until today closes, it
+    /// shows yesterday's run.
+    func closedStreak(on day: Date) -> Int {
         let goals = goals
-        return RingStreaks.current(days, today: stats.now(), calendar: calendar) { $0.rings(goals).allClosed }
+        guard calendar.isDate(day, inSameDayAs: stats.now()) || rings(on: day).allClosed else { return 0 }
+        return RingStreaks.current(days, today: day, calendar: calendar) { $0.rings(goals).allClosed }
     }
 
     /// The award to go for next.

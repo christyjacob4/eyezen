@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
 /// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
+/// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
 /// `panel` runs the timer a few minutes in and shows the menu bar panel in a window, for snapshots.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
 /// `siteicons` shows the Sites list's rows with each sample site's icon, light and dark.
@@ -641,6 +642,13 @@ enum DemoMode {
     /// `-EyezenSettingsPane timer` picks the settings pane for the `settings` target.
     static var initialSettingsPane: SettingsPane {
         UserDefaults.standard.string(forKey: "EyezenSettingsPane").flatMap(SettingsPane.init(rawValue:)) ?? .general
+    }
+
+    /// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
+    static var openingDay: Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return calendar.date(byAdding: .day, value: -UserDefaults.standard.integer(forKey: "EyezenDaysAgo"), to: today) ?? today
     }
 
     static var initialDashboardPage: DashboardView.Page {

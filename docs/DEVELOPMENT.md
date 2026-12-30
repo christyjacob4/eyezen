@@ -24,6 +24,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo settings -EyezenSettingsPane timer  # Settings open in the dashboard, at a pane
 "$APP" -EyezenDemo panel -EyezenAppearance dark
 "$APP" -EyezenDemo activity -EyezenWindowWidth 1280 -EyezenWindowHeight 1500   # resize the window, e.g. for snapshots
+"$APP" -EyezenDemo dashboard -EyezenDaysAgo 5             # open the dashboard on an earlier day
 "$APP" -EyezenDemo onboarding -EyezenOnboardingStep 3      # open onboarding at a step (0–6)
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
 "$APP" -EyezenDemo panel                                    # the menu bar panel in a window, mid-countdown, for snapshots

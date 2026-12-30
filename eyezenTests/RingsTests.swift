@@ -259,6 +259,18 @@ struct RingsTests {
         #expect(reopened.gallery.first { $0.award.id == "first-look" }?.earned == true)
     }
 
+    @Test func anEarlierDaysClosedStreakEndsOnThatDay() {
+        let (model, stats, _, _) = makeModel()
+        let evening = 20.0 * 3600
+        for offset in [0, -1, -2, -4] { recordDay(stats, at: day(offset) + evening, exercises: 6) }
+        recordDay(stats, at: day(-3) + evening, exercises: 0)
+        model.reload()
+        #expect(model.closedStreak(on: today) == 3)
+        #expect(model.closedStreak(on: day(-1)) == 2)
+        #expect(model.closedStreak(on: day(-3)) == 0)
+        #expect(model.closedStreak(on: day(-4)) == 1)
+    }
+
     @Test func newAwardsAreAnnouncedWithPro() {
         let (model, stats, _, _) = makeModel()
         var announced: [String] = []

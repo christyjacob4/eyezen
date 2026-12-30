@@ -67,18 +67,20 @@ struct RingsHero: View {
 
     @ViewBuilder
     private var sideContent: some View {
-        let streak = model.rings.closedStreak
+        let isToday = Calendar.current.isDateInToday(day)
+        let streak = model.rings.closedStreak(on: day)
         Group {
             VStack(alignment: .leading, spacing: 2) {
                 Text(streak == 1 ? "1 day" : "\(streak) days")
                     .title(36)
                     .monospacedDigit()
-                Text(streak == 0 ? "Close every ring today to start a streak" : "in a row with every ring closed")
+                Text(streak == 0 && isToday ? "Close every ring today to start a streak" : "in a row with every ring closed")
                     .font(.system(size: 12))
                     .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let next = model.rings.nextAward {
+            // What's left to go for is about today, so another day leaves it out.
+            if isToday, let next = model.rings.nextAward {
                 Button { model.openDashboard(.awards) } label: {
                     HStack(spacing: 10) {
                         PremiumMedal(award: next.award, reservesCountSpace: false)

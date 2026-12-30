@@ -190,9 +190,9 @@ struct TodayView: View {
                 FittedDayPrint(print: dayPrint)
                 DayPrintLegend()
             } else {
-                EmptyHint(symbol: "square.grid.3x3", title: "No activity yet",
-                          message: model.prefs.trackingEnabled ? "Keep working; your day print fills in hour by hour."
-                                                                : "Activity insights are off. Turn them on in Settings › Activity.")
+                EmptyHint(symbol: "square.grid.3x3", title: isToday ? "No activity yet" : "No activity recorded",
+                          message: !model.prefs.trackingEnabled ? "Activity insights are off. Turn them on in Settings › Activity."
+                              : isToday ? "Keep working; your day print fills in hour by hour." : nil)
                     .frame(height: 180)
             }
         }
@@ -386,6 +386,8 @@ struct TrendChip: View {
               systemImage: up ? "arrow.up.right" : "arrow.down.right")
             .font(.system(size: 11.5, weight: .medium))
             .foregroundStyle(tint)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 5, style: .continuous))

@@ -62,6 +62,28 @@ struct StatsStoreTests {
         #expect(store.currentStreak() == 4)
     }
 
+    @Test func anEarlierDaysStreakEndsOnThatDay() {
+        let store = makeStore(now: day(0))
+        for offset in [0, -1, -2, -4, -5] {
+            store.recordBreak(kind: .short, outcome: .completed, start: day(offset), end: day(offset) + 20,
+                              rested: 20, exerciseIDs: [], mode: "")
+        }
+        #expect(store.streak(on: day(-1)) == 2)
+        #expect(store.streak(on: day(-4)) == 2)
+        // Only today gets the benefit of the doubt.
+        #expect(store.streak(on: day(-3)) == 0)
+    }
+
+    @Test func aDayIsNamedForWhatItIs() {
+        let now = Date.now, calendar = Calendar.current
+        func ago(_ days: Int) -> Date { calendar.startOfDay(for: calendar.date(byAdding: .day, value: -days, to: now)!) }
+        #expect(Format.day(ago(0), now: now) == "Today")
+        #expect(Format.day(ago(1), now: now) == "Yesterday")
+        for days in 2...10 {
+            #expect(Format.day(ago(days), now: now).contains(ago(days).formatted(.dateTime.day())))
+        }
+    }
+
     @Test func skippedOnlyDaysDontCountTowardStreaks() {
         let store = makeStore(now: day(0))
         store.recordBreak(kind: .short, outcome: .skipped, start: day(-1), end: day(-1) + 1, rested: 1, exerciseIDs: [], mode: "")
