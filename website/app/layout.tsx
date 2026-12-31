@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Mona_Sans } from "next/font/google";
 import localFont from "next/font/local";
-import { DownloadHelp } from "@/components/home/download-help";
 import { MotionProvider } from "@/components/motion-provider";
 import { site, siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -104,7 +103,6 @@ export default function RootLayout({
           <style dangerouslySetInnerHTML={{ __html: loadedWithoutScript }} />
         </noscript>
         <MotionProvider>{children}</MotionProvider>
-        <DownloadHelp />
       </body>
     </html>
   );

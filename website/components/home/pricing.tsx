@@ -4,7 +4,8 @@ import { plot } from "@/lib/dots/rows";
 import { freeFeatures, proFeatures } from "@/lib/pro";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { BuyCta, DownloadCta } from "./cta";
+import { CopyCommand } from "./copy-command";
+import { BuyCta } from "./cta";
 import { Ground, SplitHead, wide } from "./layout";
 
 const WEEKS = 53;
@@ -87,7 +88,7 @@ export function Pricing({
       Pro is {site.pro.price}, once.
     </>
   ),
-  text = "Breaks, exercises and Smart Pause are free for as long as you like. Every download also comes with a free week of Pro, so you can see if you’d miss it.",
+  text = "Breaks, exercises and Smart Pause are free for as long as you like. Your first week includes Pro too, so you can see if you’d miss it.",
   linkToPro = true,
 }: {
   title?: React.ReactNode;
@@ -109,7 +110,7 @@ export function Pricing({
               </p>
             }
           >
-            <DownloadCta wide>Download free</DownloadCta>
+            <CopyCommand wide />
           </Plan>
           <Plan
             pro

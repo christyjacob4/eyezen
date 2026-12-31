@@ -6,8 +6,14 @@ import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** The one-line install, for Terminal. Press anywhere on it to copy. `onLight` is for the flat colours. */
-export function CopyCommand({ onLight = false, className }: { onLight?: boolean; className?: string }) {
+const tones = {
+  sky: "bg-sky text-ink hover:bg-pale",
+  ink: "bg-ink text-cream hover:bg-[#2c3a33]",
+  line: "text-ink ring-1 ring-ink ring-inset hover:bg-ink hover:text-cream",
+};
+
+/** The one-line install, for Terminal, and the only way to get Eyezen for now. Press anywhere on it to copy. */
+export function CopyCommand({ tone = "ink", wide = false, className }: { tone?: keyof typeof tones; wide?: boolean; className?: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -28,16 +34,21 @@ export function CopyCommand({ onLight = false, className }: { onLight?: boolean;
       type="button"
       onClick={copy}
       className={cn(
-        "inline-flex max-w-full items-center gap-4 rounded-[7px] px-4 py-3 text-left transition-colors",
-        onLight ? "ring-1 ring-ink ring-inset hover:bg-ink hover:text-cream" : "bg-cream/10 hover:bg-cream/16",
+        "inline-flex min-h-[54px] max-w-full items-center gap-4 rounded-[7px] px-4 py-3 sm:gap-5 sm:px-5 text-left transition-colors duration-150",
+        tones[tone],
+        wide && "flex w-full justify-between",
         className,
       )}
     >
-      <code className="min-w-0 font-mono text-[14.5px] leading-[1.45] tracking-normal">
+      <code className="min-w-0 font-mono text-[clamp(12px,3.6vw,15px)] leading-[1.5] tracking-normal">
         <span className="sr-only">Copy the install command: </span>
         {site.install}
       </code>
-      <Icon icon={copied ? Tick02Icon : Copy01Icon} size={18} className={copied && !onLight ? "text-sun" : undefined} />
+      <span aria-hidden className="inline-flex shrink-0 items-center gap-2 text-[15.5px]">
+        <Icon icon={copied ? Tick02Icon : Copy01Icon} size={18} />
+        {/* As wide as its longer word, so nothing moves. */}
+        <span className="w-[3.6em] max-sm:hidden">{copied ? "Copied" : "Copy"}</span>
+      </span>
       <span className="sr-only" aria-live="polite">
         {copied ? "Copied" : ""}
       </span>

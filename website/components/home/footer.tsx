@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { DotPicture } from "@/components/dots/dot-picture";
 import wordmark from "@/lib/dots/pictures/wordmark.json";
 import { site } from "@/lib/site";
+import { Go } from "./go";
 import { wide } from "./layout";
 import { Wordmark } from "./mark";
 
@@ -55,9 +55,9 @@ export function Footer() {
                 <ul className="mt-3">
                   {column.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="inline-flex min-h-9 items-center text-[16.5px] text-cream/72 transition-colors hover:text-cream">
+                      <Go href={link.href} className="inline-flex min-h-9 items-center text-[16.5px] text-cream/72 transition-colors hover:text-cream">
                         {link.label}
-                      </Link>
+                      </Go>
                     </li>
                   ))}
                 </ul>
@@ -69,9 +69,9 @@ export function Footer() {
         <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-2 text-[16px] text-cream/72">
           <p className="mr-auto">© 2026–2027 Eyezen</p>
           {legal.map((link) => (
-            <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center transition-colors hover:text-cream">
+            <Go key={link.href} href={link.href} className="inline-flex min-h-9 items-center transition-colors hover:text-cream">
               {link.label}
-            </Link>
+            </Go>
           ))}
         </div>
       </div>

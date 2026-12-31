@@ -1,8 +1,6 @@
-import { CopyCommand } from "@/components/home/copy-command";
 import { DotPicture } from "@/components/dots/dot-picture";
 import faraway from "@/lib/dots/pictures/faraway.json";
 import { plot } from "@/lib/dots/rows";
-import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { CenterHead, Ground, wide } from "./layout";
 import { EyePicture, TimerPicture } from "./twenty-pictures";
@@ -47,15 +45,10 @@ function hour(focus: number, rest: number) {
 
 export function Twenty() {
   return (
-    <Ground color="ink" id="how" labelledBy="how-title" className="pt-8 sm:pt-9 lg:pt-9">
-      <div className={cn(wide, "flex flex-col items-center gap-x-8 gap-y-4 text-center lg:flex-row lg:justify-center")}>
-        <p className="text-[17px] leading-snug text-cream/72">Free for {site.requirement}</p>
-        <CopyCommand />
-      </div>
-
-      <div className={cn(wide, "mt-24 sm:mt-32 lg:mt-[132px]")}>
+    <Ground color="ink" id="how" labelledBy="how-title">
+      <div className={wide}>
         <CenterHead id="how-title" title={<>Twenty, twenty, thirty</>}>
-          The 20-20-20 rule, with ten more seconds to rest. Remembering it is the hard part, so Eyezen does it for you.
+          The 20-20-30 rule is simple. Remembering it isn&rsquo;t, so Eyezen does it for you.
         </CenterHead>
 
         <ol className="mt-12 grid gap-4 sm:mt-14 md:grid-cols-3 lg:gap-6">

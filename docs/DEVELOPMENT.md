@@ -88,7 +88,7 @@ To release: on the source repo's Releases page, click **Draft a new release**, c
 1. Checks the tag looks like `v1.2.3` and that `RELEASES_TOKEN` and `HOMEBREW_TAP_DEPLOY_KEY` really work, and stops with a clear error if not.
 2. Builds `Eyezen.dmg` with `Config/package.sh` (version from the tag, build number from the run number).
 3. Attaches it to the release in this repo.
-4. Publishes it to the public [`christyjacob4/eyezen-releases`](https://github.com/christyjacob4/eyezen-releases), which is what the website's Download button (`/releases/latest/download/Eyezen.dmg`) points at. `Config/install.sh` goes with it: `curl -fsSL https://eyezen.dev/install | sh` runs the copy in the newest release (`website/public/_redirects`).
+4. Publishes it to the public [`christyjacob4/eyezen-releases`](https://github.com/christyjacob4/eyezen-releases), where `/releases/latest/download/Eyezen.dmg` is always the newest. `Config/install.sh` goes with it, and is how the website has people install Eyezen: `curl -fsSL https://eyezen.dev/install | sh` runs the copy in the newest release (`website/public/_redirects`).
 5. Writes the cask with `Config/make_cask.sh` into [`christyjacob4/homebrew-eyezen`](https://github.com/christyjacob4/homebrew-eyezen) (and retires the old `librelook` cask), which is what `brew install --cask christyjacob4/eyezen/eyezen` installs.
 
 Running the workflow by hand (Actions > Release > Run workflow) tries both keys, builds a DMG as a downloadable artifact and publishes nothing. It's the safe way to test.
