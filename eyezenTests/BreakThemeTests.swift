@@ -165,6 +165,21 @@ struct BreakThemeTests {
         #expect(!sound.isPlaying)
     }
 
+    /// One player lasts as long as the app, so a drop has to sound the same after any number of other scenes.
+    @Test func dropsKeepTheirPitchAfterOtherScenes() async throws {
+        let sound = SceneSound()
+        guard sound.hasOutput else { return } // Some test machines have no sound.
+        let url = try #require(Bundle.main.url(forResource: "drop-1", withExtension: "m4a"))
+        let rate = try AVAudioFile(forReading: url).processingFormat.sampleRate
+        for theme in BreakTheme.scenes.filter({ $0 != .pond }) + [.pond] {
+            sound.start(try #require(BreakScene.scene(theme)), volume: 0.0005, began: .now)
+            for _ in 0..<80 where !sound.isPlaying { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(sound.isPlaying)
+        }
+        #expect(sound.cueRate == rate)
+        sound.stop(over: 0)
+    }
+
     // MARK: On the graphics chip
 
     /// Draws a few dots the way the break screen does, and looks at the pixels.

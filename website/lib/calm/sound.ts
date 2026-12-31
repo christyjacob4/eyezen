@@ -55,6 +55,7 @@ export function createSceneSound() {
       out.gain.linearRampToValueAtTime(LEVEL, context.currentTime + 2.5);
       out.connect(context.destination);
       let over = false;
+      const loops: AudioBufferSourceNode[] = [];
       let timer: ReturnType<typeof setInterval> | undefined;
 
       for (const name of [scene.tone, scene.loop])
@@ -65,6 +66,7 @@ export function createSceneSound() {
             source.loop = true;
             source.loopStart = SPARE;
             source.loopEnd = SPARE + Math.floor(buffer.duration);
+            loops.push(source);
           });
       if (scene.cues) {
         for (const name of new Set(scene.cues(0, 60).map((c) => c.sound))) void load(context, name);
@@ -95,7 +97,10 @@ export function createSceneSound() {
         out.gain.cancelScheduledValues(now);
         out.gain.setValueAtTime(out.gain.value, now);
         out.gain.linearRampToValueAtTime(0, now + 1.2);
-        setTimeout(() => out.disconnect(), 1400);
+        setTimeout(() => {
+          for (const source of loops) source.stop();
+          out.disconnect();
+        }, 1400);
         stopCurrent = () => {};
       };
     },

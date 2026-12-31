@@ -9,6 +9,7 @@ final class SceneSound {
     /// Enough for the drops that can still be heard at once.
     private let voices = (0..<6).map { _ in (player: AVAudioPlayerNode(), speed: AVAudioUnitVarispeed()) }
     private var turn = 0
+    /// The sounds of the scene that's playing, and no others.
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private var work: Task<Void, Never>?
     private var fading: Task<Void, Never>?
@@ -18,16 +19,20 @@ final class SceneSound {
     var isPlaying: Bool { engine.isRunning && bed.isPlaying }
     /// How many of a scene's small sounds have been played.
     private(set) var cuesPlayed = 0
+    /// The sample rate the small sounds are played at, which has to be their own or they come out at the wrong pitch.
+    var cueRate: Double { voices[0].player.outputFormat(forBus: 0).sampleRate }
 
     /// Plays a scene's sound for a break that began at `began`.
     func start(_ scene: BreakScene, volume: Double, withTone: Bool = true, began: Date) {
         stop(over: 0)
+        buffers = [:]
         guard volume > 0 else { return }
         work = Task { [weak self] in
             // Reading a file takes a moment, so it's done off the main thread, while the scene is arriving.
             let names = [scene.loop, scene.tone.rawValue] + Set(scene.cues(0, 60).map(\.sound))
-            for (i, name) in names.enumerated() where self?.buffers[name] == nil {
+            for (i, name) in names.enumerated() {
                 let read = await Self.read(name, loops: i < 2)
+                guard !Task.isCancelled else { return }
                 self?.buffers[name] = read?.buffer
             }
             guard !Task.isCancelled, let self, self.connect(loop: scene.loop, tone: withTone ? scene.tone.rawValue : nil) else { return }
@@ -122,6 +127,7 @@ final class SceneSound {
         tone.stop()
         for voice in voices { voice.player.stop() }
         engine.stop()
+        buffers = [:]
     }
 
     // MARK: Files
