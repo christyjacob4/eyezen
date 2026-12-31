@@ -54,7 +54,9 @@ struct SettingsPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, margin + 28)
                     .padding(.top, 20)
-                    .padding(.bottom, 2)
+                    .padding(.bottom, 6)
+                    // The form scrolls behind the title, so it needs the page's own ground.
+                    .background { Theme.ground.ignoresSafeArea(edges: .top) }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 margin = max(0, (width - Self.readableWidth) / 2)
