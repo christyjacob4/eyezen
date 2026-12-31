@@ -106,6 +106,6 @@ Without the Apple secrets the first release still works, but macOS blocks the ap
 
 To check buying Pro in Dodo's test mode, buy it from the local site with a test card, then run `DodoTestModeTests` with the key (the file says how).
 
-Before the first paid release, set the live-mode Pro product ID in `eyezen/Licensing/LicenseManager.swift` (`ProStore.productIDs` in the Release branch is empty, so no license key activates in a release build) and set the `EYEZEN_CHECKOUT_URL` repository variable for the website.
+Release builds sell and check Eyezen Pro in Dodo's live mode, with the product ID in `eyezen/Licensing/LicenseManager.swift`. The website's buy buttons say "Available soon" until the `EYEZEN_CHECKOUT_URL` repository variable is set to the live payment link, `https://checkout.dodopayments.com/buy/pdt_0NvGPGMTVoKuipzct4s97?quantity=1`. Set it once Dodo has approved the account and eyezen.dev, then run the Website workflow again: until then that link refuses payments.
 
 Pull requests run the app's tests, a DMG packaging smoke test, and the website's lint and build.

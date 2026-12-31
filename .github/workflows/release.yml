@@ -77,12 +77,6 @@ jobs:
           echo "DEVELOPER_ID=$IDENTITY" >> "$GITHUB_ENV"
           rm "$RUNNER_TEMP/developer-id.p12"
 
-      - name: Warn if Pro can't be sold yet
-        run: |
-          if grep -q 'productIDs: Set<String> = \[\]' eyezen/Licensing/LicenseManager.swift; then
-            echo "::warning::The live Eyezen Pro product ID isn't set in LicenseManager.swift, so no license key will activate in this build."
-          fi
-
       - name: Build Eyezen.dmg
         run: Config/package.sh "${VERSION#v}" "$GITHUB_RUN_NUMBER"
 

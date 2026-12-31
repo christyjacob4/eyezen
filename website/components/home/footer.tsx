@@ -35,9 +35,9 @@ const columns = [
 ];
 
 const legal = [
-  { href: "/terms", label: "Terms" },
-  { href: "/privacy", label: "Privacy policy" },
-  { href: "/refunds", label: "Refunds" },
+  { href: "/terms-of-service", label: "Terms of Service" },
+  { href: "/privacy-policy", label: "Privacy Policy" },
+  { href: "/refund-policy", label: "Refund Policy" },
 ];
 
 export function Footer() {

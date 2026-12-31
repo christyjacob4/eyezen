@@ -90,7 +90,7 @@ export const proFaqs = [
   },
   {
     q: "Can I get a refund?",
-    a: `Yes, all of it, within ${site.pro.refundDays} days of buying and for any reason. Write to ${site.support} and we’ll send it back.`,
+    a: `Yes, within ${site.pro.refundDays} days of buying. Write to ${site.support} with your order details, and it goes back to the card you paid with.`,
   },
   {
     q: "What happens after the free week?",
