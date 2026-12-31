@@ -15,8 +15,54 @@ permissions:
   contents: write
 
 jobs:
+  # Tries the keys before the long build, rather than failing with half of a release published.
+  # It changes nothing. A test build carries on without them.
+  keys:
+    name: Check the tag and the keys
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # The cask URL is built from "v<version>", so the tag has to look like v1.2.3.
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The release tag is '$TAG'. Name it like v1.0.0, with the leading v."
+            exit 1
+          fi
+
+      - name: Check RELEASES_TOKEN
+        if: "!cancelled()"
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::The RELEASES_TOKEN secret isn't set."; exit 1; fi
+          # Drafting release notes needs the same permission as publishing a release, and saves nothing.
+          if ! gh api -X POST repos/christyjacob4/eyezen-releases/releases/generate-notes -f tag_name=v0.0.0 > /dev/null; then
+            echo "::error::RELEASES_TOKEN can't publish to christyjacob4/eyezen-releases. It may be mistyped, expired, or missing Contents: Read and write."
+            exit 1
+          fi
+
+      - name: Check HOMEBREW_TAP_DEPLOY_KEY
+        if: "!cancelled()"
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          if [ -z "$TAP_DEPLOY_KEY" ]; then echo "::error::The HOMEBREW_TAP_DEPLOY_KEY secret isn't set. Run Config/make_tap_key.sh."; exit 1; fi
+          key="$RUNNER_TEMP/tap_deploy_key"
+          printf '%s\n' "$TAP_DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          if ! { git clone -q --depth 1 git@github.com:christyjacob4/homebrew-eyezen.git tap && git -C tap push -q --dry-run origin HEAD; }; then
+            echo "::error::HOMEBREW_TAP_DEPLOY_KEY can't write to christyjacob4/homebrew-eyezen. Run Config/make_tap_key.sh to make a new one."
+            exit 1
+          fi
+
   build:
     name: Build DMG and update the Homebrew cask
+    needs: keys
+    if: ${{ !cancelled() && (needs.keys.result == 'success' || github.event_name != 'release') }}
     runs-on: macos-26
     env:
       VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
@@ -27,27 +73,6 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
-      # Fail in seconds, before the 15-minute build, rather than after a half-published release.
-      - name: Check the release can be published
-        if: github.event_name == 'release'
-        env:
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-        run: |
-          # The cask URL is built from "v<version>", so the tag has to look like v1.2.3.
-          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The release tag is '$VERSION'. Name it like v1.0.0, with the leading v."
-            exit 1
-          fi
-          missing=0
-          for name in RELEASES_TOKEN HOMEBREW_TAP_DEPLOY_KEY; do
-            if [ -z "${!name}" ]; then
-              echo "::error::The $name secret isn't set. Add it under Settings > Secrets and variables > Actions, then publish the release again."
-              missing=1
-            fi
-          done
-          exit $missing
-
       - uses: actions/checkout@v7
 
       - uses: maxim-lobanov/setup-xcode@v1
@@ -77,12 +102,6 @@ jobs:
           echo "DEVELOPER_ID=$IDENTITY" >> "$GITHUB_ENV"
           rm "$RUNNER_TEMP/developer-id.p12"
 
-      - name: Warn if Pro can't be sold yet
-        run: |
-          if grep -q 'productIDs: Set<String> = \[\]' eyezen/Licensing/LicenseManager.swift; then
-            echo "::warning::The live Eyezen Pro product ID isn't set in LicenseManager.swift, so no license key will activate in this build."
-          fi
-
       - name: Build Eyezen.dmg
         run: Config/package.sh "${VERSION#v}" "$GITHUB_RUN_NUMBER"
 
@@ -102,10 +121,6 @@ jobs:
           RELEASE_NOTES: ${{ github.event.release.body }}
           PUBLIC_REPO: christyjacob4/eyezen-releases
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::RELEASES_TOKEN isn't set, so the DMG wasn't published to $PUBLIC_REPO."
-            exit 1
-          fi
           if gh release view "$VERSION" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
             gh release upload "$VERSION" build/Eyezen.dmg --repo "$PUBLIC_REPO" --clobber
           else

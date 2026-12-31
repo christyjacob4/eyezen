@@ -13,8 +13,7 @@ nonisolated enum ProStore {
     static let checkoutURL = URL(string: "https://test.checkout.dodopayments.com/buy/pdt_0NssSQLkspXFLT8ObHTGv?quantity=1")!
     #else
     static let licenseAPI = URL(string: "https://live.dodopayments.com")!
-    #warning("Set the live-mode Eyezen Pro product ID before shipping; until then no key activates.")
-    static let productIDs: Set<String> = []
+    static let productIDs: Set<String> = ["pdt_0NvGPGMTVoKuipzct4s97"]
     static let checkoutURL = URL(string: "https://eyezen.dev/pro")!
     #endif
 }

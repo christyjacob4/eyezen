@@ -22,6 +22,8 @@ on:
       - "website/**"
       - ".github/workflows/website.yml"
   delete:
+  # Deploys again without a change, after setting a repository variable, say.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,6 +42,7 @@ jobs:
     # Pull requests from forks get no secrets; CI still builds them.
     if: >-
       github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
