@@ -111,8 +111,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$VERSION" build/Eyezen.dmg --clobber
 
-      # The source repo is private, so downloads come from a public repo that holds only
-      # the releases. Homebrew and eyezen.dev link there.
+      # Downloads come from a repo that holds only the releases. Homebrew and eyezen.dev link
+      # there, and eyezen.dev/install runs its newest install.sh.
       - name: Publish the DMG publicly
         if: github.event_name == 'release'
         env:
@@ -122,9 +122,9 @@ jobs:
           PUBLIC_REPO: christyjacob4/eyezen-releases
         run: |
           if gh release view "$VERSION" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
-            gh release upload "$VERSION" build/Eyezen.dmg --repo "$PUBLIC_REPO" --clobber
+            gh release upload "$VERSION" build/Eyezen.dmg Config/install.sh --repo "$PUBLIC_REPO" --clobber
           else
-            gh release create "$VERSION" build/Eyezen.dmg --repo "$PUBLIC_REPO" \
+            gh release create "$VERSION" build/Eyezen.dmg Config/install.sh --repo "$PUBLIC_REPO" \
               --title "Eyezen ${VERSION#v}" --notes "${RELEASE_NOTES:-Eyezen ${VERSION#v}}"
           fi
 

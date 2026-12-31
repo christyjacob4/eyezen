@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** The Homebrew command. Press anywhere on it to copy. `onLight` is for the flat colours. */
+/** The one-line install, for Terminal. Press anywhere on it to copy. `onLight` is for the flat colours. */
 export function CopyCommand({ onLight = false, className }: { onLight?: boolean; className?: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -14,7 +14,7 @@ export function CopyCommand({ onLight = false, className }: { onLight?: boolean;
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(site.brew);
+      await navigator.clipboard.writeText(site.install);
     } catch {
       return; // No clipboard here (an insecure page, say). The command is still there to select.
     }
@@ -35,7 +35,7 @@ export function CopyCommand({ onLight = false, className }: { onLight?: boolean;
     >
       <code className="min-w-0 font-mono text-[14.5px] leading-[1.45] tracking-normal">
         <span className="sr-only">Copy the install command: </span>
-        brew install --cask christyjacob4/<wbr />eyezen/<wbr />eyezen
+        {site.install}
       </code>
       <Icon icon={copied ? Tick02Icon : Copy01Icon} size={18} className={copied && !onLight ? "text-sun" : undefined} />
       <span className="sr-only" aria-live="polite">
