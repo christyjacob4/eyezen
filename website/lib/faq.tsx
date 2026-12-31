@@ -21,9 +21,7 @@ export const questions: Question[] = [
     a: (
       <>
         Paste <code>{site.install}</code> in Terminal. It puts Eyezen in Applications and opens it, and the same line updates it
-        later. With Homebrew, run <code>{site.brew}</code>. You can also <a href={site.dmg}>download it</a> and drag it to
-        Applications. Apple hasn&rsquo;t checked Eyezen yet, so macOS will stop a downloaded copy once: go to System Settings ›
-        Privacy &amp; Security and click Open Anyway.
+        later. If you use Homebrew, run <code>{site.brew}</code>.
       </>
     ),
   },

@@ -5,7 +5,8 @@ import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { Cta, DownloadCta } from "./cta";
+import { CopyCommand } from "./copy-command";
+import { Cta } from "./cta";
 import { wide } from "./layout";
 
 type Purchase = { state: "paid" | "waiting" | "failed"; keys: string[] };
@@ -61,7 +62,7 @@ export function Receipt() {
       )}
       <ol className="mt-12 grid gap-4 md:grid-cols-3 lg:gap-6">
         {[
-          ["Open Eyezen", "It’s in your menu bar. If you don’t have it yet, download it below."],
+          ["Open Eyezen", "It’s in your menu bar. If you don’t have it yet, paste the line below in Terminal."],
           ["Go to Settings, then Eyezen Pro", "Paste your key and press Activate."],
           ["That’s it", "Pro is on, with every future update included."],
         ].map(([title, text]) => (
@@ -72,7 +73,7 @@ export function Receipt() {
         ))}
       </ol>
       <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <DownloadCta />
+        <CopyCommand />
         <p className="text-[17px]">
           No email, or something wrong? Write to{" "}
           <a href={`mailto:${site.support}`} className="underline underline-offset-[3px]">

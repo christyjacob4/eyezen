@@ -1,4 +1,4 @@
-import { ArrowDown02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -15,18 +15,16 @@ export type Tone = keyof typeof tones;
 const base =
   "inline-flex min-h-[52px] items-center gap-5 rounded-[7px] px-6 py-3 text-[18px] leading-tight whitespace-nowrap transition-colors duration-150";
 
-/** The page's buttons: flat blocks with an arrow that says where they go, down for a download. */
+/** The page's buttons: flat blocks with an arrow. */
 export function Cta({
   href,
   tone = "ink",
-  download = false,
   wide = false,
   className,
   children,
 }: {
   href: string;
   tone?: Tone;
-  download?: boolean;
   /** Fills its box, with the arrow at the far end. */
   wide?: boolean;
   className?: string;
@@ -36,23 +34,12 @@ export function Cta({
     <a href={href} className={cn(base, "group", tones[tone], wide && "flex w-full justify-between", className)}>
       {children}
       <Icon
-        icon={download ? ArrowDown02Icon : ArrowRight02Icon}
+        icon={ArrowRight02Icon}
         size={21}
         strokeWidth={1.6}
-        className={cn(
-          "transition-transform duration-200 ease-out motion-reduce:transition-none",
-          download ? "group-hover:translate-y-0.5" : "group-hover:translate-x-0.5",
-        )}
+        className="transition-transform duration-200 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"
       />
     </a>
-  );
-}
-
-export function DownloadCta({ tone, wide, className, children = "Download Eyezen" }: { tone?: Tone; wide?: boolean; className?: string; children?: React.ReactNode }) {
-  return (
-    <Cta href={site.dmg} download tone={tone} wide={wide} className={className}>
-      {children}
-    </Cta>
   );
 }
 

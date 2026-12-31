@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowDown02Icon, Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
-import { navLinks, site } from "@/lib/site";
+import { navLinks } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { Go } from "./go";
 import { Wordmark } from "./mark";
 
 /** Where the bar is: at the top of the page, out of the way while you read down, or back because you scrolled up. */
@@ -62,29 +62,28 @@ export function Nav({ dark = false }: { dark?: boolean }) {
       )}
     >
       <nav aria-label="Main" className={cn("grid grid-cols-[1fr_auto] items-center px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr] lg:px-[3.4vw]", atTop ? "h-[88px]" : "h-[72px]")}>
-        <Link href="/#top" prefetch={false} className="justify-self-start rounded-[5px]" aria-label="Eyezen home">
+        <Go href="/#top" className="justify-self-start rounded-[5px]" aria-label="Eyezen home">
           <Wordmark />
-        </Link>
+        </Go>
         <ul className="hidden items-center gap-9 md:flex lg:gap-11">
           {navLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href} prefetch={link.href.startsWith("/#") ? false : undefined} className="block py-2 text-[17px] opacity-80 transition-opacity hover:opacity-100">
+              <Go href={link.href} className="block py-2 text-[17px] opacity-80 transition-opacity hover:opacity-100">
                 {link.label}
-              </Link>
+              </Go>
             </li>
           ))}
         </ul>
         <div className="flex items-center justify-self-end">
-          <a
-            href={site.dmg}
+          <Go
+            href="/#install"
             className={cn(
-              "inline-flex h-[44px] items-center gap-3.5 rounded-[7px] px-[18px] text-[17px] ring-1 transition-colors ring-inset max-sm:hidden",
+              "inline-flex h-[44px] items-center rounded-[7px] px-[18px] text-[17px] ring-1 transition-colors ring-inset max-sm:hidden",
               dark ? "ring-cream/40 hover:bg-cream hover:text-ink" : "ring-ink/45 hover:bg-ink hover:text-cream",
             )}
           >
-            Download
-            <Icon icon={ArrowDown02Icon} size={18} strokeWidth={1.6} />
-          </a>
+            Install
+          </Go>
           <button
             type="button"
             className="-mr-2.5 grid size-11 place-items-center md:hidden"
@@ -98,11 +97,11 @@ export function Nav({ dark = false }: { dark?: boolean }) {
         </div>
       </nav>
       <ul id="nav-links" className={cn("border-t border-current/20 px-5 pt-2 pb-6 md:hidden", !open && "hidden")}>
-        {[...navLinks, { href: site.dmg, label: "Download" }].map((link) => (
+        {[...navLinks, { href: "/#install", label: "Install" }].map((link) => (
           <li key={link.href}>
-            <Link href={link.href} onClick={() => setOpen(false)} className="display block py-2 text-[32px] leading-tight tracking-[-0.03em]">
+            <Go href={link.href} onClick={() => setOpen(false)} className="display block py-2 text-[32px] leading-tight tracking-[-0.03em]">
               {link.label}
-            </Link>
+            </Go>
           </li>
         ))}
       </ul>

@@ -3,7 +3,6 @@ import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
 import { CopyCommand } from "./copy-command";
-import { DownloadCta } from "./cta";
 import { wide } from "./layout";
 import { WatchingCat } from "./watching-cat";
 
@@ -33,7 +32,7 @@ function Field({ className }: { className?: string }) {
 /** `aboutPro` links to the page about Pro, for every page but that one. */
 export function Closing({ aboutPro = true }: { aboutPro?: boolean }) {
   return (
-    <section aria-labelledby="closing-title" className="relative bg-leaf text-ink">
+    <section id="install" aria-labelledby="closing-title" className="relative bg-leaf text-ink">
       <Field className="absolute inset-y-0 right-0 hidden h-full w-[56%] lg:block" />
       <div className={`${wide} relative grid items-end lg:min-h-[min(860px,100svh)] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]`}>
         <div className="py-20 sm:py-24 lg:self-center lg:py-28">
@@ -43,11 +42,12 @@ export function Closing({ aboutPro = true }: { aboutPro?: boolean }) {
           <p className="mt-6 max-w-[27em] text-[clamp(17px,1.35vw,21px)] leading-[1.45] text-ink/85">
             Get back to work. Eyezen will tell you when to look up.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <DownloadCta />
-            <CopyCommand onLight className="min-h-[52px]" />
-          </div>
+          <CopyCommand className="mt-8" />
           <ul className="mt-8 space-y-2 text-[16.5px]">
+            <li className="flex items-start gap-2.5">
+              <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
+              Paste it in Terminal, and Eyezen installs and opens by itself
+            </li>
             <li className="flex items-start gap-2.5">
               <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
               <span>

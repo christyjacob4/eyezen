@@ -1,7 +1,8 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { DotPicture, Halftone } from "@/components/dots/dot-picture";
 import { Closing } from "@/components/home/closing";
-import { BuyCta, DownloadCta } from "@/components/home/cta";
+import { CopyCommand } from "@/components/home/copy-command";
+import { BuyCta } from "@/components/home/cta";
 import { Faq } from "@/components/home/lazy-sections";
 import { CenterHead, Ground, SplitHead, wide } from "@/components/home/layout";
 import { Page } from "@/components/home/page-shell";
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 // The Mac app's "Buy Eyezen Pro" button opens this page in release builds.
 
 const title = `Eyezen Pro: ${site.pro.price} once, every update included`;
-const description = `Eyezen Pro adds activity insights, your own break screen, schedules and automation, and your full history to Eyezen. ${site.pro.price} once, with every future update included and a free week with every download.`;
+const description = `Eyezen Pro adds activity insights, your own break screen, schedules and automation, and your full history to Eyezen. ${site.pro.price} once, with every future update included and a free week to try it.`;
 
 export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
   // Setting openGraph and twitter here replaces the root's, so carry over its social image.
@@ -40,8 +41,8 @@ const looks = [
 
 const steps = [
   {
-    title: "Download Eyezen",
-    text: "Your first week includes Pro, with everything unlocked.",
+    title: "Install Eyezen",
+    text: "Paste the install line in Terminal. Your first week includes Pro, with everything unlocked.",
   },
   {
     title: "Buy Eyezen Pro",
@@ -69,8 +70,9 @@ export default function ProPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {site.pro.checkout ? <BuyCta tone="ink" /> : <BuyCta />}
-              <DownloadCta tone="line">Try it free for a week</DownloadCta>
+              <CopyCommand tone="line" />
             </div>
+            <p className="mt-3.5 text-[16px] text-ink/80">Your first week is free. Paste the line in Terminal to start it.</p>
           </div>
           <figure className="mx-auto w-full max-w-[540px] self-end">
             <figcaption className="sr-only">Settings › Eyezen Pro in the app, where you paste your key.</figcaption>
@@ -109,7 +111,7 @@ export default function ProPage() {
       <Ground color="leaf" labelledBy="pro-steps-title">
         <div className={wide}>
           <CenterHead id="pro-steps-title" title="Yours in three steps">
-            Pro comes with every download for a week. To keep it, buy it once and paste in the key you get by email.
+            Your first week includes Pro. To keep it, buy it once and paste in the key you get by email.
           </CenterHead>
           <ol className="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6">
             {steps.map((step) => (
