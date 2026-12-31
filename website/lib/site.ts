@@ -21,7 +21,6 @@ export const site = {
   issues: "https://github.com/christyjacob4/eyezen-releases/issues",
   /** Puts Eyezen in Applications and opens it, with no warning from macOS (Config/install.sh). */
   install: "curl -fsSL https://eyezen.dev/install | sh",
-  brew: "brew install --cask christyjacob4/eyezen/eyezen",
   requirement: "macOS 26 or later",
   support: "support@eyezen.dev",
   pro: {

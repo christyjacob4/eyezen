@@ -13,17 +13,8 @@ export const questions: Question[] = [
     a: `Yes, for as long as you like. Eyezen Pro is optional: ${site.pro.price}, once, with every future update included. Your first week includes all of Pro, so you can see if you’d miss it.`,
   },
   {
-    q: "What does it run on?",
-    a: "Anything with macOS 26 Tahoe or later.",
-  },
-  {
-    q: "How do I install it?",
-    a: (
-      <>
-        Paste <code>{site.install}</code> in Terminal. It puts Eyezen in Applications and opens it, and the same line updates it
-        later. If you use Homebrew, run <code>{site.brew}</code>.
-      </>
-    ),
+    q: "Is it available on Windows and Linux?",
+    a: "Not yet, but both are coming soon. For now, Eyezen needs macOS 26 or later.",
   },
   {
     q: "What is the 20-20-20 rule?",
@@ -41,18 +32,5 @@ export const questions: Question[] = [
   {
     q: "Does Eyezen send my activity anywhere?",
     a: "No. What you do all day stays on your computer. You can leave any app out, and delete your history whenever you like.",
-  },
-  {
-    q: "How does it know about my Claude Code sessions?",
-    a: (
-      <>
-        Claude Code keeps its own session files in <code>~/.claude</code>. Eyezen reads them there to show which project you were in and
-        what you worked on. Nothing is uploaded.
-      </>
-    ),
-  },
-  {
-    q: "Will it slow anything down?",
-    a: "No. It’s a small native app that does almost nothing between breaks.",
   },
 ];
