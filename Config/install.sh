@@ -32,8 +32,11 @@ JS
 
 work=
 new=
+app=
 clean() {
   [ -z "$work" ] && return
+  # Stopped between taking the old copy away and putting the new one in: the old one goes back.
+  if [ -e "$work/old.app" ] && [ ! -e "$app" ]; then mv "$work/old.app" "$app"; fi
   hdiutil detach "$work/disk" -force >/dev/null 2>&1 || true
   rm -rf "$work"
   [ -z "$new" ] || rm -rf "$new"
@@ -68,10 +71,7 @@ main() {
     mv "$app" "$work/old.app" 2>/dev/null ||
       fail "macOS didn't let your terminal replace Eyezen. Allow it in System Settings > Privacy & Security > App Management, or move Eyezen to the Trash, then run this again."
   fi
-  if ! mv "$new" "$app"; then
-    [ ! -e "$work/old.app" ] || mv "$work/old.app" "$app"
-    fail "Eyezen couldn't be moved to $FOLDER."
-  fi
+  mv "$new" "$app" || fail "Eyezen couldn't be moved to $FOLDER."
 
   version=$(defaults read "$app/Contents/Info" CFBundleShortVersionString)
   open "$app" || fail "Eyezen $version is in $FOLDER, but it didn't open. Try opening it from there."
