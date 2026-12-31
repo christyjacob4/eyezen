@@ -98,11 +98,13 @@ Repository secrets (Settings > Secrets and variables > Actions on the source rep
 | Secret | What it is and where to get it |
 |---|---|
 | `RELEASES_TOKEN` | Required. A fine-grained personal access token (GitHub > Settings > Developer settings > Fine-grained tokens) limited to the `eyezen-releases` repo, with Repository permissions > Contents: Read and write. |
-| `HOMEBREW_TAP_DEPLOY_KEY` | Required. The private half of an SSH key. Make one with `ssh-keygen -t ed25519 -N "" -f tap_key`, add `tap_key.pub` to `homebrew-eyezen` under Settings > Deploy keys with **Allow write access** ticked, paste the whole contents of `tap_key` (the private file) as the secret, then delete both files. |
+| `HOMEBREW_TAP_DEPLOY_KEY` | Required. The private half of an SSH key that can write to `homebrew-eyezen` and nothing else. Run `Config/make_tap_key.sh` once: it makes the key, adds it to the tap and saves this secret without showing it. |
 | `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD` | Optional but needed for a smooth install. A Developer ID Application certificate (Apple Developer Program, $99 a year): create it at developer.apple.com > Certificates, install it, export it from Keychain Access as a `.p12` with a password, then `base64 -i cert.p12 \| pbcopy` for the secret. Without it builds are ad-hoc signed. |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | Optional, goes with the certificate. Your Apple ID email, the 10-character Team ID (developer.apple.com > Membership), and an app-specific password made at account.apple.com > Sign-In and Security. Together they notarize the build. |
 
 Without the Apple secrets the first release still works, but macOS blocks the app on first open until the user clicks **Open Anyway** in System Settings > Privacy & Security. The cask prints that as a caveat, and once builds are notarized it drops it by itself.
+
+To check buying Pro in Dodo's test mode, buy it from the local site with a test card, then run `DodoTestModeTests` with the key (the file says how).
 
 Before the first paid release, set the live-mode Pro product ID in `eyezen/Licensing/LicenseManager.swift` (`ProStore.productIDs` in the Release branch is empty, so no license key activates in a release build) and set the `EYEZEN_CHECKOUT_URL` repository variable for the website.
 

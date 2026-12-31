@@ -22,6 +22,7 @@ const columns = [
       { href: "/research", label: "Research" },
       { href: "/#privacy", label: "Privacy" },
       { href: "/#faq", label: "FAQ" },
+      { href: `mailto:${site.support}`, label: "Contact" },
     ],
   },
   {
@@ -31,6 +32,12 @@ const columns = [
       { href: site.issues, label: "Report an issue" },
     ],
   },
+];
+
+const legal = [
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy policy" },
+  { href: "/refunds", label: "Refunds" },
 ];
 
 export function Footer() {
@@ -60,7 +67,14 @@ export function Footer() {
           </div>
         </div>
         <DotPicture rows={wordmark.rows} size={0.82} className="mt-16 lg:mt-20" />
-        <p className="mt-12 text-[16px] text-cream/72">© 2025–2026 Christy Jacob</p>
+        <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-2 text-[16px] text-cream/72">
+          <p className="mr-auto">© 2025–2026 Christy Jacob</p>
+          {legal.map((link) => (
+            <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center transition-colors hover:text-cream">
+              {link.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </footer>
   );

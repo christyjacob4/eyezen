@@ -86,7 +86,11 @@ export const proFaqs = [
   },
   {
     q: "How do I get my license key?",
-    a: "It arrives by email right after checkout, from Dodo Payments with your receipt. In Eyezen, open Settings › Eyezen Pro and paste the key, and Pro unlocks.",
+    a: "You see it as soon as you’ve paid, and it arrives by email from Dodo Payments with your receipt. In Eyezen, open Settings › Eyezen Pro and paste the key, and Pro unlocks.",
+  },
+  {
+    q: "Can I get a refund?",
+    a: `Yes, all of it, within ${site.pro.refundDays} days of buying and for any reason. Write to ${site.support} and we’ll send it back.`,
   },
   {
     q: "What happens after the free week?",
