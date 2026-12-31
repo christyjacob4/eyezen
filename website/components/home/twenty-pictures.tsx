@@ -7,17 +7,32 @@ import { dotText, plot, stamp } from "@/lib/dots/rows";
 const W = 38;
 const H = 26;
 
-/** A display on its stand, with the menu bar along the top. */
-const display = plot(W, H, (x, y) => {
-  const corner = (x === 2 || x === 35) && (y === 0 || y === 19);
-  if (x >= 2 && x <= 35 && y >= 0 && y <= 19 && !corner) {
-    if (y === 2 && ((x >= 4 && x <= 5) || (x >= 7 && x <= 9) || (x >= 11 && x <= 13))) return "c";
-    if (y === 2 && x >= 30 && x <= 33) return "y";
+/**
+ * A display on its stand, with the menu bar along the top. The screen is an odd
+ * number of dots each way (35 by 21), so the 25 by 7 clock has the same number of
+ * dots on both sides of it and above and below, and the stand sits on the middle
+ * column. The picture is one dot wider than the others in its row so that it has one.
+ */
+const SW = 35;
+const SH = 21;
+const PW = SW + 4;
+const screenX = 2;
+const display = plot(PW, H, (x, y) => {
+  const sx = x - screenX;
+  const mid = Math.floor(PW / 2);
+  if (sx >= 0 && sx < SW && y < SH) {
+    if ((sx === 0 || sx === SW - 1) && (y === 0 || y === SH - 1)) return;
+    if (y === 2 && ((sx >= 2 && sx <= 3) || (sx >= 5 && sx <= 7) || (sx >= 9 && sx <= 11))) return "c";
+    if (y === 2 && sx >= 28 && sx <= 31) return "y";
     return "k";
   }
-  if (y >= 20 && y <= 23 && x >= 16 && x <= 21) return "k";
-  if (y >= 24 && x >= 12 && x <= 25) return "k";
+  if (y >= SH && y < SH + 3 && Math.abs(x - mid) <= 2) return "k";
+  if (y >= SH + 3 && Math.abs(x - mid) <= 7) return "k";
 });
+
+/** The clock on the display, in the middle of the screen. */
+export const timerRows = (clock: string) =>
+  stamp(display, { x: screenX + (SW - 25) / 2, y: (SH - 7) / 2, rows: dotText(clock, "y") });
 
 /** Twenty minutes, counting down on a display while you look at it. */
 export function TimerPicture({ className }: { className?: string }) {
@@ -26,7 +41,7 @@ export function TimerPicture({ className }: { className?: string }) {
   const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
   return (
     <div ref={ref} className={className}>
-      <DotPicture rows={stamp(display, { x: 7, y: 8, rows: dotText(clock, "y") })} />
+      <DotPicture rows={timerRows(clock)} />
     </div>
   );
 }

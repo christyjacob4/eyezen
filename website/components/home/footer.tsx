@@ -12,7 +12,6 @@ const columns = [
       { href: "/#how", label: "How it works" },
       { href: "/#tour", label: "Features" },
       { href: "/#exercises", label: "Exercises" },
-      { href: "/#pricing", label: "Pricing" },
       { href: "/pro", label: "Eyezen Pro" },
     ],
   },
@@ -68,7 +67,7 @@ export function Footer() {
         </div>
         <DotPicture rows={wordmark.rows} size={0.82} className="mt-16 lg:mt-20" />
         <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-2 text-[16px] text-cream/72">
-          <p className="mr-auto">© 2025–2026 Christy Jacob</p>
+          <p className="mr-auto">© 2026–2027 Eyezen</p>
           {legal.map((link) => (
             <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center transition-colors hover:text-cream">
               {link.label}

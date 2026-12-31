@@ -1,8 +1,5 @@
-import Link from "next/link";
-import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { CopyCommand } from "@/components/home/copy-command";
 import { DotPicture } from "@/components/dots/dot-picture";
-import { Icon } from "@/components/ui/icon";
 import faraway from "@/lib/dots/pictures/faraway.json";
 import { plot } from "@/lib/dots/rows";
 import { site } from "@/lib/site";
@@ -13,19 +10,19 @@ import { EyePicture, TimerPicture } from "./twenty-pictures";
 const steps = [
   {
     title: "Every 20 minutes",
-    text: "The timer lives in your menu bar and counts down while you work.",
+    text: "A timer counts down quietly in your menu bar.",
     color: "bg-leaf [--soft:90%]",
     picture: <TimerPicture />,
   },
   {
     title: "Look 20 feet away",
-    text: "About 6 metres. A window is best, but the far wall will do.",
+    text: "About six metres. Out of a window is perfect.",
     color: "bg-sky",
     picture: <DotPicture rows={faraway.rows} />,
   },
   {
     title: "For 20 seconds",
-    text: "A guide keeps time on every display, then you’re back where you were.",
+    text: "Then it’s all back where you left it.",
     color: "bg-cream",
     picture: <EyePicture />,
   },
@@ -33,9 +30,9 @@ const steps = [
 
 const rhythms = [
   { name: "Eye Care", text: "20 minutes, then 20 seconds", focus: 20, rest: 1 / 3 },
-  { name: "Pomodoro", text: "25 and 5, and 15 every fourth round", focus: 25, rest: 5 },
-  { name: "Deep Work", text: "50 minutes, then a proper 10", focus: 50, rest: 10 },
-  { name: "Custom", text: "Your own numbers, like 35 and 5", focus: 35, rest: 5 },
+  { name: "Pomodoro", text: "25 minutes, then 5", focus: 25, rest: 5 },
+  { name: "Deep Work", text: "50 minutes, then 10", focus: 50, rest: 10 },
+  { name: "Custom", text: "Any rhythm you like", focus: 35, rest: 5 },
 ];
 
 /** An hour, a dot a minute: work in green, rest in yellow. */
@@ -52,13 +49,13 @@ export function Twenty() {
   return (
     <Ground color="ink" id="how" labelledBy="how-title" className="pt-8 sm:pt-9 lg:pt-9">
       <div className={cn(wide, "flex flex-col items-center gap-x-8 gap-y-4 text-center lg:flex-row lg:justify-center")}>
-        <p className="text-[17px] leading-snug text-cream/72">Free for {site.requirement}, with no account</p>
+        <p className="text-[17px] leading-snug text-cream/72">Free for {site.requirement}</p>
         <CopyCommand />
       </div>
 
       <div className={cn(wide, "mt-24 sm:mt-32 lg:mt-[132px]")}>
         <CenterHead id="how-title" title={<>Twenty, twenty, twenty</>}>
-          The 20-20-20 rule is easy. Remembering it while you&rsquo;re deep in something isn&rsquo;t, so your Mac does it for you.
+          The 20-20-20 rule is simple. Remembering it isn&rsquo;t, so Eyezen does it for you.
         </CenterHead>
 
         <ol className="mt-12 grid gap-4 sm:mt-14 md:grid-cols-3 lg:gap-6">
@@ -74,9 +71,9 @@ export function Twenty() {
         </ol>
 
         <div className="mt-20 grid gap-x-10 gap-y-3 lg:mt-24 lg:grid-cols-[minmax(0,1.72fr)_minmax(0,1fr)]">
-          <h3 className="display text-[clamp(30px,2.7vw,44px)] leading-[1.04]">Or work to another rhythm</h3>
+          <h3 className="display text-[clamp(30px,2.7vw,44px)] leading-[1.04]">Or find your own rhythm</h3>
           <p className="text-[17px] leading-[1.45] text-cream/72 lg:pt-1.5">
-            Each picture is an hour, and each dot is a minute. The yellow ones are yours.
+            Every dot is a minute. The yellow ones are yours.
           </p>
         </div>
         <ul className="mt-9 grid gap-x-10 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
@@ -88,16 +85,6 @@ export function Twenty() {
             </li>
           ))}
         </ul>
-
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-t border-cream/20 pt-7">
-          <p className="max-w-[46em] text-[17px] leading-[1.45] text-cream/72">
-            Does it work? The evidence for breaks is real but modest, and we&rsquo;ve read it so you don&rsquo;t have to.
-          </p>
-          <Link href="/research" className="group inline-flex min-h-11 items-center gap-3 text-[18px] text-sun">
-            Read the research
-            <Icon icon={ArrowRight02Icon} size={20} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-          </Link>
-        </div>
       </div>
     </Ground>
   );

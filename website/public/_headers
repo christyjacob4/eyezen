@@ -22,3 +22,6 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /medal-double-rest.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# The break screens' sounds.
+/sounds/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

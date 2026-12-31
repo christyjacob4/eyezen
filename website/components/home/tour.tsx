@@ -19,11 +19,11 @@ import { CenterHead, Ground, wide } from "./layout";
 import { StatusItem } from "./status-item";
 
 const tabs = [
-  { id: "menu", label: "Menu bar", note: "The timer and your day so far, one click away. The buttons work." },
-  { id: "break", label: "Break", note: "What covers your displays when it’s time. Pick an exercise to see it." },
-  { id: "today", label: "Today", note: "Where the day went. Focus time and breaks are free; rings, apps and sites come with Pro." },
-  { id: "year", label: "Your Year", note: "Every day gets a print of its hours, and Pro keeps them all." },
-  { id: "share", label: "Share", note: "Any day, as a picture. It’s made on your Mac, and you choose where it goes." },
+  { id: "menu", label: "Menu bar", note: "Your timer and your day so far, one click away." },
+  { id: "break", label: "Break", note: "A calm scene takes over when it’s time, a different one each break. Turn the sound on." },
+  { id: "today", label: "Today", note: "Your focus, your breaks, and the apps in between." },
+  { id: "year", label: "Your Year", note: "Every day leaves a print. Together they make a year." },
+  { id: "share", label: "Share", note: "Any day, as a picture worth showing." },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -51,8 +51,8 @@ export function Tour() {
   return (
     <Ground color="cream" id="tour" labelledBy="tour-title">
       <div className={wide}>
-        <CenterHead id="tour-title" title="One click from your menu bar">
-          The timer, the break and where your day went. It all works here too, so go ahead and press things.
+        <CenterHead id="tour-title" title="At home in your menu bar">
+          It works right here. Go ahead, press something.
         </CenterHead>
 
         <div className="mt-9 flex justify-center">
@@ -209,7 +209,7 @@ function BreakTab() {
   return (
     <div ref={ref} className="overflow-hidden rounded-t-[14px] bg-ink px-1.5 pt-1.5 sm:px-2.5 sm:pt-2.5">
       <ProductScope>
-        <BreakScreen {...ex.screenProps} className="h-[600px] rounded-[5px]" />
+        <BreakScreen {...ex.screenProps} hasSound className="h-[600px] rounded-[5px]" />
       </ProductScope>
       <div className="bg-ink px-3 py-3 sm:px-4" role="group" aria-label="Exercises">
         <div className="flex flex-wrap justify-center gap-1">

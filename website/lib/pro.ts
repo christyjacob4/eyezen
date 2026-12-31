@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 /** What stays free, with no time limit. */
 export const freeFeatures = [
   "Timer and breaks: Eye Care (20-20-20), Pomodoro and Deep Work",
+  "The Still water break screen, with its sound",
   "Guided eye exercises",
   "Smart Pause",
   "The timer in your menu bar, with your day a click away",
@@ -29,7 +30,7 @@ export const proFeatures = [
     icon: Analytics01Icon,
     title: "Activity insights",
     blurb: "Where your time goes: apps, sites, Claude Code sessions, deep work, a timeline of your day, and CSV or JSON export.",
-    lead: "See where your time goes, recorded and kept on your Mac.",
+    lead: "See where your time goes, day by day.",
     details: [
       "Time in each app and site",
       "Claude Code sessions, by project",
@@ -40,12 +41,13 @@ export const proFeatures = [
   {
     icon: Image01Icon,
     title: "Your own break screen",
-    blurb: "Your own photo and message, more backdrops and your choice of sounds.",
+    blurb: "Eleven more scenes, a new one each break, or your own photo and message.",
     lead: "Breaks that look and sound the way you want.",
     details: [
+      "Twelve scenes that take turns, each with its own sound",
+      "Pick the ones you like, shuffled or in order",
       "Your own photo as the backdrop",
       "Your own message on every break",
-      "More backdrops to choose from",
       "Your choice of sounds",
     ],
   },
@@ -78,7 +80,7 @@ export const proFeatures = [
 export const proFaqs = [
   {
     q: "Is Eyezen Pro a subscription?",
-    a: `No. Eyezen Pro is a single payment of ${site.pro.price}. There's nothing to renew and no account to create.`,
+    a: `No. Eyezen Pro is a single payment of ${site.pro.price}. There's nothing to renew.`,
   },
   {
     q: "Do I get updates?",

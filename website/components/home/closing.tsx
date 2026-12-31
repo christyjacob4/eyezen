@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/icon";
 import { site } from "@/lib/site";
@@ -29,7 +30,8 @@ function Field({ className }: { className?: string }) {
   );
 }
 
-export function Closing() {
+/** `aboutPro` links to the page about Pro, for every page but that one. */
+export function Closing({ aboutPro = true }: { aboutPro?: boolean }) {
   return (
     <section aria-labelledby="closing-title" className="relative bg-leaf text-ink">
       <Field className="absolute inset-y-0 right-0 hidden h-full w-[56%] lg:block" />
@@ -39,19 +41,31 @@ export function Closing() {
             Your next break is 20 minutes away
           </h2>
           <p className="mt-6 max-w-[27em] text-[clamp(17px,1.35vw,21px)] leading-[1.45] text-ink/85">
-            Install Eyezen, pick a rhythm and get back to work. It&rsquo;ll tell you when to look up.
+            Get back to work. Eyezen will tell you when to look up.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <DownloadCta />
             <CopyCommand onLight className="min-h-[52px]" />
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-2 text-[16.5px]">
-            {["Free to use", "No account", `Needs ${site.requirement}`].map((fact) => (
-              <li key={fact} className="flex items-center gap-2.5">
-                <Icon icon={Tick02Icon} size={18} strokeWidth={2} />
-                {fact}
-              </li>
-            ))}
+          <ul className="mt-8 space-y-2 text-[16.5px]">
+            <li className="flex items-start gap-2.5">
+              <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
+              <span>
+                Free to use. Pro is {site.pro.price}, once, if you want it.
+                {aboutPro && (
+                  <>
+                    {" "}
+                    <Link href="/pro" className="whitespace-nowrap underline decoration-ink/40 underline-offset-[5px] transition-colors hover:decoration-ink">
+                      About Pro
+                    </Link>
+                  </>
+                )}
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
+              Needs {site.requirement}
+            </li>
           </ul>
         </div>
         {/* Its paws rest on the footer. */}

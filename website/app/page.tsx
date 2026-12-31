@@ -5,7 +5,6 @@ import { Hero } from "@/components/home/hero";
 import { Faq, Tour } from "@/components/home/lazy-sections";
 import { Manners } from "@/components/home/manners";
 import { Page } from "@/components/home/page-shell";
-import { Pricing } from "@/components/home/pricing";
 import { Privacy } from "@/components/home/privacy";
 import { Twenty } from "@/components/home/twenty";
 import { Waits } from "@/components/home/waits";
@@ -24,7 +23,6 @@ export default function Home() {
       <Waits />
       <Manners />
       <Privacy />
-      <Pricing />
       <Faq items={questions} />
       <Closing />
     </Page>

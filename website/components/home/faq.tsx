@@ -10,7 +10,7 @@ import { site } from "@/lib/site";
 import { Cta } from "./cta";
 import { Ground, headline, wide } from "./layout";
 
-export function Faq({ items, title = "Things people ask first" }: { items: Question[]; title?: string }) {
+export function Faq({ items, title = "Good questions" }: { items: Question[]; title?: string }) {
   return (
     <Ground color="pale" id="faq" labelledBy="faq-title">
       <div className={`${wide} grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]`}>
@@ -18,7 +18,7 @@ export function Faq({ items, title = "Things people ask first" }: { items: Quest
           <h2 id="faq-title" className={`${headline} max-w-[8em]`}>
             {title}
           </h2>
-          <p className="mt-5 max-w-[24em] text-[clamp(17px,1.3vw,20px)] leading-[1.45] text-ink/75">Something else on your mind? Ask in the open, on GitHub.</p>
+          <p className="mt-5 max-w-[24em] text-[clamp(17px,1.3vw,20px)] leading-[1.45] text-ink/75">Something else on your mind?</p>
           <Cta href={site.issues} className="mt-6">
             Ask a question
           </Cta>
