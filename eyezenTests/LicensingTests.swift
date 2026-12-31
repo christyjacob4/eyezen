@@ -74,7 +74,7 @@ struct LicensingTests {
             prefs.mode = .custom
             prefs.customFocusMinutes = 45
             prefs.strictMode = true
-            prefs.breakBackdrop = .forest
+            prefs.breakThemes = [.pond, .rain]
             prefs.customBreakMessage = "Look out the window"
             prefs.breakStartSound = "Ping"
             prefs.skipWeekends = true
@@ -83,21 +83,18 @@ struct LicensingTests {
             #expect(prefs.activeMode == .eyeCare)
             #expect(prefs.timerConfig == TimerConfig.preset(.eyeCare))
             #expect(!prefs.strictModeActive)
-            #expect(prefs.activeBackdrop == .paper)
+            // Still water is everyone's; the other scenes come with Pro.
+            #expect(prefs.activeThemes == [.pond])
             #expect(prefs.activeBreakMessage.isEmpty)
             #expect(prefs.activeBreakStartSound == Preferences.defaultBreakStartSound)
             #expect(!prefs.skipWeekendsActive)
-            // The free backdrops stay yours.
-            prefs.breakBackdrop = .midnight
-            #expect(prefs.activeBackdrop == .midnight)
 
             // Unlocking brings every choice back as it was.
-            prefs.breakBackdrop = .forest
             prefs.proUnlocked = true
             #expect(prefs.activeMode == .custom)
             #expect(prefs.timerConfig.focus == 45 * 60)
             #expect(prefs.strictModeActive && prefs.skipWeekendsActive)
-            #expect(prefs.activeBackdrop == .forest)
+            #expect(prefs.activeThemes == [.pond, .rain])
             #expect(prefs.activeBreakMessage == "Look out the window")
         }
     }

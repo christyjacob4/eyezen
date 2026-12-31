@@ -20,7 +20,7 @@ nonisolated enum ProFeature: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .ringsAndAwards: "Three daily rings for focus, rest and your eyes, streaks to keep, and awards to earn and share."
         case .activityInsights: "See where your time goes: apps, sites, Claude Code sessions, deep work and a timeline of your day."
-        case .personalBreakScreen: "Your own photo and message on every break, more backdrops and your choice of sounds."
+        case .personalBreakScreen: "Eleven more scenes that take turns, your own photo and message, and your choice of sounds."
         case .automation: "Your own rhythm, working hours, Focus filters and strict mode."
         case .history: "Every day you've recorded, not just this week: a print of each one in Your Year, and cards to share."
         }

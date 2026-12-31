@@ -37,6 +37,39 @@ struct BreaksPane: View {
                     .foregroundStyle(.soft)
             }
 
+            Section {
+                ThemePicker()
+                if prefs.proUnlocked {
+                    Toggle(isOn: $prefs.shuffleThemes) {
+                        Text("Shuffle")
+                        Text("In no particular order, and never the same one twice in a row.").foregroundStyle(.soft)
+                    }
+                }
+                Toggle(isOn: $prefs.sceneSounds) {
+                    Text("Play each scene's sound")
+                    Text("Eyezen stays quiet when something else is already playing.").foregroundStyle(.soft)
+                }
+                if prefs.sceneSounds {
+                    Toggle(isOn: $prefs.backgroundTone) {
+                        Text("Add a soft background tone")
+                        Text("A slow, warm hum under the water, wind or rain.").foregroundStyle(.soft)
+                    }
+                }
+            } header: {
+                HStack {
+                    ProSectionHeader(title: "Scenes")
+                    Spacer()
+                    if prefs.proUnlocked, Set(prefs.breakThemes).isStrictSubset(of: BreakTheme.scenes) || !Set(BreakTheme.scenes).isSubset(of: prefs.breakThemes) {
+                        Button("Choose every scene") { prefs.breakThemes = BreakTheme.allCases.filter { BreakTheme.scenes.contains($0) || prefs.breakThemes.contains($0) } }
+                            .buttonStyle(.link)
+                            .font(.system(size: 12))
+                    }
+                }
+            } footer: {
+                Text(prefs.proUnlocked ? "Each break shows the next of the ones you choose." : "Still water comes with Eyezen. The others, a new one each break, come with Pro.")
+                    .foregroundStyle(.soft)
+            }
+
             Section("Break screen") {
                 Toggle("Show on all displays", isOn: $prefs.breakOnAllDisplays)
                 // Without Pro, it reads off and a click opens Eyezen Pro.
@@ -54,8 +87,6 @@ struct BreaksPane: View {
                         ProBadge()
                     }
                 }
-                BackdropPicker(selection: $prefs.breakBackdrop, imagePath: $prefs.breakImagePath,
-                               locked: !prefs.proUnlocked) { model.openSettings(.pro) }
                 HStack {
                     TextField("Message", text: $prefs.customBreakMessage, prompt: Text("Shown instead of the first instruction"))
                         .disabled(!prefs.proUnlocked)
@@ -92,7 +123,7 @@ struct BreaksPane: View {
             Section {
                 Toggle(isOn: $prefs.pauseMediaDuringBreaks) {
                     Text("Pause music and video during breaks")
-                    Text("Sends the Play/Pause key when audio is playing, and again afterwards. Needs Accessibility.")
+                    Text("Sends the Play/Pause key when audio is playing, and again afterwards. Needs \(Permissions.accessibilityName).")
                         .foregroundStyle(.soft)
                 }
             }
@@ -102,76 +133,103 @@ struct BreaksPane: View {
     }
 }
 
-private struct BackdropPicker: View {
-    @Binding var selection: BreakBackdrop
-    @Binding var imagePath: String
-    /// Without Pro, only the free backdrops can be picked; the others open Eyezen Pro.
-    var locked = false
-    var unlock: () -> Void = {}
+/// Every theme, side by side. Pick as many as you like: they take turns.
+private struct ThemePicker: View {
+    @Environment(AppModel.self) private var model
+    @State private var hovered: BreakTheme?
+
+    private var prefs: Preferences { model.prefs }
 
     var body: some View {
-        LabeledContent("Backdrop") {
-            HStack(spacing: 8) {
-                ForEach(BreakBackdrop.allCases) { backdrop in
-                    Button {
-                        if locked, !backdrop.isFree {
-                            unlock()
-                        } else if backdrop == .photo, imagePath.isEmpty || selection == .photo {
-                            choosePhoto()
-                        } else {
-                            selection = backdrop
-                        }
-                    } label: {
-                        swatch(backdrop)
-                            .frame(width: 44, height: 30)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .strokeBorder(selection == backdrop ? Theme.accent : Theme.cardStroke,
-                                                  lineWidth: selection == backdrop ? 2 : 1)
-                            )
+        let chosen = prefs.activeThemes
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], alignment: .leading, spacing: 14) {
+            ForEach(BreakTheme.allCases) { theme in
+                let on = chosen.contains(theme)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { toggle(theme) } label: {
+                        ThemeSwatch(theme: theme, imagePath: prefs.breakImagePath)
+                            .aspectRatio(16 / 10, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(on ? Theme.accent : Theme.cardStroke, lineWidth: on ? 2 : 1)
+                            }
+                            .overlay(alignment: .topTrailing) { mark(on: on, locked: !prefs.proUnlocked && theme != .free).padding(6) }
+                            .opacity(on ? 1 : 0.6)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .overlay(alignment: .bottomTrailing) {
-                        if locked, !backdrop.isFree {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 7, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(2.5)
-                                .background(.black.opacity(0.55), in: Circle())
-                                .offset(x: 3, y: 3)
+                        if hovered == theme, theme != .photo || !prefs.breakImagePath.isEmpty {
+                            Button("Preview") { model.preview(theme) }
+                                .buttonStyle(FlatButtonStyle(kind: .solid, height: 24))
+                                .padding(6)
                         }
                     }
-                    .help(locked && !backdrop.isFree ? "\(backdrop.title), with Eyezen Pro" : backdrop.title)
+                    Text(theme.title).font(.system(size: 12))
                 }
+                .onHover { inside in
+                    if inside { hovered = theme } else if hovered == theme { hovered = nil }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(theme.title)
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { toggle(theme) }
+                .accessibilityAction(named: "Preview") { model.preview(theme) }
             }
         }
+        .animation(.easeOut(duration: 0.15), value: chosen)
+        .padding(.vertical, 4)
     }
 
-    @ViewBuilder
-    private func swatch(_ backdrop: BreakBackdrop) -> some View {
-        switch backdrop {
-        case .frosted:
-            LinearGradient(colors: [.white.opacity(0.5), .gray.opacity(0.4)], startPoint: .top, endPoint: .bottom)
-        case .photo:
-            if let image = NSImage(contentsOfFile: imagePath) {
-                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
-            } else {
-                Color.primary.opacity(0.06).overlay(Image(systemName: "photo").font(.system(size: 10)).foregroundStyle(.soft))
-            }
-        default:
-            // The scene in miniature.
-            BreakBackdropView(backdrop: backdrop, imagePath: "", pitch: 2.6, moves: false)
+    private func mark(on: Bool, locked: Bool) -> some View {
+        Image(systemName: locked ? "lock.fill" : "checkmark")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(on || locked ? .white : .clear)
+            .frame(width: 18, height: 18)
+            .background(on ? Theme.accent : Color.black.opacity(0.25), in: Circle())
+    }
+
+    private func toggle(_ theme: BreakTheme) {
+        guard prefs.proUnlocked else { return theme == .free ? () : model.openSettings(.pro) }
+        var chosen = Set(prefs.breakThemes)
+        if chosen.contains(theme) {
+            // Something has to show.
+            guard chosen.count > 1 else { return NSSound.beep() }
+            chosen.remove(theme)
+        } else {
+            if theme == .photo, !choosePhoto() { return }
+            chosen.insert(theme)
         }
+        prefs.breakThemes = BreakTheme.allCases.filter(chosen.contains)
     }
 
-    private func choosePhoto() {
+    private func choosePhoto() -> Bool {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        imagePath = url.path
-        selection = .photo
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        prefs.breakImagePath = url.path
+        return true
+    }
+}
+
+/// A theme in miniature.
+private struct ThemeSwatch: View {
+    let theme: BreakTheme
+    let imagePath: String
+
+    var body: some View {
+        if let scene = BreakScene.scene(theme) {
+            // Lights out is itself once it's dark.
+            DotStill(picture: BreakPicture(scene: scene, length: 20, showsGuides: false), at: theme == .night ? 14 : 9, pitch: 1.6)
+        } else if theme == .photo, let image = NSImage(contentsOfFile: imagePath) {
+            Color.clear.overlay { Image(nsImage: image).resizable().aspectRatio(contentMode: .fill) }.clipped()
+        } else {
+            Color.primary.opacity(0.08).overlay {
+                Image(systemName: theme == .photo ? "photo" : "macwindow").font(.system(size: 18)).foregroundStyle(.soft)
+            }
+        }
     }
 }
 
@@ -348,13 +406,15 @@ struct ActivityPane: View {
                 Toggle(isOn: $prefs.trackWindowTitles) {
                     Text("Window and tab titles")
                     Text(accessibility ? "Editors, terminals and documents show what you worked on."
-                                       : "Needs Accessibility permission for non-browser apps.")
+                                       : "Outside browsers, this needs \(Permissions.accessibilityName).")
                         .foregroundStyle(.soft)
                 }
                 if prefs.trackWindowTitles, !accessibility {
-                    Button("Grant Accessibility…") {
-                        Permissions.requestAccessibility()
-                        Permissions.openAccessibilitySettings()
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let steps = Permissions.accessibilitySteps {
+                            Text(steps).font(.caption).foregroundStyle(.soft)
+                        }
+                        Button(Permissions.accessibilitySteps == nil ? "Grant Accessibility…" : "Open Settings") { Permissions.askForAccessibility() }
                     }
                     .padding(.leading, 12)
                 }

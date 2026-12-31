@@ -8,6 +8,7 @@ struct EyezenApp: App {
 
     init() {
         // Before the menu bar item is created, so it lands next to the system icons.
+        StatusItemFit.apply()
         if !SharedModelContainer.isRunningTests { StatusItemPosition.apply() }
     }
 

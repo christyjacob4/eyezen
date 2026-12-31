@@ -26,7 +26,7 @@ Builds aren't notarized yet. The first time you open Eyezen, go to System Settin
 
 ## Privacy
 
-There's no account, no analytics and no network access; your data stays in `~/Library/Application Support/Eyezen`. Every permission is optional: notifications for the heads-up before a break, Accessibility for window titles, and each browser asks once before Eyezen reads the site you're on. Call detection never turns on your camera or microphone.
+There's no account and no analytics. Eyezen goes online only to check a Pro license key and to fetch a site's icon from that site; your data stays in `~/Library/Application Support/Eyezen`. Every permission is optional: notifications for the awards you earn, Accessibility (called System & App Protection Override from macOS 27.3) for window titles and pausing media, and each browser asks once before Eyezen reads the site you're on. Call detection never turns on your camera or microphone.
 
 ## Development
 

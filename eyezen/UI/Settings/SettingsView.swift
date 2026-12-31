@@ -140,7 +140,7 @@ private struct GeneralPane: View {
             Section("Permissions") {
                 PermissionRow(
                     title: "Notifications",
-                    detail: "A heads-up before each break, with Snooze and Start now.",
+                    detail: "To hear when you've earned an award.",
                     granted: notificationStatus == .authorized || notificationStatus == .provisional,
                     action: notificationStatus == .notDetermined ? "Allow" : "Open Settings"
                 ) {
@@ -154,13 +154,13 @@ private struct GeneralPane: View {
                     }
                 }
                 PermissionRow(
-                    title: "Accessibility",
-                    detail: "Window titles for activity insights, and pausing media during breaks.",
+                    title: Permissions.accessibilityName,
+                    detail: "Optional. Window titles in your activity, and pausing media during breaks.",
+                    steps: Permissions.accessibilitySteps,
                     granted: accessibility,
-                    action: "Grant…"
+                    action: Permissions.accessibilitySteps == nil ? "Grant…" : "Open Settings"
                 ) {
-                    Permissions.requestAccessibility()
-                    Permissions.openAccessibilitySettings()
+                    Permissions.askForAccessibility()
                 }
             }
 
@@ -192,6 +192,8 @@ private struct GeneralPane: View {
 struct PermissionRow: View {
     let title: String
     let detail: String
+    /// What to do in System Settings, when it isn't just a switch.
+    var steps: String?
     let granted: Bool
     let action: String
     let perform: () -> Void
@@ -204,6 +206,10 @@ struct PermissionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 Text(detail).font(.caption).foregroundStyle(.soft)
+                if let steps, !granted {
+                    Text(steps).font(.caption).foregroundStyle(.soft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer()
             if granted {
@@ -274,6 +280,15 @@ private struct TimerPane: View {
                     Text("1 minute").tag(60)
                     Text("2 minutes").tag(120)
                 }
+                if prefs.preBreakWarningSeconds > 0 {
+                    LabeledContent("Its colours") {
+                        HStack(spacing: 14) {
+                            HeadsUpLookPicker(selection: $prefs.headsUpLook, theme: prefs.activeThemes.first ?? .free)
+                            Button("Preview") { model.previewHeadsUp() }
+                        }
+                    }
+                    .onChange(of: prefs.headsUpLook) { model.previewHeadsUp() }
+                }
                 Picker("Snooze length", selection: $prefs.snoozeMinutes) {
                     ForEach([1, 2, 5, 10, 15], id: \.self) { Text("\($0) min").tag($0) }
                 }
@@ -281,12 +296,51 @@ private struct TimerPane: View {
             } header: {
                 Text("Reminders")
             } footer: {
-                Text("The heads-up arrives as a notification with Start now and Snooze buttons.")
+                Text("The heads-up is a small card at the top right of your screen, with Start now and Snooze.")
                     .foregroundStyle(.soft)
             }
         }
         .formStyle(.grouped)
     }
+}
+
+/// The heads-up's looks as round swatches.
+private struct HeadsUpLookPicker: View {
+    @Binding var selection: HeadsUpLook
+    let theme: BreakTheme
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ForEach(HeadsUpLook.allCases) { look in
+                Button { selection = look } label: {
+                    swatch(look)
+                        .frame(width: 20, height: 20)
+                        .overlay { Circle().strokeBorder(Theme.text.opacity(0.22), lineWidth: 1) }
+                        .padding(3)
+                        .overlay { Circle().strokeBorder(selection == look ? Theme.text : .clear, lineWidth: 1.5) }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(look.title)
+                .accessibilityLabel(look.title)
+                .accessibilityAddTraits(selection == look ? .isSelected : [])
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func swatch(_ look: HeadsUpLook) -> some View {
+        if look == .scene {
+            // Two scenes' colours, side by side.
+            Circle().fill(LinearGradient(stops: [
+                .init(color: ground(.sunset), location: 0.5), .init(color: ground(.pond), location: 0.5),
+            ], startPoint: .topLeading, endPoint: .bottomTrailing))
+        } else {
+            Circle().fill(Color(hex: UInt(look.colors(for: theme).ground)))
+        }
+    }
+
+    private func ground(_ theme: BreakTheme) -> Color { Color(hex: UInt(HeadsUpLook.scene.colors(for: theme).ground)) }
 }
 
 struct ModeCard: View {

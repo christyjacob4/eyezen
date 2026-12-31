@@ -1,217 +1,261 @@
 import SwiftUI
 
-/// The break screen: a meadow in halftone, by day or by night, with the cat that has already
-/// turned its back on the laptop. The exercise is acted out inside a ring of dots that goes out a
-/// second at a time, with its name and a line of instruction beneath.
+/// The break screen: one of the themes, all over the display. The words that say what to do leave
+/// once they've been read, and the buttons stay out of sight until the pointer moves, so there's
+/// nothing left to look at but the view.
 struct BreakOverlayView: View {
     let isPrimary: Bool
+    /// Still renders draw the screen as it is once everything has arrived.
+    var still = false
 
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// For the arrival: the picture comes into focus, then the words, then the rest.
-    @State private var arrived: Bool
-
-    /// `skipsArrival` draws the screen as it is once it has arrived, for still renders.
-    init(isPrimary: Bool, skipsArrival: Bool = false) {
-        self.isPrimary = isPrimary
-        _arrived = State(initialValue: skipsArrival)
-    }
+    @State private var awake = true
+    @State private var sleep: Task<Void, Never>?
 
     private var engine: FocusEngine { model.engine }
     private var prefs: Preferences { model.prefs }
+    private var began: Date { engine.phaseStart ?? .now }
 
     var body: some View {
-        let backdrop = prefs.activeBackdrop
-        // Palming: night falls while your eyes are closed.
-        let eyesShut = isPrimary && currentStep?.step.exercise.guide == .breathe
-        let dark = colorScheme == .dark || eyesShut
-        let scene = BreakScene.scene(backdrop, dark: dark)
+        let scene = BreakScene.scene(model.breakTheme)
         ZStack {
-            BreakBackdropView(backdrop: backdrop, imagePath: prefs.breakImagePath, dark: dark, showsCat: isPrimary, moves: isPrimary)
-                .id(dark)
-                .transition(.opacity)
-            if isPrimary {
-                primary(scene)
+            backdrop
+            let picture = picture(scene)
+            if still {
+                DotStill(picture: picture, at: elapsed)
             } else {
-                // Other displays stay out of the way: the meadow and a quiet line, and nothing
-                // that moves or counts down.
-                Text("Resting your eyes")
-                    .title(40)
-                    .foregroundStyle(scene.text.opacity(0.75))
+                DotScreen(picture: picture, began: began)
+            }
+            if isPrimary {
+                // Palming: night falls while your eyes are closed.
+                Color.black.opacity(currentStep?.step.exercise.guide == .breathe ? 0.5 : 0)
+                    .animation(.easeInOut(duration: 1.6), value: currentStep?.index)
+                words(scene).foregroundStyle(Color(hex: UInt(scene?.text ?? Ink.cream)))
+                controls(scene)
             }
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 1.6), value: dark)
-        .onAppear { arrived = true }
-    }
-
-    // MARK: Primary display
-
-    private func primary(_ scene: BreakScene) -> some View {
-        GeometryReader { geometry in
-            let height = geometry.size.height
-            let current = currentStep
-            VStack(spacing: 0) {
-                topBar(current, scene)
-                    .opacity(arrived || reduceMotion ? 1 : 0)
-                    .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
-                Spacer(minLength: 8)
-                if let current, let plan = model.breakPlan {
-                    StepView(plan: plan, index: current.index, step: current.step, scene: scene, arrived: arrived || reduceMotion,
-                             guideHeight: min(480, max(250, height * 0.42)), compact: height < 760)
-                        .id(current.step.id)
-                        .transition(ComeIntoFocus())
-                }
-                Spacer(minLength: 8)
-                Spacer(minLength: 8)
-                controls(current?.step, scene)
-                    .opacity(arrived || reduceMotion ? 1 : 0)
-                    .animation(.easeOut(duration: 1.2).delay(0.9), value: arrived)
-            }
-            .padding(.horizontal, 40)
-            .padding(.top, 28)
-            .padding(.bottom, max(28, height * 0.035))
-            .frame(width: geometry.size.width, height: height)
-            .animation(.smooth(duration: 0.9), value: current?.step.id)
+        .onContinuousHover { phase in
+            if isPrimary, case .active = phase { wake() }
         }
+        .onAppear { if isPrimary { wake(for: 4) } }
+        .onDisappear { sleep?.cancel() }
     }
+
+    private var elapsed: Double { max(0, engine.phaseDuration - engine.remaining) }
 
     private var currentStep: (index: Int, step: BreakStep)? {
         guard let plan = model.breakPlan else { return nil }
-        let elapsed = max(0, engine.phaseDuration - engine.remaining)
-        if let found = plan.step(at: elapsed) { return (found.index, found.step) }
-        return plan.steps.first.map { (0, $0) }
+        return plan.step(at: elapsed) ?? plan.steps.first.map { (0, $0) }
     }
 
-    private func topBar(_ current: (index: Int, step: BreakStep)?, _ scene: BreakScene) -> some View {
-        HStack {
-            TimelineView(.everyMinute) { context in
-                Text(Format.time(context.date)).monospacedDigit()
-            }
-            Spacer()
-            if let plan = model.breakPlan, plan.steps.count > 1, let current {
-                Text("\(plan.kind.title), step \(current.index + 1) of \(plan.steps.count)")
-            } else {
-                let today = model.stats.today
-                let number = (today?.breaksCompleted ?? 0) + (today?.naturalBreaks ?? 0) + 1
-                // Past the day's goal, "13 of 12" would only confuse.
-                Text(number > prefs.dailyBreakGoal ? "Break \(number) today" : "Break \(number) of \(prefs.dailyBreakGoal) today")
-                    .monospacedDigit()
-            }
-        }
-        .font(.system(size: 14))
-        .foregroundStyle(scene.text.opacity(0.78))
+    private func picture(_ scene: BreakScene?) -> BreakPicture {
+        let steps = model.breakPlan?.steps ?? []
+        return BreakPicture(scene: scene,
+                            guides: steps.filter { $0.exercise.guide != .distance }
+                                .map { BreakPicture.Guide(style: $0.exercise.guide, start: $0.start, duration: $0.duration) },
+                            length: engine.phaseDuration, showsGuides: isPrimary)
     }
 
-    private func controls(_ step: BreakStep?, _ scene: BreakScene) -> some View {
-        HStack(spacing: 10) {
-            if engine.snoozesLeft > 0 {
-                BreakButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", scene: scene) { engine.snooze() }
-                    .help("Postpone this break (\(engine.snoozesLeft) left)")
+    // MARK: Behind it
+
+    /// What the two themes that aren't drawn lie over.
+    @ViewBuilder
+    private var backdrop: some View {
+        switch model.breakTheme {
+        case .frosted:
+            VisualEffectBackground(material: .fullScreenUI, blending: .behindWindow)
+            Paint.ink.opacity(0.72)
+        case .photo:
+            Paint.ink
+            if let image = NSImage(contentsOfFile: prefs.breakImagePath) {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .blur(radius: 24)
+                    .opacity(0.55)
+                    .frame(minWidth: 0, minHeight: 0)
+                    .clipped()
             }
-            if prefs.strictModeActive {
-                Text("Strict mode is on")
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(scene.buttonText)
-                    .padding(.horizontal, 16)
-                    .frame(height: 42)
-                    .background(scene.button.opacity(0.75), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
-            } else {
-                BreakButton(title: "Skip", key: "esc", scene: scene) { engine.skipBreak() }
-                    .help("Skip this break")
-            }
-            if let step, !step.exercise.why.isEmpty {
-                WhyButton(exercise: step.exercise, scene: scene)
-            }
+        default:
+            EmptyView()
         }
     }
-}
 
-// MARK: - A step
+    // MARK: Words
 
-/// The guide in its ring, then the exercise's name, what to do and how long is left.
-private struct StepView: View {
-    let plan: BreakPlan
-    let index: Int
-    let step: BreakStep
-    let scene: BreakScene
-    let arrived: Bool
-    let guideHeight: CGFloat
-    let compact: Bool
-
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let engine = model.engine
-        let stepStart = (engine.phaseStart ?? .now).addingTimeInterval(step.start)
-        VStack(spacing: 0) {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-                GuideInRing(style: step.exercise.guide, elapsed: max(0, context.date.timeIntervalSince(stepStart)),
-                            duration: step.duration, inks: scene.guide)
+    @ViewBuilder
+    private func words(_ scene: BreakScene?) -> some View {
+        if let current = currentStep {
+            let guided = current.step.exercise.guide != .distance
+            GeometryReader { geometry in
+                let height = geometry.size.height, compact = height < 760
+                VStack(spacing: compact ? 8 : 14) {
+                    Text(current.step.exercise.title)
+                        .title(guided ? (compact ? 34 : 44) : (compact ? 44 : 64))
+                    if guided {
+                        CueLine(style: current.step.exercise.guide, began: began.addingTimeInterval(current.step.start), instruction: instruction(current))
+                            .font(.system(size: compact ? 15 : 18))
+                    } else {
+                        Text(instruction(current))
+                            .font(.system(size: compact ? 15 : 18))
+                            .lineSpacing(3)
+                            .opacity(0.86)
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+                .position(x: geometry.size.width / 2, y: height * place(scene, guided: guided))
+                // The words for looking away go once they've been read. A guide's stay with it.
+                .modifier(Passing(began: began.addingTimeInterval(current.step.start), leaves: !guided && !reduceMotion && !still, still: still || reduceMotion))
             }
-            .frame(width: guideHeight, height: guideHeight)
-            .opacity(arrived ? 1 : 0)
-            .blur(radius: arrived ? 0 : 10)
-            .animation(.easeOut(duration: 1.4).delay(0.15), value: arrived)
+            .id(current.step.id)
+            .transition(.opacity.animation(.easeInOut(duration: 1.1)))
+        }
+    }
 
-            VStack(spacing: compact ? 8 : 12) {
-                Text(step.exercise.title)
-                    .title(compact ? 44 : 60)
-                    .multilineTextAlignment(.center)
-                Text(instruction)
-                    .font(.system(size: compact ? 15 : 17))
-                    .lineSpacing(3)
-                    .foregroundStyle(scene.text.opacity(0.86))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: compact ? 380 : 400)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(timeLeft)
-                    .font(.system(size: 14))
-                    .monospacedDigit()
-                    .foregroundStyle(scene.text.opacity(0.78))
-                    .padding(.top, 2)
-            }
-            .foregroundStyle(scene.text)
-            .padding(.top, compact ? 12 : 22)
-            .opacity(arrived ? 1 : 0)
-            .blur(radius: arrived ? 0 : 6)
-            .offset(y: arrived ? 0 : 10)
-            .animation(.easeOut(duration: 1.1).delay(0.55), value: arrived)
+    private func place(_ scene: BreakScene?, guided: Bool) -> Double {
+        if guided { return 0.7 }
+        return switch scene?.words ?? .middle {
+        case .upper: 0.27
+        case .middle: 0.47
+        case .lower: 0.7
         }
     }
 
     /// The person's own break message on the first step, if they've set one.
-    private var instruction: String {
-        let message = model.prefs.activeBreakMessage
-        return message.isEmpty || index > 0 ? step.exercise.instruction : message
+    private func instruction(_ current: (index: Int, step: BreakStep)) -> String {
+        let message = prefs.activeBreakMessage
+        return message.isEmpty || current.index > 0 ? current.step.exercise.instruction : message
     }
 
-    /// The whole break's time left, in plain words; it changes once a second, without fuss.
+    // MARK: Controls
+
+    private func wake(for seconds: Double = 2.6) {
+        awake = true
+        sleep?.cancel()
+        sleep = Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            awake = false
+            NSCursor.setHiddenUntilMouseMoves(true)
+        }
+    }
+
+    private func controls(_ scene: BreakScene?) -> some View {
+        let text = Color(hex: UInt(scene?.text ?? Ink.cream)), ground = Color(hex: UInt(scene?.ground ?? Ink.ink))
+        return VStack(spacing: 16) {
+            HStack {
+                TimelineView(.everyMinute) { context in Text(Format.time(context.date)) }
+                Spacer()
+                Text(progress)
+            }
+            .font(.system(size: 14))
+            .monospacedDigit()
+            .opacity(0.85)
+            Spacer()
+            Text(timeLeft)
+                .font(.system(size: 14))
+                .monospacedDigit()
+                .opacity(0.85)
+            HStack(spacing: 10) {
+                if engine.snoozesLeft > 0 {
+                    BreakButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", text: ground, fill: text) { engine.snooze() }
+                        .help("Postpone this break (\(engine.snoozesLeft) left)")
+                }
+                if prefs.strictModeActive {
+                    Text("Strict mode is on").font(.system(size: 13.5)).frame(height: 42).padding(.horizontal, 10)
+                } else {
+                    BreakButton(title: "Skip", key: "esc", text: ground, fill: text) { engine.skipBreak() }
+                        .help("Skip this break")
+                }
+                if let step = currentStep?.step, !step.exercise.why.isEmpty {
+                    WhyButton(exercise: step.exercise, text: ground, fill: text)
+                }
+            }
+        }
+        .foregroundStyle(text)
+        .padding(.horizontal, 40)
+        .padding(.top, 28)
+        .padding(.bottom, 30)
+        .opacity(awake || still ? 1 : 0)
+        .animation(.easeInOut(duration: awake ? 0.4 : 1.4), value: awake)
+    }
+
+    private var progress: String {
+        if let plan = model.breakPlan, plan.steps.count > 1, let current = currentStep {
+            return "\(plan.kind.title), step \(current.index + 1) of \(plan.steps.count)"
+        }
+        let today = model.stats.today
+        let number = (today?.breaksCompleted ?? 0) + (today?.naturalBreaks ?? 0) + 1
+        // Past the day's goal, "13 of 12" would only confuse.
+        return number > prefs.dailyBreakGoal ? "Break \(number) today" : "Break \(number) of \(prefs.dailyBreakGoal) today"
+    }
+
     private var timeLeft: String {
-        let seconds = Int(model.engine.remaining.rounded(.up))
+        let seconds = Int(engine.remaining.rounded(.up))
         if seconds < 60 { return seconds == 1 ? "1 second left" : "\(seconds) seconds left" }
         return "\(Format.clock(TimeInterval(seconds))) left"
     }
 }
 
-/// Steps dissolve into each other: the old one fades away, the new one comes into focus.
-private struct ComeIntoFocus: Transition {
-    func body(content: Content, phase: TransitionPhase) -> some View {
+// MARK: - Words that come and go
+
+/// In over a second and a half, and out again once there's been time to read them.
+private struct Passing: ViewModifier {
+    let began: Date
+    let leaves: Bool
+    let still: Bool
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
         content
-            .opacity(phase.isIdentity ? 1 : 0)
-            .blur(radius: phase.isIdentity ? 0 : 6)
-            .offset(y: phase == .willAppear ? 10 : 0)
+            .opacity(shown || still ? 1 : 0)
+            .task {
+                withAnimation(.easeInOut(duration: 1.5).delay(0.6)) { shown = true }
+                guard leaves else { return }
+                try? await Task.sleep(for: .seconds(max(0, 8 - Date.now.timeIntervalSince(began))))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 2.5)) { shown = false }
+            }
     }
 }
 
-// MARK: - Controls
+/// A guide's instruction, then what to do as it goes. One line fades out before the next fades in.
+private struct CueLine: View {
+    let style: GuideStyle
+    let began: Date
+    let instruction: String
+
+    var body: some View {
+        TimelineView(.periodic(from: began, by: 0.5)) { context in
+            let t = context.date.timeIntervalSince(began)
+            // Time to read what it's about before the first cue.
+            let line = t < 6 ? instruction : CalmGuides.cue(style, at: t)
+            ZStack {
+                Text(line)
+                    .lineSpacing(3)
+                    .opacity(0.86)
+                    .id(line)
+                    .transition(.asymmetric(insertion: .opacity.animation(.easeInOut(duration: 0.9).delay(0.6)),
+                                            removal: .opacity.animation(.easeInOut(duration: 0.6))))
+            }
+            .frame(height: 52, alignment: .top)
+            .animation(.default, value: line)
+        }
+    }
+}
+
+// MARK: - Buttons
 
 /// A flat button with its key beside it.
 private struct BreakButton: View {
     let title: String
     let key: String?
-    let scene: BreakScene
+    let text: Color
+    let fill: Color
     let action: () -> Void
 
     @State private var hovering = false
@@ -226,13 +270,13 @@ private struct BreakButton: View {
                         .fixedSize()
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1.5)
-                        .background(scene.buttonText.opacity(0.18), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .background(text.opacity(0.18), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 }
             }
-            .foregroundStyle(scene.buttonText)
+            .foregroundStyle(text)
             .padding(.horizontal, 16)
             .frame(height: 42)
-            .background(scene.button.opacity(hovering ? 0.86 : 1), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
+            .background(fill.opacity(hovering ? 0.86 : 1), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -244,11 +288,12 @@ private struct BreakButton: View {
 /// "Why this helps", with the reasons and the studies in a popover.
 private struct WhyButton: View {
     let exercise: Exercise
-    let scene: BreakScene
+    let text: Color
+    let fill: Color
     @State private var showing = false
 
     var body: some View {
-        BreakButton(title: "Why this helps", key: nil, scene: scene) { showing.toggle() }
+        BreakButton(title: "Why this helps", key: nil, text: text, fill: fill) { showing.toggle() }
             .popover(isPresented: $showing, arrowEdge: .top) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(exercise.why)
@@ -262,88 +307,5 @@ private struct WhyButton: View {
                 .padding(16)
                 .frame(width: 340)
             }
-    }
-}
-
-// MARK: - Backdrop
-
-/// A backdrop's colours, and what's readable on it.
-struct BreakScene {
-    let text: Color
-    let button: Color
-    let buttonText: Color
-    let guide: GuideInks
-    /// Nil for the desktop and photo backdrops, which aren't drawn.
-    let meadow: Meadow.Inks?
-
-    private static func night(_ meadow: Meadow.Inks?) -> BreakScene {
-        BreakScene(text: Paint.cream, button: Paint.cream, buttonText: Paint.ink, guide: .onDark, meadow: meadow)
-    }
-
-    static func scene(_ backdrop: BreakBackdrop, dark: Bool) -> BreakScene {
-        switch backdrop {
-        case .paper:
-            dark ? night(.night) : BreakScene(text: Paint.ink, button: Paint.ink, buttonText: Paint.cream, guide: .onPaint, meadow: .day)
-        case .midnight:
-            night(Meadow.Inks(sky: Color(hex: 0x141A38), grass: Color(hex: 0x33407C), ground: Color(hex: 0x45549A),
-                              cat: ["k": Color(hex: 0x5D6DB4), "c": Paint.sky]))
-        case .forest:
-            night(Meadow.Inks(sky: Color(hex: 0x0D3A22), grass: Color(hex: 0x1C7343), ground: Paint.leaf,
-                              cat: ["k": Color(hex: 0x092113), "c": Color(hex: 0xA9E3BF)]))
-        case .dusk:
-            night(Meadow.Inks(sky: Color(hex: 0x44264D), grass: Color(hex: 0xC2606A), ground: Color(hex: 0xEE8D6B),
-                              cat: ["k": Color(hex: 0x241129), "c": Color(hex: 0xFFC9A3)]))
-        case .ocean:
-            night(Meadow.Inks(sky: Color(hex: 0x0E4257), grass: Color(hex: 0x1F8CA0), ground: Color(hex: 0x4DC4CF),
-                              cat: ["k": Color(hex: 0x062430), "c": Color(hex: 0xBDEDF0)]))
-        case .frosted, .photo:
-            night(nil)
-        }
-    }
-}
-
-struct BreakBackdropView: View {
-    let backdrop: BreakBackdrop
-    let imagePath: String
-    var dark = false
-    /// A dot's width; by default a share of the height, so the cat is the same size on any screen.
-    var pitch: CGFloat?
-    var showsCat = false
-    var moves = true
-
-    var body: some View {
-        Group {
-            switch backdrop {
-            case .frosted:
-                ZStack {
-                    VisualEffectBackground(material: .fullScreenUI, blending: .behindWindow)
-                    Paint.ink.opacity(0.72)
-                }
-            case .photo:
-                ZStack {
-                    Paint.ink
-                    if let image = NSImage(contentsOfFile: imagePath) {
-                        Image(nsImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .blur(radius: 24)
-                            .opacity(0.55)
-                    }
-                }
-            default:
-                if let inks = BreakScene.scene(backdrop, dark: dark).meadow {
-                    GeometryReader { geometry in
-                        let pitch = pitch ?? max(4.5, min(geometry.size.height * 0.0068, geometry.size.width * 0.004))
-                        let rows: CGFloat = showsCat ? 50 : 27
-                        ZStack(alignment: .bottom) {
-                            inks.sky
-                            Meadow(inks: inks, pitch: pitch, cat: showsCat ? 0.035 : nil, moves: moves)
-                                .frame(height: min(geometry.size.height, rows * pitch))
-                        }
-                    }
-                }
-            }
-        }
-        .clipped()
     }
 }

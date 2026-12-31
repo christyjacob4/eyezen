@@ -48,11 +48,15 @@ enum SoundPlayer {
     static var systemSounds: [String] {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: "/System/Library/Sounds")) ?? []
         let names = files.filter { $0.hasSuffix(".aiff") }.map { String($0.dropLast(5)) }.sorted()
-        return names.isEmpty ? ["Glass", "Hero", "Ping", "Pop", "Purr", "Submarine", "Tink"] : names
+        return [bell] + (names.isEmpty ? ["Glass", "Hero", "Ping", "Pop", "Purr", "Submarine", "Tink"] : names)
     }
 
+    /// Eyezen's own: one soft strike of a singing bowl.
+    nonisolated static let bell = "Soft bell"
+    private static let bowl = Bundle.main.url(forResource: "bell", withExtension: "m4a").flatMap { NSSound(contentsOf: $0, byReference: true) }
+
     static func play(_ name: String, volume: Double) {
-        guard !name.isEmpty, let sound = NSSound(named: NSSound.Name(name))?.copy() as? NSSound else { return }
+        guard !name.isEmpty, let sound = (name == bell ? bowl : NSSound(named: NSSound.Name(name)))?.copy() as? NSSound else { return }
         sound.volume = Float(max(0, min(1, volume)))
         sound.play()
     }
@@ -60,15 +64,9 @@ enum SoundPlayer {
 
 // MARK: - Notifications
 
+/// Tells you when you've earned an award. The heads-up before a break is the app's own (`HeadsUpController`).
 final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
-    enum Action: String {
-        case snooze = "EYEZEN_SNOOZE"
-        case breakNow = "EYEZEN_BREAK_NOW"
-    }
-
-    var onAction: ((Action) -> Void)?
     private let center = UNUserNotificationCenter.current()
-    private static let preBreakCategory = "EYEZEN_PRE_BREAK"
 
     func configure() {
         center.delegate = self
@@ -83,48 +81,12 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         await center.notificationSettings().authorizationStatus
     }
 
-    func postPreBreak(secondsLeft: Int, breakTitle: String, snoozeMinutes: Int, canSnooze: Bool) {
-        var actions = [UNNotificationAction(identifier: Action.breakNow.rawValue, title: "Start now")]
-        if canSnooze {
-            actions.append(UNNotificationAction(identifier: Action.snooze.rawValue, title: "Snooze \(snoozeMinutes) min"))
-        }
-        center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.preBreakCategory, actions: actions, intentIdentifiers: []),
-        ])
-
-        let content = UNMutableNotificationContent()
-        content.title = "\(breakTitle) in \(Format.duration(TimeInterval(secondsLeft)))"
-        content.body = "Wrap up your thought. Your eyes will thank you."
-        content.categoryIdentifier = Self.preBreakCategory
-        content.interruptionLevel = .active
-        center.add(UNNotificationRequest(identifier: "pre-break", content: content, trigger: nil))
-    }
-
-    func postTest() {
-        let content = UNMutableNotificationContent()
-        content.title = "Notifications are working"
-        content.body = "You'll get a gentle heads-up before each break."
-        center.add(UNNotificationRequest(identifier: "test", content: content, trigger: nil))
-    }
-
     /// "New award: Week of rest". Shows only if notifications are allowed.
     func postAward(_ award: Award) {
         let content = UNMutableNotificationContent()
         content.title = "New award: \(award.title)"
         content.body = award.description
         center.add(UNNotificationRequest(identifier: "award-\(award.id)", content: content, trigger: nil))
-    }
-
-    func clearPreBreak() {
-        center.removeDeliveredNotifications(withIdentifiers: ["pre-break"])
-    }
-
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        let identifier = response.actionIdentifier
-        await MainActor.run {
-            if let action = Action(rawValue: identifier) { self.onAction?(action) }
-        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
@@ -223,14 +185,23 @@ enum LoginItem {
 enum Permissions {
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system prompt (once) and adds Eyezen to the Accessibility list.
-    static func requestAccessibility() {
+    /// What System Settings calls the permission to read other apps' windows and press Play/Pause.
+    static var accessibilityName: String {
+        if #available(macOS 27.3, *) { "System & App Protection Override" } else { "Accessibility" }
+    }
+
+    /// From macOS 27.3, asking shows nothing and lists nothing: people add the app themselves, for the apps they pick or for all.
+    static var accessibilitySteps: String? {
+        if #available(macOS 27.3, *) {
+            "In System Settings, click +, choose Eyezen, then Choose Apps, and pick the ones whose titles you want."
+        } else { nil }
+    }
+
+    /// Asks for it, which on older versions of macOS also adds Eyezen to the list, and opens the list.
+    static func askForAccessibility() {
         // The value of kAXTrustedCheckOptionPrompt; the global itself isn't concurrency-safe in Swift 6.
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
-    }
-
-    static func openAccessibilitySettings() {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
 

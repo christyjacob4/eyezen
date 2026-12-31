@@ -310,6 +310,26 @@ struct MedalGrid {
         }
         for (color, path) in paths { context.fill(path, with: .color(color)) }
     }
+
+    #if DEBUG
+    /// The medal as rows of letters, one a dot, with what each letter's colour is. Small letters
+    /// are the bevel's smaller dots. For the website (lib/dots/medals-shown.json has the chosen ones).
+    func rows(columns: Int) -> (rows: [String], colors: [String: String]) {
+        var letters: [String: Character] = [:]
+        var grid = Array(repeating: Array(repeating: Character("."), count: columns), count: columns)
+        for dot in dots {
+            let c = NSColor(dot.color).usingColorSpace(.sRGB)!
+            let hex = String(format: "#%02x%02x%02x", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
+            let key = dot.part == .bevel ? "small \(hex)" : hex
+            if letters[key] == nil {
+                let used = letters.keys.count { $0.hasPrefix("small") == (dot.part == .bevel) }
+                letters[key] = Character(UnicodeScalar(UInt8((dot.part == .bevel ? 97 : 65) + used)))
+            }
+            grid[Int(dot.centre.y / pitch)][Int(dot.centre.x / pitch)] = letters[key]!
+        }
+        return (grid.map { String($0) }, Dictionary(uniqueKeysWithValues: letters.map { (String($1), $0.replacingOccurrences(of: "small ", with: "")) }))
+    }
+    #endif
 }
 
 /// An emblem's shape, sampled from its text or symbol.
