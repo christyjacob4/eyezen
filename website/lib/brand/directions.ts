@@ -96,7 +96,7 @@ export const palettes: Palette[] = [
   {
     id: "current",
     name: "Today",
-    note: "The green and warm greys the site ships with.",
+    note: "The green and warm greys of the product screens, as the site has them.",
     light: {
       background: "#fafaf9", surface: "#ffffff", surface2: "#f5f5f4", surface3: "#eeedeb", border: "#e7e5e4", borderStrong: "#d6d3d1",
       foreground: "#1c1917", muted: "#6b6560", faint: "#a29c96",
@@ -338,8 +338,8 @@ export const directions: Direction[] = [
     id: "current",
     name: "Today",
     idea: "What ships now, for comparison.",
-    concept: "A glossy eye on a green gradient, with a ring-and-pupil logo on the site. The two marks don't match, and the dark theme leans on the near-black and bright green look that many sites share.",
-    keywords: ["Familiar", "Green"],
+    concept: "Cream lines that loosen into dots, on an ink tile, the same mark in the app and on the site. The colour and type here are the product screens' green and Geist; the site itself uses flat cream, ink and leaf with Newsreader titles.",
+    keywords: ["Lines to dots", "Cream and ink"],
     palette: "current",
     display: "geist",
     body: "geist",

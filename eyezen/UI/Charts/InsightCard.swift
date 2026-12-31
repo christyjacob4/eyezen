@@ -4,6 +4,8 @@ import SwiftUI
 /// of context.
 struct InsightCard: View {
     let insight: DayInsight
+    /// Its place in the grid, which decides its colour.
+    let index: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -27,30 +29,26 @@ struct InsightCard: View {
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .block(Self.paint(for: insight), padding: 15)
+        .block(Self.paint(at: index), padding: 15)
     }
 
     private var tint: Color { Paint.ink }
 
-    static func paint(for insight: DayInsight) -> Color {
-        switch insight.kind {
-        case .peakHour, .trend: Paint.sky
-        case .longestRun, .claude: Paint.leaf
-        case .deepWork, .distraction: Paint.sun
-        case .breaks, .switches: Paint.pale
-        }
+    /// Blue, green, yellow across each row, whichever insights a day has.
+    static func paint(at index: Int) -> Color {
+        [Paint.sky, Paint.leaf, Paint.sun, Paint.pale, Paint.leaf, Paint.sun][index % 6]
     }
 
     @ViewBuilder
     private var visual: some View {
         let series = insight.series
         switch insight.kind {
-        case .peakHour, .switches:
-            // Working hours only, 6:00 to 22:00.
-            MiniBars(values: Array(series.dropFirst(6).prefix(16)), highlight: insight.highlight.map { $0 - 6 }, tint: tint)
+        case .peakHour, .switches, .topApp, .mostChecked, .firstThing:
+            let hours = DayInsights.hoursShown(series)
+            MiniBars(values: Array(series[hours]), highlight: insight.highlight.map { $0 - hours.lowerBound }, tint: tint)
         case .deepWork:
             MiniBars(values: series, highlightWhere: { $0 >= DayInsights.deepWorkThreshold / 60 }, tint: tint)
-        case .longestRun, .claude:
+        case .longestRun, .timeAway, .barelyUsed:
             MiniBars(values: series, highlight: insight.highlight ?? series.indices.max { series[$0] < series[$1] }, tint: tint)
         case .breaks, .distraction:
             SplitBar(fraction: series.count == 2 && series.reduce(0, +) > 0 ? series[0] / series.reduce(0, +) : 0, tint: tint)

@@ -77,7 +77,7 @@ struct AwardStoryView: View {
                 .padding(.top, 30)
                 Spacer(minLength: 0)
                 HStack(spacing: 9) {
-                    EyezenMark(ring: Paint.cream, pupil: Paint.sun).frame(width: 22, height: 22)
+                    EyezenMark(color: Paint.cream).frame(width: 22, height: 22)
                     Text("Eyezen").title(19)
                     Spacer()
                     Text("eyezen.dev").font(.system(size: 13))
@@ -135,7 +135,7 @@ struct AwardPostView: View {
                 stat("Eyes", RingPalette.eyesText(.dark), day.eyeExercises == 1 ? "1 exercise" : "\(day.eyeExercises) exercises")
             }
             HStack(spacing: 9) {
-                EyezenMark(ring: Paint.cream, pupil: Paint.sun).frame(width: 20, height: 20)
+                EyezenMark(color: Paint.cream).frame(width: 20, height: 20)
                 Text("Eyezen").title(18)
                 Spacer()
                 Text("eyezen.dev").font(.system(size: 13)).foregroundStyle(.soft)
@@ -157,19 +157,40 @@ struct AwardPostView: View {
     }
 }
 
-/// The Eyezen mark on the share images: a ring around a pupil.
+/// The Eyezen mark on the share images: lines that loosen into dots, drawn as `website/lib/mark.ts`
+/// draws it. Five rows, as it's only ever this small here.
 struct EyezenMark: View {
-    let ring: Color
-    let pupil: Color
+    let color: Color
+    private let rows = 5
 
     var body: some View {
-        GeometryReader { geometry in
-            let size = min(geometry.size.width, geometry.size.height)
-            ZStack {
-                Circle().stroke(ring, lineWidth: size * 0.14).padding(size * 0.1)
-                Circle().fill(pupil).frame(width: size * 0.34, height: size * 0.34)
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 100
+            context.translateBy(x: (size.width - 100 * scale) / 2, y: (size.height - 100 * scale) / 2)
+            context.scaleBy(x: scale, y: scale)
+            let radius = 50.0
+            let pitch = radius * 2 / Double(rows)
+            let dot = pitch * 0.36
+            for row in 0..<rows {
+                let y = (Double(row) + 0.5) * pitch
+                let half = (radius * radius - (y - radius) * (y - radius)).squareRoot()
+                // Where this line lets go of its end.
+                let go = radius - radius * 0.12 + sin(Double(row) * 1.9) * radius * 0.1
+                let from = radius - half + dot
+                let to = min(go, radius + half - dot)
+                if to > from {
+                    var line = Path()
+                    line.move(to: CGPoint(x: from, y: y))
+                    line.addLine(to: CGPoint(x: to, y: y))
+                    context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: dot * 2, lineCap: .round))
+                }
+                var x = to > from ? to + pitch : from
+                while x < radius + half - dot * 0.3 {
+                    let r = dot * (1.18 - 0.86 * min(1, max(0, (x - go) / (radius * 1.15))))
+                    context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
+                    x += pitch
+                }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
         }
     }
 }

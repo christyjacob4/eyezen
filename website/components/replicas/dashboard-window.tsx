@@ -10,7 +10,6 @@ import {
   Leaf01Icon,
   Settings02Icon,
   Share08Icon,
-  SparklesIcon,
   Sun03Icon,
 } from "@hugeicons/core-free-icons";
 import { CountUp, DurationCountUp } from "@/components/motion/count-up";
@@ -18,8 +17,6 @@ import { Icon } from "@/components/ui/icon";
 import {
   type Category,
   categories,
-  claudeSessions,
-  claudeTotal,
   dayStats,
   formatMinutes,
   ringGoals,
@@ -33,22 +30,14 @@ import { sampleYear } from "@/lib/sample-prints";
 import { cn } from "@/lib/utils";
 import medal from "@/public/medal-double-rest.png";
 import { DotBar, DotCountdown, PauseBars } from "./app-dots";
-import { AppGlyph, type AppName } from "./app-glyph";
+import { AppGlyph, glyphFor } from "./app-glyph";
 import { DayPrintPanel } from "./day-print";
 import { InsightCards } from "./insight-cards";
 import { Rings, ringColors, ringText } from "./rings";
 
 const samplePrint = sampleYear.days[sampleYear.sample].print!;
 
-const glyphFor: Record<string, AppName> = {
-  Xcode: "xcode",
-  Chrome: "chrome",
-  Figma: "figma",
-  Ghostty: "ghostty",
-  Notion: "notion",
-};
-
-const apps = topApps.filter((a) => a.app in glyphFor).slice(0, 5);
+const apps = topApps.slice(0, 5);
 const siteCategory: Record<string, Category> = { "youtube.com": "entertainment" };
 
 // The app's sidebar, in its order.
@@ -63,8 +52,8 @@ const nav = [
 
 /**
  * The Today page of the Eyezen window at the end of the sample day: the rings,
- * the week, six insight cards and the day's print, then apps, sites and Claude
- * Code sessions. Put it inside a <Reveal> to get the count-ups and the rings.
+ * the week, six insight cards and the day's print, then apps and sites. Put it
+ * inside a <Reveal> to get the count-ups and the rings.
  */
 export function DashboardWindow({ className }: { className?: string }) {
   return (
@@ -98,7 +87,7 @@ export function DashboardWindow({ className }: { className?: string }) {
               <ul className="space-y-3">
                 {apps.map((item, i) => (
                   <Usage key={item.app} name={item.app} minutes={item.minutes} most={apps[0].minutes} category={item.category} delay={600 + i * 70}>
-                    <AppGlyph app={glyphFor[item.app]} size={24} />
+                    <AppGlyph app={glyphFor[item.app]!} size={24} />
                   </Usage>
                 ))}
               </ul>
@@ -120,23 +109,6 @@ export function DashboardWindow({ className }: { className?: string }) {
               </ul>
             </Card>
           </div>
-
-          <Card title="Claude Code sessions" note={`${formatMinutes(claudeTotal)} active`}>
-            <ul className="divide-y divide-ink/17">
-              {claudeSessions.map((s) => (
-                <li key={s.title} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <span className="grid size-[26px] shrink-0 place-items-center rounded-[6px] bg-[#d97757]/16 text-[#d97757]">
-                    <Icon icon={SparklesIcon} size={14} strokeWidth={2} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] leading-snug font-medium">{s.title}</span>
-                    <span className="mt-0.5 block text-[11.5px] text-ink/84">{s.project}</span>
-                  </span>
-                  <span className="tabular shrink-0 text-[12.5px] font-medium">{formatMinutes(s.minutes)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
         </div>
       </div>
     </div>

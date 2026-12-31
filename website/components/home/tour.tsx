@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AppleIcon, BatteryFullIcon, ViewIcon, Wifi01Icon } from "@hugeicons/core-free-icons";
+import { AppleIcon, BatteryFullIcon, Wifi01Icon } from "@hugeicons/core-free-icons";
 import { Halftone } from "@/components/dots/dot-picture";
 import { useReveal } from "@/components/motion/reveal";
 import { BreakScreen } from "@/components/replicas/break-screen";
@@ -16,11 +16,12 @@ import { useExercises } from "@/lib/use-exercises";
 import { useEyezenDemo } from "@/lib/use-eyezen-demo";
 import { cn } from "@/lib/utils";
 import { CenterHead, Ground, wide } from "./layout";
+import { StatusItem } from "./status-item";
 
 const tabs = [
   { id: "menu", label: "Menu bar", note: "The timer and your day so far, one click away. The buttons work." },
   { id: "break", label: "Break", note: "What covers your displays when it’s time. Pick an exercise to see it." },
-  { id: "today", label: "Today", note: "Where the day went. Focus time and breaks are free; rings, apps, sites and Claude Code sessions come with Pro." },
+  { id: "today", label: "Today", note: "Where the day went. Focus time and breaks are free; rings, apps and sites come with Pro." },
   { id: "year", label: "Your Year", note: "Every day gets a print of its hours, and Pro keeps them all." },
   { id: "share", label: "Share", note: "Any day, as a picture. It’s made on your Mac, and you choose where it goes." },
 ] as const;
@@ -128,17 +129,13 @@ export function Tour() {
   );
 }
 
-const code: [indent: number, parts: [tone: string, text: string][]][] = [
-  [0, [["text-sky", "async function "], ["text-sun", "ship"], ["", "(branch: string) {"]]],
-  [1, [["text-sky", "const "], ["", "build = "], ["text-sky", "await "], ["text-sun", "compile"], ["", "(branch)"]]],
-  [1, [["text-sky", "if "], ["", "(!build.ok) "], ["text-sky", "return "], ["text-sun", "retry"], ["", "(branch)"]]],
-  [0, []],
-  [1, [["text-cream/50", "// 19 minutes in. Nearly there."]]],
-  [1, [["text-sky", "await "], ["text-sun", "test"], ["", "(build, { watch: "], ["text-[#7fe0a6]", "false"], ["", " })"]]],
-  [1, [["text-sky", "await "], ["text-sun", "deploy"], ["", "(build)"]]],
-  [0, []],
-  [1, [["text-sky", "return "], ["", "{ branch, at: Date."], ["text-sun", "now"], ["", "() }"]]],
-  [0, [["", "}"]]],
+/** Someone's to-do list, nearly done. */
+const plan: [done: boolean, text: string][] = [
+  [true, "Book the train"],
+  [true, "Reply to Sam about the venue"],
+  [true, "Finish the slides"],
+  [false, "Read it all once more, slowly"],
+  [false, "Send it before lunch"],
 ];
 
 function MenuTab() {
@@ -148,18 +145,17 @@ function MenuTab() {
       <div className="relative z-20 flex h-9 items-center justify-between bg-cream px-3.5 font-sans text-[13px] tracking-normal text-ink" aria-hidden>
         <div className="flex items-center gap-4.5">
           <Icon icon={AppleIcon} size={15} strokeWidth={2} />
-          <span className="font-medium">Editor</span>
+          <span className="font-medium">Notes</span>
           <span className="hidden gap-4.5 text-ink/75 md:flex">
             <span>File</span>
             <span>Edit</span>
+            <span>Format</span>
             <span>View</span>
-            <span>Run</span>
           </span>
         </div>
         <div className="flex items-center gap-3.5">
-          <span className={cn("flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-0.5 text-cream", demo.paused && "*:opacity-60")}>
-            <Icon icon={ViewIcon} size={15} strokeWidth={1.9} />
-            <span className="tabular font-medium">{demo.clock}</span>
+          <span className={cn("flex h-[22px] items-center rounded-full px-2", demo.paused ? "opacity-55" : "bg-ink text-cream")}>
+            <StatusItem solid={1 - demo.progress} time={demo.clock} />
           </span>
           <Icon icon={Wifi01Icon} size={15} className="hidden sm:block" />
           <Icon icon={BatteryFullIcon} size={17} className="hidden sm:block" />
@@ -169,25 +165,24 @@ function MenuTab() {
 
       {/* Someone's work, still open behind the panel. */}
       <div aria-hidden className="absolute top-[76px] left-[4%] hidden w-[58%] overflow-hidden rounded-[10px] bg-ink text-cream md:block">
-        <div className="flex h-10 items-center gap-2 border-b border-cream/12 px-4 font-mono text-[13px] tracking-normal text-cream/70">
+        <div className="flex h-10 items-center gap-2 border-b border-cream/12 px-4 text-[14px] text-cream/70">
           <span className="size-2.5 rounded-full bg-cream/25" />
           <span className="size-2.5 rounded-full bg-cream/25" />
           <span className="size-2.5 rounded-full bg-cream/25" />
-          <span className="ml-3">ship.ts</span>
+          <span className="ml-3">Before Friday</span>
         </div>
-        <pre className="px-4 py-5 font-mono text-[14.5px] leading-[1.95] tracking-normal lg:text-[16px]">
-          {code.map(([indent, parts], i) => (
-            <div key={i} className="whitespace-pre">
-              <span className="mr-5 inline-block w-5 text-right text-cream/50">{i + 1}</span>
-              {"  ".repeat(indent)}
-              {parts.map(([tone, text], j) => (
-                <span key={j} className={tone}>
-                  {text}
-                </span>
-              ))}
-            </div>
-          ))}
-        </pre>
+        <div className="px-8 pt-9 pb-10 lg:px-11">
+          <p className="display text-[clamp(34px,3.4vw,52px)] leading-none">Before Friday</p>
+          <ul className="mt-7 space-y-4 text-[clamp(16px,1.35vw,20px)] leading-tight">
+            {plan.map(([done, text]) => (
+              <li key={text} className="flex items-center gap-4">
+                <span className={cn("size-[13px] shrink-0 rounded-full", done ? "bg-leaf" : "ring-2 ring-cream/45 ring-inset")} />
+                <span className={cn(done && "text-cream/60 line-through decoration-cream/40")}>{text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 text-[clamp(15px,1.2vw,17px)] text-sun">Nearly there.</p>
+        </div>
       </div>
 
       <div className="absolute inset-x-3 top-[46px] sm:right-[clamp(12px,5%,76px)] sm:left-auto sm:w-[340px]" inert={demo.onBreak}>

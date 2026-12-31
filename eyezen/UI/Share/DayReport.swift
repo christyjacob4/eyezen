@@ -26,13 +26,13 @@ struct DayReport {
 
     /// Two short insights for one line, e.g. "Peak focus 10–11 AM · Longest focus 1h 42m".
     var headlineInsights: String? {
-        let preferred: [DayInsight.Kind] = [.peakHour, .longestRun, .deepWork, .claude]
+        let preferred: [DayInsight.Kind] = [.peakHour, .longestRun, .deepWork, .topApp]
         let picks = preferred.compactMap { kind in insights.first { $0.kind == kind } }.prefix(2)
         guard !picks.isEmpty else { return nil }
         return picks.map { "\($0.title) \($0.value)" }.joined(separator: "  ·  ")
     }
 
-    static func make(model: AppModel, day: Date, claude: [ClaudeSession] = []) -> DayReport {
+    static func make(model: AppModel, day: Date) -> DayReport {
         let calendar = Calendar.current
         let records = model.tracker.records(on: day)
         let summary = ActivitySummary.make(from: records)
@@ -57,10 +57,7 @@ struct DayReport {
             breaksTaken: rested,
             breaksDue: rested + skipped,
             focus: focus,
-            averageFocus: average,
-            claudeActive: claude.reduce(0) { $0 + $1.activeDuration },
-            claudeSessions: claude.count,
-            claudeDurations: claude.map(\.activeDuration)
+            averageFocus: average
         ), calendar: calendar)
 
         return DayReport(

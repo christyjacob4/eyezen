@@ -58,7 +58,7 @@ export function Twenty() {
 
       <div className={cn(wide, "mt-24 sm:mt-32 lg:mt-[132px]")}>
         <CenterHead id="how-title" title={<>Twenty, twenty, twenty</>}>
-          The 20-20-20 rule is easy. Remembering it while you&rsquo;re deep in a bug isn&rsquo;t, so your Mac does it for you.
+          The 20-20-20 rule is easy. Remembering it while you&rsquo;re deep in something isn&rsquo;t, so your Mac does it for you.
         </CenterHead>
 
         <ol className="mt-12 grid gap-4 sm:mt-14 md:grid-cols-3 lg:gap-6">

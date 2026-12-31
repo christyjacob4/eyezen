@@ -28,7 +28,8 @@ struct EyezenApp: App {
                 .environment(model)
                 .modelContainer(SharedModelContainer.shared)
         }
-        .defaultSize(width: 1040, height: 720)
+        // Room for the day's rings and the whole week on Today, with the next row just showing.
+        .defaultSize(width: 1040, height: 680)
         .windowToolbarStyle(.unified)
         .defaultLaunchBehavior(.suppressed)
         .commands {

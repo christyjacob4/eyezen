@@ -2,36 +2,9 @@
 
 import { AppIconArt, Mark } from "@/components/brand/art";
 import { useBrand } from "@/components/brand/brand-provider";
+import { IconTile } from "@/components/home/mark";
 import { wordmarkFor } from "@/lib/brand/directions";
 import { cn } from "@/lib/utils";
-
-/** Today's mark: a break-timer ring around a pupil on a green tile. */
-function TodayMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 512 512" aria-hidden className={cn("size-6", className)}>
-      <defs>
-        <linearGradient id="eyezen-mark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#22C55E" />
-          <stop offset="1" stopColor="#15803D" />
-        </linearGradient>
-      </defs>
-      <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#eyezen-mark)" />
-      <circle cx="256" cy="256" r="124" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="40" />
-      <circle
-        cx="256"
-        cy="256"
-        r="124"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="40"
-        strokeLinecap="round"
-        strokeDasharray="584 779"
-        transform="rotate(-90 256 256)"
-      />
-      <circle cx="256" cy="256" r="46" fill="#fff" />
-    </svg>
-  );
-}
 
 /**
  * The Eyezen mark at the size the caller gives (24px by default). The brand
@@ -40,16 +13,21 @@ function TodayMark({ className }: { className?: string }) {
 export function LogoMark({ className }: { className?: string }) {
   const { selection } = useBrand();
   const { icon, logoStyle } = selection;
-  if (icon === "current" && logoStyle === "tile") return <TodayMark className={className} />;
+  if (icon === "current" && logoStyle === "tile") return <IconTile rows={5} className={cn("size-6", className)} />;
   return (
     <span aria-hidden className={cn("relative inline-block size-6 shrink-0", className)}>
       {logoStyle === "mark" ? (
         <Mark
-          id={icon === "current" ? "ring" : icon}
+          id={icon}
           color="var(--foreground)"
           accent="var(--primary)"
           className="absolute"
-          style={{ inset: "-8%", width: "116%", height: "116%" }}
+          // The other marks sit small in their box; today's fills it.
+          style={
+            icon === "current"
+              ? { inset: 0, width: "100%", height: "100%" }
+              : { inset: "-8%", width: "116%", height: "116%" }
+          }
         />
       ) : (
         // The icon body is 824 of 1024 units; scale it up so the tile fills the box.

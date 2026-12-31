@@ -3,6 +3,8 @@
 #
 #   Config/package.sh 1.0.0 [build-number]
 #
+# Output goes to build/ (gitignored); set BUILD_DIR to put it somewhere else.
+#
 # Signing: with DEVELOPER_ID set (e.g. "Developer ID Application: Name (TEAMID)")
 # the app and DMG are signed for distribution; otherwise they are ad-hoc signed.
 # Notarization runs when NOTARY_PROFILE (a `notarytool store-credentials` profile)
@@ -12,7 +14,7 @@ set -euo pipefail
 VERSION="${1:?usage: Config/package.sh <version> [build-number]}"
 BUILD_NUMBER="${2:-1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build"
+BUILD="${BUILD_DIR:-$ROOT/build}"
 STAGE="$BUILD/dmg"
 APP="$STAGE/Eyezen.app"
 DMG="$BUILD/Eyezen.dmg"

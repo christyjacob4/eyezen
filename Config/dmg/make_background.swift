@@ -1,11 +1,12 @@
-// Renders the DMG window background (660×400 pt) at 1x and 2x.
+// Renders the DMG window background (660×400 pt) at 1x and 2x, in the look of eyezen.dev: a cream
+// ground, ink, flat colour, dots and a Newsreader title.
 //
 //   swift Config/dmg/make_background.swift Config/dmg
 //   tiffutil -cathidpicheck Config/dmg/background.png Config/dmg/background@2x.png -out Config/dmg/background.tiff
 //   rm Config/dmg/background.png Config/dmg/background@2x.png    # only the TIFF is checked in
 //
 // Finder draws icon labels black in light mode and white in dark mode, so the
-// band under the icons is a mid-tone green that keeps both readable (~4.5:1).
+// band under the icons is a mid-tone leaf green that keeps both readable (~4.5:1).
 import AppKit
 
 let width: CGFloat = 660
@@ -13,6 +14,11 @@ let height: CGFloat = 400
 /// Icon centres, matching `icon_locations` in settings.py (top-left origin).
 let appCenter = CGPoint(x: 170, y: 200)
 let applicationsCenter = CGPoint(x: 490, y: 200)
+
+let ink: UInt32 = 0x17211C
+let cream: UInt32 = 0xFFF9EC
+/// Leaf, darkened until black and white labels are equally readable on it.
+let band: UInt32 = 0x0E8641
 
 func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
     NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
@@ -22,6 +28,13 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
 /// Converts a top-left y to Quartz's bottom-left y.
 func y(_ top: CGFloat) -> CGFloat { height - top }
 
+/// The title face, from the app's own copy of Newsreader.
+func newsreader(_ size: CGFloat) -> NSFont {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../eyezen/Resources/Fonts/Newsreader-Display.ttf")
+    CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+    return NSFont(name: "Newsreader-Display", size: size) ?? NSFont.systemFont(ofSize: size, weight: .semibold)
+}
+
 func render(scale: CGFloat) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(width * scale), pixelsHigh: Int(height * scale),
                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -30,37 +43,26 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
     NSGraphicsContext.saveGraphicsState()
     let context = NSGraphicsContext(bitmapImageRep: rep)!
     NSGraphicsContext.current = context
-    let cg = context.cgContext
-    let space = CGColorSpace(name: CGColorSpace.sRGB)!
 
-    // Base: deep emerald at the top easing to a mid-tone green behind the labels.
-    let base = CGGradient(colorsSpace: space, colors: [color(0x123F2A).cgColor, color(0x1E6844).cgColor,
-                                                       color(0x2A7F55).cgColor, color(0x23704A).cgColor] as CFArray,
-                          locations: [0, 0.4, 0.75, 1])!
-    cg.drawLinearGradient(base, start: CGPoint(x: 0, y: height), end: CGPoint(x: 0, y: 0), options: [])
+    // Cream ground.
+    color(cream).setFill()
+    NSRect(x: 0, y: 0, width: width, height: height).fill()
 
-    // Soft light from the top centre.
-    let glow = CGGradient(colorsSpace: space, colors: [color(0x86EFAC, 0.28).cgColor, color(0x86EFAC, 0).cgColor] as CFArray,
-                          locations: [0, 1])!
-    cg.drawRadialGradient(glow, startCenter: CGPoint(x: width / 2, y: y(-40)), startRadius: 0,
-                          endCenter: CGPoint(x: width / 2, y: y(-40)), endRadius: 330, options: [])
-
-    // A faint dot grid that fades out towards the bottom.
-    for row in stride(from: CGFloat(9), to: height, by: 18) {
-        let fade = max(0, 1 - row / 300)
-        guard fade > 0 else { continue }
-        color(0xFFFFFF, 0.07 * fade).setFill()
-        for column in stride(from: CGFloat(9), to: width, by: 18) {
-            NSBezierPath(ovalIn: NSRect(x: column - 0.75, y: y(row) - 0.75, width: 1.5, height: 1.5)).fill()
+    // The green comes up from the bottom as dots that grow until they join: flat colour, no gradient.
+    let pitch: CGFloat = 9
+    let edge: CGFloat = 214
+    let solid: CGFloat = 262
+    color(band).setFill()
+    // The dots have joined by their last rows, so the flat band starts two rows above `solid`.
+    NSRect(x: 0, y: 0, width: width, height: height - solid + pitch * 2).fill()
+    for (index, row) in stride(from: solid - pitch / 2, to: edge, by: -pitch).enumerated() {
+        let grow = min(1, max(0, 1.3 * (1 - (solid - pitch / 2 - row) / (solid - pitch / 2 - edge))))
+        let radius = pitch * 0.75 * pow(grow, 0.7)
+        guard radius > 0.3 else { continue }
+        let shift = index % 2 == 0 ? 0 : pitch / 2
+        for column in stride(from: shift, to: width + pitch, by: pitch) {
+            NSBezierPath(ovalIn: NSRect(x: column - radius, y: y(row) - radius, width: radius * 2, height: radius * 2)).fill()
         }
-    }
-
-    // Halos behind the two icons.
-    for center in [appCenter, applicationsCenter] {
-        let halo = CGGradient(colorsSpace: space, colors: [color(0xFFFFFF, 0.13).cgColor, color(0xFFFFFF, 0).cgColor] as CFArray,
-                              locations: [0, 1])!
-        let c = CGPoint(x: center.x, y: y(center.y))
-        cg.drawRadialGradient(halo, startCenter: c, startRadius: 0, endCenter: c, endRadius: 96, options: [])
     }
 
     // Dotted arc with an arrowhead, from the app towards Applications.
@@ -73,7 +75,7 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
     arc.lineWidth = 3.2
     arc.lineCapStyle = .round
     arc.setLineDash([0.1, 10], count: 2, phase: 0)
-    color(0xFFFFFF, 0.9).setStroke()
+    color(ink).setStroke()
     arc.stroke()
 
     let head = NSBezierPath()
@@ -90,12 +92,12 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
     head.stroke()
 
     // Title and hint.
-    func draw(_ text: String, size: CGFloat, weight: NSFont.Weight, alpha: CGFloat, top: CGFloat, tracking: CGFloat = 0) {
+    func draw(_ text: String, font: NSFont, alpha: CGFloat, top: CGFloat, tracking: CGFloat = 0) {
         let style = NSMutableParagraphStyle()
         style.alignment = .center
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: size, weight: weight),
-            .foregroundColor: color(0xFFFFFF, alpha),
+            .font: font,
+            .foregroundColor: color(ink, alpha),
             .paragraphStyle: style,
             .kern: tracking,
         ]
@@ -103,8 +105,8 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
         let bounds = string.boundingRect(with: NSSize(width: width, height: 100), options: [.usesLineFragmentOrigin])
         string.draw(in: NSRect(x: 0, y: y(top) - bounds.height, width: width, height: bounds.height))
     }
-    draw("Drag Eyezen into Applications", size: 22, weight: .semibold, alpha: 1, top: 40, tracking: -0.2)
-    draw("Then open it from Spotlight or your Applications folder.", size: 12.5, weight: .regular, alpha: 0.78, top: 72)
+    draw("Drag Eyezen into Applications", font: newsreader(36), alpha: 1, top: 38, tracking: -1)
+    draw("Then open it from Spotlight or your Applications folder.", font: .systemFont(ofSize: 13, weight: .regular), alpha: 0.72, top: 92)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep

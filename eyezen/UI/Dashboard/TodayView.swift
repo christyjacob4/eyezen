@@ -6,7 +6,7 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
     @State private var report: DayReport = .empty
     @State private var claudeSessions: [ClaudeSession] = []
-    /// The day `claudeSessions` belong to; until they've loaded for this one, the card waits.
+    /// The day `claudeSessions` belong to.
     @State private var claudeDay: Date?
     @State private var sharing = false
     @State private var dayPrint: DayPrint?
@@ -38,7 +38,8 @@ struct TodayView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
 
-                    claudeCard
+                    // Only for people who use it, on days they did.
+                    if claudeDay == day, !claudeSessions.isEmpty { claudeCard }
                 }
             }
         }
@@ -47,7 +48,7 @@ struct TodayView: View {
             // Refresh on changes, and every 30 s so the segment in progress keeps growing.
             // Nothing here waits: activity changes every few seconds while you work.
             while !Task.isCancelled {
-                report = DayReport.make(model: model, day: day, claude: claudeDay == day ? claudeSessions : [])
+                report = DayReport.make(model: model, day: day)
                 dayPrint = model.dayPrint(for: day)
                 try? await Task.sleep(for: .seconds(30))
             }
@@ -60,7 +61,6 @@ struct TodayView: View {
                 guard !Task.isCancelled else { return }
                 claudeSessions = sessions
                 claudeDay = day
-                report = DayReport.make(model: model, day: day, claude: sessions)
                 try? await Task.sleep(for: .seconds(60))
             }
         }
@@ -72,7 +72,7 @@ struct TodayView: View {
     private var headline: String {
         if model.license.isUnlocked, isToday {
             let date = day.formatted(.dateTime.weekday(.wide).day().month(.wide))
-            return model.rings.today.allClosed ? "\(date). Every ring closed." : "\(date). Close all three rings to light up the eye."
+            return model.rings.today.allClosed ? "\(date). Every ring closed." : "\(date). Close all three rings to light up the middle."
         }
         guard report.focus > 0 || summary.total > 0 else {
             return isToday ? "Your day will take shape here as you work." : "No activity recorded on this day."
@@ -171,10 +171,12 @@ struct TodayView: View {
     // MARK: Insights
 
     private var insights: some View {
-        let shown = report.insights.count >= 6 ? 6 : (report.insights.count >= 3 ? 3 : report.insights.count)
+        // Full rows of three, up to two of them.
+        let count = report.insights.count
+        let shown = count < 3 ? count : min(6, count - count % 3)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-            ForEach(report.insights.prefix(shown)) { insight in
-                InsightCard(insight: insight)
+            ForEach(Array(report.insights.prefix(shown).enumerated()), id: \.element.id) { index, insight in
+                InsightCard(insight: insight, index: index)
                     .frame(maxHeight: .infinity, alignment: .top)
             }
         }
@@ -252,27 +254,11 @@ struct TodayView: View {
     private var claudeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Claude Code sessions",
-                          trailing: claudeSessions.isEmpty || claudeDay != day ? nil
-                              : Format.duration(claudeSessions.reduce(0) { $0 + $1.activeDuration }) + " active")
-            if !model.prefs.trackClaudeCode {
-                EmptyHint(symbol: "terminal", title: "Claude Code insights are off", message: "Turn them on in Settings › Activity.")
-            } else if !model.claude.isAvailable {
-                EmptyHint(symbol: "terminal", title: "Claude Code not found",
-                          message: "Sessions appear here once ~/.claude/projects exists on this Mac.")
-            } else if claudeDay != day {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Reading your Claude Code sessions…").font(.system(size: 12)).foregroundStyle(.soft)
-                }
-                .frame(maxWidth: .infinity, minHeight: 60)
-            } else if claudeSessions.isEmpty {
-                EmptyHint(symbol: "terminal", title: "No sessions on this day")
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(claudeSessions.prefix(12).enumerated()), id: \.element.id) { index, session in
-                        if index > 0 { Hairline().padding(.leading, 38) }
-                        ClaudeSessionRow(session: session)
-                    }
+                          trailing: Format.duration(claudeSessions.reduce(0) { $0 + $1.activeDuration }) + " active")
+            VStack(spacing: 0) {
+                ForEach(Array(claudeSessions.prefix(12).enumerated()), id: \.element.id) { index, session in
+                    if index > 0 { Hairline().padding(.leading, 38) }
+                    ClaudeSessionRow(session: session)
                 }
             }
         }

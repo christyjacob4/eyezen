@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { categories, dayStats, formatMinutes, peakLabel, sampleDate, sampleDay, topApps } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { DotBar, Grass } from "./app-dots";
-import { AppGlyph, type AppName } from "./app-glyph";
+import { AppGlyph, glyphFor } from "./app-glyph";
 import { RhythmRibbon } from "./rhythm-ribbon";
 
 /** Sizes are in card units, a fraction of the card's width, so it scales like an image. */
@@ -32,8 +32,6 @@ const narrow = {
     hide: "hidden", // two-hour labels at every size
   },
 } as const;
-
-const glyphs: Record<string, AppName> = { Xcode: "xcode", Chrome: "chrome", Figma: "figma" };
 
 export type FocusCardFormat = "wide" | "square";
 export type FocusCardTheme = "dark" | "light";
@@ -117,7 +115,7 @@ export function FocusCard({ format = "wide", theme = "dark", className }: FocusC
               <ul style={{ marginTop: u(16), display: "grid", rowGap: u(16) }}>
                 {apps.map((app) => (
                   <li key={app.app} className="flex items-center" style={{ gap: u(12) }}>
-                    <AppGlyph app={glyphs[app.app]} size={u(square ? 38 : 32)} className="rounded-[24%]" />
+                    <AppGlyph app={glyphFor[app.app]!} size={u(square ? 38 : 32)} className="rounded-[24%]" />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-baseline justify-between font-medium" style={{ fontSize: u(square ? 20 : 17) }}>
                         {app.app}

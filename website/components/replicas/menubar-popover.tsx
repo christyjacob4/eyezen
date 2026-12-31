@@ -13,15 +13,15 @@ import { formatClock } from "@/lib/format";
 import { categories, dayStats, formatMinutes, ringGoals, sampleDay, sampleRings, topApps } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { DotBar, DotClock, DotCountdown, PauseBars } from "./app-dots";
-import { AppGlyph, type AppName } from "./app-glyph";
+import { AppGlyph, glyphFor } from "./app-glyph";
 import { RhythmRibbon } from "./rhythm-ribbon";
 import { Rings, ringText } from "./rings";
 
 /** What was open in the sample day's top apps. */
-const appDetails: Record<string, { glyph: AppName; detail: string }> = {
-  Xcode: { glyph: "xcode", detail: "BreakScheduler.swift" },
-  Chrome: { glyph: "chrome", detail: "youtube.com · github.com" },
-  Figma: { glyph: "figma", detail: "Eyezen 1.0, Menu bar" },
+const appDetails: Record<string, string> = {
+  Word: "Spring newsletter",
+  Chrome: "youtube.com · wikipedia.org",
+  Keynote: "Friday’s talk",
 };
 const apps = topApps.slice(0, 3);
 
@@ -85,7 +85,7 @@ export function MenubarPopover({ remaining, total, paused, breakAt, onTogglePaus
           <PanelButton onClick={onBreakNow} prominent={!paused} className="flex-1">
             Break now
           </PanelButton>
-          <PanelButton onClick={onSnooze} label="Snooze the break by 5 minutes" className="w-[58px] max-[359px]:w-12">
+          <PanelButton onClick={onSnooze} label="+5m, snooze the break by 5 minutes" className="w-[58px] max-[359px]:w-12">
             +5m
           </PanelButton>
         </div>
@@ -107,22 +107,19 @@ export function MenubarPopover({ remaining, total, paused, breakAt, onTogglePaus
         </p>
         <RhythmRibbon day={sampleDay} from={9 * 60} to={18 * 60} columns={62} rows={2} labels={false} className="mt-1.5" />
         <ul className="mt-3 space-y-2.5">
-          {apps.map((item) => {
-            const { glyph, detail } = appDetails[item.app];
-            return (
-              <li key={item.app} className="flex items-start gap-2.5">
-                <AppGlyph app={glyph} className="mt-0.5" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[12.5px]">{item.app}</span>
-                    <span className="tabular shrink-0 text-[11.5px] text-ink/84">{formatMinutes(item.minutes)}</span>
-                  </div>
-                  <p className="truncate text-[11px] text-ink/84">{detail}</p>
-                  <DotBar fraction={item.minutes / apps[0].minutes} count={44} color={categories[item.category].color} className="mt-1" />
+          {apps.map((item) => (
+            <li key={item.app} className="flex items-start gap-2.5">
+              <AppGlyph app={glyphFor[item.app]!} className="mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-[12.5px]">{item.app}</span>
+                  <span className="tabular shrink-0 text-[11.5px] text-ink/84">{formatMinutes(item.minutes)}</span>
                 </div>
-              </li>
-            );
-          })}
+                <p className="truncate text-[11px] text-ink/84">{appDetails[item.app]}</p>
+                <DotBar fraction={item.minutes / apps[0].minutes} count={44} color={categories[item.category].color} className="mt-1" />
+              </div>
+            </li>
+          ))}
         </ul>
       </div>
 

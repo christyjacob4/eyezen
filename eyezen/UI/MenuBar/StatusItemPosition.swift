@@ -1,20 +1,22 @@
 import Foundation
 
-/// Keeps Eyezen's menu bar item just left of the system icons (Control Center, Wi-Fi,
-/// battery and the rest), where macOS doesn't hide it when the menu bar fills up. macOS
-/// remembers each item's spot as its distance in points from the right edge of the screen,
-/// under this key in the app's defaults; items further left are the first to disappear
-/// behind the notch.
+/// Keeps Eyezen's menu bar item beside the system icons (Control Center, Wi-Fi, battery and the
+/// rest), where macOS doesn't hide it when the menu bar fills up. macOS reads an item's spot, as a
+/// distance from the right edge of the screen, from this key in the app's defaults; the items
+/// furthest left are the first to go behind the notch or the « button.
 nonisolated enum StatusItemPosition {
     static let key = "NSStatusItem Preferred Position Item-0"
-    /// Just past the system icons, which sit within about 430 points of the right edge.
-    static let preferred: Double = 440
-    /// A spot this close to the right edge counts as one the person chose, and stays.
+    /// Among the system icons. macOS 27 puts anything past about 400 at the far left, however
+    /// few items there are, so this stays well inside that.
+    static let preferred: Double = 300
+    /// Where earlier versions put it: beside the icons on macOS 26, at the far left on 27.
+    static let outdated: Double = 440
+    /// Any other spot this close to the right edge counts as one the person chose, and stays.
     static let keepWithin: Double = 520
 
     /// The position to store, or nil to leave the stored one alone.
     static func adjusted(_ stored: Double?) -> Double? {
-        guard let stored, stored <= keepWithin else { return preferred }
+        guard let stored, stored <= keepWithin, stored != outdated else { return preferred }
         return nil
     }
 

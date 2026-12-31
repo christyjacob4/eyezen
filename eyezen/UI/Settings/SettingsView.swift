@@ -97,7 +97,7 @@ private struct GeneralPane: View {
             } header: {
                 Text("Menu bar")
             } footer: {
-                Text("Eyezen sits beside the system icons, where it stays in view. Without the time, the ring in its eye still shows how long is left.")
+                Text("Eyezen sits beside the system icons, where it stays in view. Without the time, its mark still shows how long is left: the lines turn to dots as your break gets closer.")
                     .foregroundStyle(.soft)
             }
 

@@ -93,6 +93,29 @@ struct DashboardWindowTests {
         }
     }
 
+    /// The close button's centre, down from the window's top, which moves if the toolbar collapses.
+    private func closeButtonDrop(_ window: NSWindow) async throws -> CGFloat {
+        _ = try await measure(window)
+        let button = try #require(window.standardWindowButton(.closeButton))
+        let frame = button.convert(button.bounds, to: nil)
+        return window.frame.height - frame.midY
+    }
+
+    /// Pages without toolbar items used to collapse the toolbar to a plain title bar, and the
+    /// window buttons jumped up.
+    @Test func theTitleBarIsTheSameHeightOnEveryPage() async throws {
+        let model = makeModel()
+        let window = makeWindow(model, width: 1100)
+        defer { window.close() }
+        var drops: [String: CGFloat] = [:]
+        for route in Self.routes {
+            model.dashboardRoute = route
+            drops["\(route)"] = try await closeButtonDrop(window)
+        }
+        let first = try #require(drops["page(eyezen.DashboardView.Page.today)"])
+        for (route, drop) in drops { #expect(abs(drop - first) < 0.5, "\(route): \(drop) against \(first)") }
+    }
+
     @Test func theSidebarCantBeDraggedShutOrResized() async throws {
         let model = makeModel()
         let window = makeWindow(model, width: 1200)
@@ -104,8 +127,8 @@ struct DashboardWindowTests {
             _ = try await measure(window)
             let split = try #require(window.contentView?.descendants(of: NSSplitView.self).first { $0.arrangedSubviews.count >= 2 })
             let sidebar = try #require((split.delegate as? NSSplitViewController)?.splitViewItems.first)
-            #expect(!sidebar.canCollapse)
-            #expect(!sidebar.canCollapseFromWindowResize)
+            #expect(!sidebar.canCollapse, "\(route)")
+            #expect(!sidebar.canCollapseFromWindowResize, "\(route)")
 
             split.setPosition(40, ofDividerAt: 0)
             #expect(try await measure(window).sidebar.width == width)

@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useId } from "react";
 import type { LogoId } from "@/lib/brand/logos";
+import { Mark as TodayMark } from "@/components/home/mark";
 import appIconPng from "@/public/app-icon.png";
 
 /*
@@ -123,7 +124,6 @@ type Ink = { color: string; accent: string; uid: string; track?: number };
 /** A logo's shapes on the 64 grid, in a main colour and an accent. */
 function geometry(id: LogoId, { color, accent, uid, track = 0.28 }: Ink): ReactNode {
   switch (id) {
-    case "current":
     case "ring": {
       const c = 2 * Math.PI * 18;
       return (
@@ -264,6 +264,14 @@ type MarkProps = {
 export function Mark({ id, size = 24, color = "currentColor", accent, className, style, title }: MarkProps) {
   const uid = useSvgId();
   const a11y = title ? { role: "img" as const, "aria-label": title } : { "aria-hidden": true as const };
+  if (id === "current") {
+    // Today's logo has its own drawing, with fewer rows the smaller it's shown.
+    return (
+      <span className={className} style={{ display: "inline-block", width: size, height: size, color, ...style }} {...a11y}>
+        <TodayMark rows={size >= 28 ? 7 : 5} className="size-full" />
+      </span>
+    );
+  }
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={className} style={style} {...a11y}>
       {geometry(id, { color, accent: accent ?? color, uid })}
@@ -522,7 +530,7 @@ export function AppIconArt({ id, size = 128, appearance = "default", className, 
 export function MenubarItem({ id, time = "12:34", className }: { id: LogoId; time?: string; className?: string }) {
   return (
     <span className={className} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-      <Mark id={id === "current" ? "ring" : id} size={16} />
+      <Mark id={id} size={16} />
       <span className="font-mono text-[12.5px] tabular-nums">{time}</span>
     </span>
   );

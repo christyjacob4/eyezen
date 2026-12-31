@@ -29,7 +29,7 @@ function UseButton({ active, onClick, label }: { active: boolean; onClick: () =>
 function Lockup({ logo, dark }: { logo: LogoInfo; dark: boolean }) {
   const { selection } = useBrand();
   const wordmark = wordmarkFor(selection);
-  const id = logo.id === "current" ? "ring" : logo.id;
+  const id = logo.id;
   return (
     <div
       className="flex items-center gap-2 rounded-[12px] px-3.5 py-3 ring-1 ring-border"
@@ -104,7 +104,7 @@ export function LogoGallery() {
                       className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1"
                       style={{ background: dark ? "#1d1d1f" : "#ececee", color: dark ? "#f5f5f7" : "#1d1d1f" }}
                     >
-                      <Mark id={logo.id === "current" ? "ring" : logo.id} size={15} />
+                      <Mark id={logo.id} size={15} />
                       <span className="font-mono text-[11px] tabular-nums">12:34</span>
                     </span>
                   ))}
@@ -132,7 +132,7 @@ export function PaletteGallery() {
                 <div key={i} className="grid gap-2.5 rounded-[14px] p-3 ring-1 ring-black/5" style={{ background: s.background, color: s.foreground }}>
                   <span className="flex items-center gap-2">
                     <span data-brand-palette={p.id}>
-                      <AppIconArt id={selection.icon === "current" ? "ring" : selection.icon} size={30} />
+                      <AppIconArt id={selection.icon} size={30} />
                     </span>
                     <span className="text-[13px] font-medium">{i ? "Dark" : "Light"}</span>
                   </span>
@@ -234,7 +234,7 @@ export function SmallSizes() {
         </thead>
         <tbody>
           {logos.map((l) => {
-            const mark = l.id === "current" ? "ring" : l.id;
+            const mark = l.id;
             return (
               <tr key={l.id} className="border-b border-border last:border-0">
                 <td className="px-5 py-4 text-foreground">{l.name}</td>

@@ -1,4 +1,24 @@
 # Response headers for the static site on Cloudflare Workers.
+# Every page and file.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
 # Hashed build files never change, so browsers can keep them for a year.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The icons and images at the top level keep their names between deploys, so a day, then
+# a quiet refresh in the background (a week) rather than a check on every visit.
+/icon.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.ico
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/apple-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/opengraph-image.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/app-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/medal-double-rest.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

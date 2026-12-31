@@ -106,6 +106,58 @@ struct DayInsightsTests {
         #expect(insight?.value == "youtube.com")
     }
 
+    /// A day in Word with Mail kept open beside it, a long lunch and a second in Preview.
+    private var ordinaryDay: [SegmentRecord] {
+        var records = [record((9, 0), (9, 5), "Mail", .communication)]
+        for index in 0..<6 {
+            records.append(record((10, index * 10), (10, index * 10 + 8), "Word", .writing))
+            records.append(record((10, index * 10 + 8), (10, index * 10 + 9), "Mail", .communication))
+        }
+        records.append(record((12, 30), (13, 0), "Word", .writing))
+        records.append(SegmentRecord(start: at(13), end: at(13) + 7, bundleID: "app.Preview", appName: "Preview", category: .research))
+        records.append(record((13, 10), (13, 20), "Keynote", .design))
+        return records
+    }
+
+    @Test func tellsAnyonesDayByTheAppsInIt() {
+        let insights = DayInsights.make(.init(records: ordinaryDay), calendar: calendar)
+        func insight(_ kind: DayInsight.Kind) -> DayInsight? { insights.first { $0.kind == kind } }
+        #expect(insight(.topApp)?.value == "Word")
+        #expect(insight(.topApp)?.detail.hasPrefix(Format.duration(78 * 60)) == true)
+        #expect(insight(.topApp)?.highlight == 10)
+        #expect(insight(.mostChecked)?.value == "Mail")
+        #expect(insight(.mostChecked)?.detail.contains("7 times") == true)
+        #expect(insight(.timeAway)?.value == Format.duration(91 * 60))
+        // Mail was also the first thing opened, but it has a card already.
+        #expect(insight(.firstThing) == nil)
+        #expect(insight(.barelyUsed)?.value == "Preview")
+        #expect(insight(.barelyUsed)?.detail == "7s all day")
+    }
+
+    @Test func theMostCheckedAppIsntTheOneYouWereInAllDay() {
+        let records = (0..<8).flatMap { index in
+            [record((9, index * 5), (9, index * 5 + 4), "Word", .writing), record((9, index * 5 + 4), (9, index * 5 + 5), "App\(index)", .other)]
+        }
+        #expect(!DayInsights.make(.init(records: records), calendar: calendar).contains { $0.kind == .mostChecked })
+    }
+
+    @Test func theDaysFirstAppGetsACardOfItsOwn() {
+        let records = [record((8, 50), (9, 0), "Music", .entertainment), record((9, 0), (10, 0), "Word", .writing),
+                       record((10, 0), (10, 30), "Keynote", .design)]
+        let first = DayInsights.make(.init(records: records), calendar: calendar).first { $0.kind == .firstThing }
+        #expect(first?.value == nil) // Music is the day's top distraction, so it has one.
+        let quiet = [record((8, 50), (8, 54), "Calendar", .planning)] + records.dropFirst()
+        #expect(DayInsights.make(.init(records: quiet), calendar: calendar).first { $0.kind == .firstThing }?.value == "Calendar")
+    }
+
+    @Test func hourlyChartsShowTheNightWhenThereWasOne() {
+        var hourly = Array(repeating: 0.0, count: 24)
+        hourly[10] = 40
+        #expect(DayInsights.hoursShown(hourly) == 6..<22)
+        hourly[1] = 44
+        #expect(DayInsights.hoursShown(hourly) == 0..<24)
+    }
+
     @Test func trendNeedsEnoughHistory() {
         let none = DayInsights.make(.init(records: [], focus: 3 * 3600, averageFocus: nil), calendar: calendar)
         #expect(!none.contains { $0.kind == .trend })

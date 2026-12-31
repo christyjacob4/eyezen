@@ -215,7 +215,7 @@ private struct MenuBarStep: View {
     var body: some View {
         StepLayout(
             title: "Eyezen lives in your menu bar",
-            subtitle: "Click the eye to see your timer, pause, or take a break early. Or use the shortcuts from anywhere."
+            subtitle: "Click the timer to pause it or take a break early. Or use the shortcuts from anywhere."
         ) {
             VStack(spacing: 16) {
                 MenuBarMock()
@@ -246,7 +246,7 @@ private struct MenuBarStep: View {
     }
 }
 
-/// A miniature menu bar with Eyezen's eye pressed and its panel open beneath it.
+/// A miniature menu bar with Eyezen's mark pressed and its panel open beneath it.
 private struct MenuBarMock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
@@ -255,16 +255,12 @@ private struct MenuBarMock: View {
         VStack(alignment: .trailing, spacing: 6) {
             HStack(spacing: 15) {
                 Image(systemName: "apple.logo").font(.system(size: 13))
-                Text("Xcode").font(.system(size: 12, weight: .semibold))
+                Text("Notes").font(.system(size: 12, weight: .semibold))
                 Text("File").font(.system(size: 12))
                 Text("Edit").font(.system(size: 12))
                 Spacer()
-                StatusItemLabel(pose: .make(phase: .focus, paused: false, remaining: 744, duration: 1200), time: "12:24")
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .foregroundStyle(Paint.ink)
-                    .background(Paint.sun, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .scaleEffect(pulse ? 1.06 : 1)
+                StatusItemLabel(mark: .make(phase: .focus, paused: false, remaining: 744, duration: 1200), time: "12:24")
+                    .scaleEffect(pulse ? 1.08 : 1)
                 Image(systemName: "wifi").font(.system(size: 12))
                 Image(systemName: "battery.75percent").font(.system(size: 13))
                 Image(systemName: "switch.2").font(.system(size: 12))
@@ -275,7 +271,7 @@ private struct MenuBarMock: View {
             .onPaint()
             .background(Paint.cream, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
 
-            // Dropping from the eye, as the real panel does.
+            // Dropping from the mark, as the real panel does.
             PanelMock()
                 .padding(.trailing, 24)
         }

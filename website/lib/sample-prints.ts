@@ -141,9 +141,9 @@ function mulberry32(seed: number) {
 }
 
 const apps: Record<Category, string[]> = {
-  coding: ["Xcode", "Ghostty", "Zed"],
-  writing: ["Notion", "Pages"],
-  design: ["Figma", "Sketch"],
+  coding: ["Xcode"],
+  writing: ["Word", "Excel", "Notion"],
+  design: ["Keynote", "Figma"],
   communication: ["Slack", "Mail"],
   meetings: ["Zoom", "FaceTime"],
   browsing: ["Chrome", "Safari"],
@@ -155,12 +155,12 @@ type Shape = { start: number; end: number; block: [number, number]; breakEvery: 
 
 /** The kinds of day the sample year is made of. Times are minutes since midnight. */
 const shapes: Record<string, Shape> = {
-  deep: { start: 510, end: 1140, block: [28, 110], breakEvery: 48, mix: { coding: 58, browsing: 15, communication: 10, writing: 9, entertainment: 8 } },
+  deep: { start: 510, end: 1140, block: [28, 110], breakEvery: 48, mix: { writing: 58, browsing: 15, communication: 10, design: 9, entertainment: 8 } },
   meetings: { start: 540, end: 1080, block: [6, 35], breakEvery: 75, mix: { meetings: 35, communication: 30, writing: 15, browsing: 20 } },
   design: { start: 600, end: 1200, block: [15, 60], breakEvery: 55, mix: { design: 50, browsing: 20, communication: 15, entertainment: 15 } },
-  night: { start: 840, end: 1530, block: [10, 80], breakEvery: 90, mix: { coding: 45, entertainment: 25, communication: 15, browsing: 15 } },
+  night: { start: 840, end: 1530, block: [10, 80], breakEvery: 90, mix: { design: 45, entertainment: 25, communication: 15, browsing: 15 } },
   writing: { start: 420, end: 750, block: [25, 90], breakEvery: 50, mix: { writing: 60, browsing: 25, entertainment: 15 } },
-  scattered: { start: 480, end: 1320, block: [3, 20], breakEvery: 140, mix: { communication: 25, browsing: 25, entertainment: 15, coding: 15, meetings: 10, other: 10 } },
+  scattered: { start: 480, end: 1320, block: [3, 20], breakEvery: 140, mix: { communication: 25, browsing: 25, entertainment: 15, writing: 15, meetings: 10, other: 10 } },
 };
 
 /** What each weekday usually is, Monday first: scattered Mondays, deep Tuesdays, meeting Wednesdays… */

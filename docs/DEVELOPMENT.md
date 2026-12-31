@@ -29,6 +29,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo install -EyezenDMGBackground "$PWD/Config/dmg/background.tiff"   # preview of the DMG window
 "$APP" -EyezenDemo panel                                    # the menu bar panel in a window, mid-countdown, for snapshots
 "$APP" -EyezenDemo menubarrender -EyezenSnapshot /tmp/item  # the menu bar item in each state, as PNGs, no screen needed
+"$APP" -EyezenDemo insightsrender -EyezenSnapshot /tmp/item # every insight card, the same way
 "$APP" -EyezenDemo tabprobe 2>&1 | grep tabprobe            # asks running browsers whether their front window is private
 "$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
@@ -78,18 +79,31 @@ pip install dmgbuild==2.0.0
 Config/package.sh 1.0.0          # → build/Eyezen.dmg
 ```
 
-`package.sh` archives a Release build, signs it, and lays out the disk image with [dmgbuild](https://github.com/dmgbuild/dmgbuild) (no Finder scripting, so it runs headless). The window art comes from `Config/dmg/make_background.swift`. Set `DEVELOPER_ID` to sign for distribution, plus `NOTARY_PROFILE` (or `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) to notarize; without them the build is ad-hoc signed.
+`package.sh` archives a Release build, signs it, and lays out the disk image with [dmgbuild](https://github.com/dmgbuild/dmgbuild) (no Finder scripting, so it runs headless). The window art comes from `Config/dmg/make_background.swift`. Set `DEVELOPER_ID` to sign for distribution, plus `NOTARY_PROFILE` (or `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) to notarize; without them the build is ad-hoc signed. It writes to `build/`; set `BUILD_DIR` to use another folder.
 
 ## Releasing
 
-Publishing a GitHub release tagged `vX.Y.Z` runs `.github/workflows/release.yml`. It builds `Eyezen.dmg` with `package.sh`, attaches it to the release, and writes the cask (`Config/make_cask.sh`) to [`christyjacob4/homebrew-eyezen`](https://github.com/christyjacob4/homebrew-eyezen). Running the workflow by hand builds a DMG as an artifact without publishing anything.
+To release: on the source repo's Releases page, click **Draft a new release**, create a tag named like `v1.0.0` (with the leading `v`), and click **Publish release**. Or run `gh release create v1.0.0 --generate-notes`. That runs `.github/workflows/release.yml`, which:
 
-Repository secrets:
+1. Checks the tag looks like `v1.2.3` and that `RELEASES_TOKEN` and `HOMEBREW_TAP_DEPLOY_KEY` are set, and stops with a clear error if not.
+2. Builds `Eyezen.dmg` with `Config/package.sh` (version from the tag, build number from the run number).
+3. Attaches it to the release in this private repo.
+4. Publishes it to the public [`christyjacob4/eyezen-releases`](https://github.com/christyjacob4/eyezen-releases), which is what the website's Download button (`/releases/latest/download/Eyezen.dmg`) points at.
+5. Writes the cask with `Config/make_cask.sh` into [`christyjacob4/homebrew-eyezen`](https://github.com/christyjacob4/homebrew-eyezen) (and retires the old `librelook` cask), which is what `brew install --cask christyjacob4/eyezen/eyezen` installs.
 
-| Secret | Needed for |
+Running the workflow by hand (Actions > Release > Run workflow) builds a DMG as a downloadable artifact and publishes nothing. It's the safe way to test.
+
+Repository secrets (Settings > Secrets and variables > Actions on the source repo):
+
+| Secret | What it is and where to get it |
 |---|---|
-| `HOMEBREW_TAP_DEPLOY_KEY` | Pushing the cask to the tap: the private half of an SSH deploy key with write access to `homebrew-eyezen` only. Without it the cask step is skipped with a warning. |
-| `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD` | Optional. A base64 Developer ID Application certificate; without it builds are ad-hoc signed. |
-| `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | Optional. Notarization. Once builds are notarized, the cask drops its Gatekeeper caveat. |
+| `RELEASES_TOKEN` | Required. A fine-grained personal access token (GitHub > Settings > Developer settings > Fine-grained tokens) limited to the `eyezen-releases` repo, with Repository permissions > Contents: Read and write. |
+| `HOMEBREW_TAP_DEPLOY_KEY` | Required. The private half of an SSH key. Make one with `ssh-keygen -t ed25519 -N "" -f tap_key`, add `tap_key.pub` to `homebrew-eyezen` under Settings > Deploy keys with **Allow write access** ticked, paste the whole contents of `tap_key` (the private file) as the secret, then delete both files. |
+| `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD` | Optional but needed for a smooth install. A Developer ID Application certificate (Apple Developer Program, $99 a year): create it at developer.apple.com > Certificates, install it, export it from Keychain Access as a `.p12` with a password, then `base64 -i cert.p12 \| pbcopy` for the secret. Without it builds are ad-hoc signed. |
+| `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | Optional, goes with the certificate. Your Apple ID email, the 10-character Team ID (developer.apple.com > Membership), and an app-specific password made at account.apple.com > Sign-In and Security. Together they notarize the build. |
+
+Without the Apple secrets the first release still works, but macOS blocks the app on first open until the user clicks **Open Anyway** in System Settings > Privacy & Security. The cask prints that as a caveat, and once builds are notarized it drops it by itself.
+
+Before the first paid release, set the live-mode Pro product ID in `eyezen/Licensing/LicenseManager.swift` (`ProStore.productIDs` in the Release branch is empty, so no license key activates in a release build) and set the `EYEZEN_CHECKOUT_URL` repository variable for the website.
 
 Pull requests run the app's tests, a DMG packaging smoke test, and the website's lint and build.

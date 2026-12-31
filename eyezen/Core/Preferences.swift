@@ -11,7 +11,7 @@ final class Preferences {
 
     var onboardingVersion: Int { didSet { set(onboardingVersion, .onboardingVersion) } }
     var launchAtLogin: Bool { didSet { set(launchAtLogin, .launchAtLogin) } }
-    /// The time left beside the eye in the menu bar. Off, the eye's ring still shows it.
+    /// The time left beside the mark in the menu bar. Off, the mark itself still shows it.
     var menuBarShowsTime: Bool { didSet { set(menuBarShowsTime, .showTimeInMenuBar) } }
     var globalShortcutsEnabled: Bool { didSet { set(globalShortcutsEnabled, .globalShortcutsEnabled) } }
     var dailyBreakGoal: Int { didSet { set(dailyBreakGoal, .dailyBreakGoal) } }

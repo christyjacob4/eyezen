@@ -2,14 +2,13 @@ import { CountUp } from "@/components/motion/count-up";
 import {
   blocks,
   breaksDue,
-  claudeSessions,
-  claudeTotal,
   dayStats,
+  distractionShare,
   formatMinutes,
   minutesPerHour,
   peakLabel,
   sampleDay,
-  vsAverage,
+  topApps,
 } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { DotBar, DotColumns } from "./app-dots";
@@ -45,12 +44,14 @@ function InsightCard({
 }
 
 const quiet = "rgb(23 33 28 / 0.35)";
+const runs = blocks(sampleDay);
 /** The day's unbroken stretches, in order. */
-const stretches = blocks(sampleDay).map((b) => b.end - b.start);
+const stretches = runs.map((b) => b.end - b.start);
+const top = topApps[0];
+const topByHour = minutesPerHour({ ...sampleDay, segments: sampleDay.segments.filter((s) => s.app === top.app) }, 6 * 60, 22 * 60).map((h) => h.minutes);
 
 export function InsightCards({ delay = 0 }: { delay?: number }) {
   const at = (i: number) => delay + i * 80;
-  const most = Math.max(dayStats.focus, dayStats.average);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <InsightCard paint="bg-sky" title="Peak focus" value={peakLabel} detail={`${dayStats.peakMinutes} min of focused work`} delay={at(0)}>
@@ -84,23 +85,22 @@ export function InsightCards({ delay = 0 }: { delay?: number }) {
         <DotBar fraction={dayStats.breaksTaken / breaksDue} count={breaksDue} unlit={quiet} delay={at(3)} className="max-w-[210px]" />
       </InsightCard>
       <InsightCard
-        paint="bg-sky"
-        title="vs. your average"
-        value={<CountUp value={vsAverage} prefix="+" suffix="%" delay={at(4) + 150} />}
-        detail={`${formatMinutes(dayStats.focus)} focused against ${formatMinutes(dayStats.average)} a day`}
+        paint="bg-leaf"
+        title="Most used app"
+        value={top.app}
+        detail={`${formatMinutes(top.minutes)}, ${Math.round((top.minutes / dayStats.screenTime) * 100)}% of your screen time`}
         delay={at(4)}
       >
-        <DotBar fraction={dayStats.average / most} count={27} color="rgb(23 33 28 / 0.4)" unlit={quiet} delay={at(4)} />
-        <DotBar fraction={dayStats.focus / most} count={27} unlit={quiet} delay={at(4) + 120} />
+        <DotColumns values={topByHour} strong={(minutes) => minutes === Math.max(...topByHour)} delay={at(4)} />
       </InsightCard>
       <InsightCard
-        paint="bg-leaf"
-        title="Claude Code"
-        value={<CountUp value={claudeTotal} format="duration" delay={at(5) + 150} />}
-        detail={`active across ${claudeSessions.length} sessions`}
+        paint="bg-sun"
+        title="Top distraction"
+        value={dayStats.topDistraction.domain}
+        detail={`${formatMinutes(dayStats.topDistraction.minutes)}, ${distractionShare}% of your screen time`}
         delay={at(5)}
       >
-        <DotColumns values={claudeSessions.map((s) => s.minutes)} strong={(_, i) => i === 0} delay={at(5)} />
+        <DotBar fraction={distractionShare / 100} count={27} unlit={quiet} delay={at(5)} />
       </InsightCard>
     </div>
   );

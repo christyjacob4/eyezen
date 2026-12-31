@@ -39,7 +39,7 @@ export function ProSettings({ className }: { className?: string }) {
       <p className="mt-5 mb-2 px-1 text-[13px] font-semibold">Already bought it?</p>
       <Group className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate rounded-[6px] bg-white px-3 py-2 font-mono text-[12px] text-ink/70 ring-1 ring-ink/14">Paste your license key</span>
-        <span className="rounded-[6px] bg-ink/6 px-3 py-2 text-[12.5px] font-medium text-ink/55">Activate</span>
+        <span className="rounded-[6px] bg-ink/6 px-3 py-2 text-[12.5px] font-medium text-ink/72">Activate</span>
       </Group>
       <Note>Your key is in the email from Dodo Payments that came with your receipt.</Note>
     </div>
