@@ -10,8 +10,8 @@ import { studies } from "@/lib/research";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const title = "What the research says about screen breaks · Eyezen";
-const description = "Five studies on the 20-20-20 rule, blinking exercises and short breaks: what they found, what they didn’t, and what Eyezen does about it.";
+const title = "The science of looking up · Eyezen";
+const description = "Published studies on the 20-20-20 rule, blinking exercises and short breaks, and what they found.";
 
 export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
   // Setting openGraph and twitter here replaces the root's, so carry over its social image.
@@ -49,11 +49,10 @@ export default function ResearchPage() {
         <div className={wide}>
           <div className="mx-auto max-w-[980px] text-center">
             <h1 id="research-title" className="display text-[clamp(46px,6.2vw,104px)] leading-[0.96]">
-              Breaks help, a&nbsp;little, while you keep taking them
+              The science of looking up
             </h1>
             <p className="mx-auto mt-6 max-w-[36em] text-[clamp(18px,1.4vw,22px)] leading-[1.42] text-ink/80 text-balance">
-              The evidence for screen breaks is real, but modest. Regular reminders and deliberate blinking help, mostly while
-              you keep doing them. Twenty seconds on its own may not be enough.
+              Reminders ease tired eyes. Blinking well keeps them comfortable. Short breaks bring your energy back.
             </p>
           </div>
 
@@ -65,7 +64,10 @@ export default function ResearchPage() {
                 <Before when="After 4 weeks" value="34%" rows={blinks(34)} />
               </div>
               <p className="mt-8 text-[17px] leading-[1.45] text-cream/75">
-                Each dot is one blink in a hundred. The yellow ones didn&rsquo;t close all the way. Kim et al., 2021.
+                Each dot is one blink in a hundred. The yellow ones didn&rsquo;t close all the way.{" "}
+                <a href="https://doi.org/10.1016/j.clae.2020.04.014" target="_blank" rel="noreferrer" className="underline decoration-current/40 underline-offset-[4px]">
+                  Kim et al., 2021
+                </a>
               </p>
             </article>
             <article className="rounded-[10px] bg-cream p-6 sm:p-8 lg:p-10">
@@ -85,8 +87,8 @@ export default function ResearchPage() {
 
       <Ground color="cream" labelledBy="studies-title">
         <div className={wide}>
-          <SplitHead id="studies-title" title="Five studies, one that disagrees">
-            What each one found, in its own terms, and what we built because of it.
+          <SplitHead id="studies-title" title="What the studies found">
+            Peer-reviewed, published, and linked so you can read them.
           </SplitHead>
           <ol className="mt-12 lg:mt-16">
             {studies.map((study) => (
@@ -111,9 +113,9 @@ export default function ResearchPage() {
                     </a>
                   </p>
                 </div>
-                <div className="self-start rounded-[8px] bg-sky px-6 py-5 text-[17px] leading-[1.45]">
-                  <p className="text-ink/75">In Eyezen</p>
-                  <p className="mt-1">{study.inEyezen}</p>
+                <div className="max-lg:order-first lg:pt-1">
+                  <p className="display text-[clamp(44px,4vw,64px)] leading-none tracking-[-0.03em]">{study.number}</p>
+                  <p className="mt-3 max-w-[18em] text-[17px] leading-[1.4] text-ink/75">{study.label}</p>
                 </div>
               </li>
             ))}

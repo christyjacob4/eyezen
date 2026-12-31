@@ -19,8 +19,7 @@ export function Exercises() {
     <Ground color="leaf" id="exercises" labelledBy="exercises-title">
       <div className={wide}>
         <SplitHead id="exercises-title" title="A break is more than looking away">
-          Every break comes with something for your eyes to do, and a guide that shows you how. Longer ones get the rest
-          of you out of the chair.
+          Eight short exercises, each with a guide to follow. Some rest your eyes. Some get the rest of you out of the chair.
         </SplitHead>
         <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-16 lg:grid-cols-4 lg:gap-5">
           {exercises.map((e, i) => {

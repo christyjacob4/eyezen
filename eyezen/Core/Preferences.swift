@@ -29,6 +29,7 @@ final class Preferences {
     var snoozeMinutes: Int { didSet { set(snoozeMinutes, .snoozeMinutes) } }
     var snoozeLimit: Int { didSet { set(snoozeLimit, .snoozeLimit) } }
     var preBreakWarningSeconds: Int { didSet { set(preBreakWarningSeconds, .preBreakWarningSeconds) } }
+    var headsUpLook: HeadsUpLook { didSet { set(headsUpLook.rawValue, .headsUpLook) } }
 
     // MARK: Breaks
 
@@ -36,7 +37,13 @@ final class Preferences {
     var disabledExercises: Set<String> { didSet { set(Array(disabledExercises).sorted(), .disabledExercises) } }
     var strictMode: Bool { didSet { set(strictMode, .strictMode) } }
     var breakOnAllDisplays: Bool { didSet { set(breakOnAllDisplays, .breakOnAllDisplays) } }
-    var breakBackdrop: BreakBackdrop { didSet { set(breakBackdrop.rawValue, .breakBackdrop) } }
+    /// The themes that take turns, in the order they come round.
+    var breakThemes: [BreakTheme] { didSet { set(breakThemes.map(\.rawValue), .breakThemes) } }
+    var shuffleThemes: Bool { didSet { set(shuffleThemes, .shuffleThemes) } }
+    /// Each scene's own sound, while its break lasts.
+    var sceneSounds: Bool { didSet { set(sceneSounds, .sceneSounds) } }
+    /// A soft, slow tone under them.
+    var backgroundTone: Bool { didSet { set(backgroundTone, .backgroundTone) } }
     var breakImagePath: String { didSet { set(breakImagePath, .breakImagePath) } }
     var customBreakMessage: String { didSet { set(customBreakMessage, .customBreakMessage) } }
     var pauseMediaDuringBreaks: Bool { didSet { set(pauseMediaDuringBreaks, .pauseMediaDuringBreaks) } }
@@ -96,13 +103,18 @@ final class Preferences {
         customLongBreakEvery = value(.customLongBreakEvery, 3)
         snoozeMinutes = value(.snoozeMinutes, 5)
         snoozeLimit = value(.snoozeLimit, 2)
-        preBreakWarningSeconds = value(.preBreakWarningSeconds, 30)
+        preBreakWarningSeconds = value(.preBreakWarningSeconds, 60)
+        headsUpLook = HeadsUpLook(rawValue: value(.headsUpLook, "")) ?? .cream
 
         guidedExercises = value(.guidedExercises, true)
         disabledExercises = Set(value(.disabledExercises, [String]()))
         strictMode = value(.strictMode, false)
         breakOnAllDisplays = value(.breakOnAllDisplays, true)
-        breakBackdrop = BreakBackdrop(rawValue: value(.breakBackdrop, "")) ?? .paper
+        let themes = value(.breakThemes, [String]()).compactMap(BreakTheme.init(rawValue:))
+        breakThemes = !themes.isEmpty ? themes : BreakTheme.carriedOver(from: value(.breakBackdrop, "")) ?? BreakTheme.scenes
+        shuffleThemes = value(.shuffleThemes, true)
+        sceneSounds = value(.sceneSounds, true)
+        backgroundTone = value(.backgroundTone, true)
         breakImagePath = value(.breakImagePath, "")
         customBreakMessage = value(.customBreakMessage, "")
         pauseMediaDuringBreaks = value(.pauseMediaDuringBreaks, false)
@@ -151,7 +163,12 @@ final class Preferences {
     /// The rhythm in use. Custom needs Pro; without it, Eye Care stands in.
     var activeMode: FocusMode { mode == .custom && !proUnlocked ? .eyeCare : mode }
     var strictModeActive: Bool { strictMode && proUnlocked }
-    var activeBackdrop: BreakBackdrop { proUnlocked || breakBackdrop.isFree ? breakBackdrop : .paper }
+    /// Still water comes with Eyezen; the other scenes, and choosing between them, come with Pro.
+    var activeThemes: [BreakTheme] {
+        guard proUnlocked else { return [.free] }
+        let usable = breakThemes.filter { $0 != .photo || !breakImagePath.isEmpty }
+        return usable.isEmpty ? BreakTheme.scenes : usable
+    }
     var activeBreakMessage: String { proUnlocked ? customBreakMessage : "" }
     var activeBreakStartSound: String { proUnlocked ? breakStartSound : Self.defaultBreakStartSound }
     var activeBreakEndSound: String { proUnlocked ? breakEndSound : Self.defaultBreakEndSound }
@@ -164,8 +181,8 @@ final class Preferences {
             || !focusAppBundleIDs.isEmpty || skipWeekendsActive || workingHoursActive
     }
 
-    static let defaultBreakStartSound = "Glass"
-    static let defaultBreakEndSound = "Hero"
+    static let defaultBreakStartSound = SoundPlayer.bell
+    static let defaultBreakEndSound = SoundPlayer.bell
 
     var timerConfig: TimerConfig {
         let mode = activeMode
@@ -203,11 +220,15 @@ final class Preferences {
         snoozeMinutes = other.snoozeMinutes
         snoozeLimit = other.snoozeLimit
         preBreakWarningSeconds = other.preBreakWarningSeconds
+        headsUpLook = other.headsUpLook
         guidedExercises = other.guidedExercises
         disabledExercises = other.disabledExercises
         strictMode = other.strictMode
         breakOnAllDisplays = other.breakOnAllDisplays
-        breakBackdrop = other.breakBackdrop
+        breakThemes = other.breakThemes
+        shuffleThemes = other.shuffleThemes
+        sceneSounds = other.sceneSounds
+        backgroundTone = other.backgroundTone
         breakImagePath = other.breakImagePath
         customBreakMessage = other.customBreakMessage
         pauseMediaDuringBreaks = other.pauseMediaDuringBreaks
@@ -247,9 +268,10 @@ final class Preferences {
         case onboardingVersion, launchAtLogin, showTimeInMenuBar, globalShortcutsEnabled, dailyBreakGoal
         case mode = "focusMode"
         case customFocusMinutes, customBreakSeconds, customLongBreaksEnabled, customLongBreakMinutes, customLongBreakEvery
-        case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds
+        case snoozeMinutes, snoozeLimit = "snoozeLimitPerCycle", preBreakWarningSeconds, headsUpLook
         case guidedExercises, disabledExercises, strictMode = "strictModeEnabled", breakOnAllDisplays
-        case breakBackdrop, breakImagePath, customBreakMessage, pauseMediaDuringBreaks
+        /// `breakBackdrop` is only read, for what was picked before themes took turns.
+        case breakThemes, shuffleThemes, sceneSounds, backgroundTone, breakBackdrop, breakImagePath, customBreakMessage, pauseMediaDuringBreaks
         case breakStartSound, breakEndSound, soundVolume
         case pauseForCalls, pauseWhenIdle, idleMinutes, pauseWhenLocked, pauseForFullscreen, pauseForGames
         case focusAppBundleIDs, modeBeforeFocusFilter
@@ -262,29 +284,5 @@ final class Preferences {
     var categoryOverrides: CategoryOverrides {
         CategoryOverrides(apps: appCategories.compactMapValues(ActivityCategory.init(rawValue:)),
                           sites: siteCategories.compactMapValues(ActivityCategory.init(rawValue:)))
-    }
-}
-
-/// What sits behind the break screen.
-enum BreakBackdrop: String, CaseIterable, Identifiable, Sendable {
-    /// The meadow, by day or by night: the break screen as it's designed. Stored as "paper", its first name.
-    case paper
-    case frosted, midnight, forest, dusk, ocean, photo
-
-    var id: String { rawValue }
-
-    /// The backdrops everyone has; the rest come with Eyezen Pro.
-    var isFree: Bool { self == .paper || self == .frosted || self == .midnight }
-
-    var title: String {
-        switch self {
-        case .paper: "Meadow"
-        case .frosted: "Frosted desktop"
-        case .midnight: "Midnight"
-        case .forest: "Forest"
-        case .dusk: "Dusk"
-        case .ocean: "Ocean"
-        case .photo: "Photo"
-        }
     }
 }

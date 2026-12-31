@@ -34,7 +34,7 @@ APP=path/to/Debug/eyezen.app/Contents/MacOS/eyezen
 "$APP" -EyezenDemo siteicons                                # the Sites list's rows with real site icons, light and dark
 "$APP" -EyezenDemo activity -EyezenDemoStore /tmp/copy/Eyezen.store  # look at a COPY of a real store (sqlite3 ... ".backup"), never the live one
 "$APP" -EyezenDemo medalrender -EyezenSnapshot /tmp/medals  # every award medal (light and dark), the showcase and a detail, as PNGs
-"$APP" -EyezenDemo breakrender -EyezenSnapshot /tmp/breaks  # the break screen by day, by night and on each backdrop, and every exercise, as PNGs
+"$APP" -EyezenDemo breakrender -EyezenSnapshot /tmp/breaks  # the break screen with each theme, and every exercise, as PNGs
 "$APP" -EyezenDemo sharecard -EyezenSnapshot /tmp/cards -EyezenSnapshotDelay 20  # the Focus Card and the last week's day prints, as PNGs
 ```
 
@@ -50,7 +50,7 @@ eyezen/
   System/       SmartPauseMonitor, camera/mic/idle probes, notifications, hotkeys, media, login item
   Data/         SwiftData models, StatsStore
   Intents/      App Intents for the Shortcuts app
-  UI/           Menu bar, break overlay + exercise guides, dashboard, settings, onboarding
+  UI/           Menu bar, break screens (Break/Scenes) + exercise guides, dashboard, settings, onboarding
     Look/       The inks, type, buttons and dot pictures everything is drawn with
   Resources/    Newsreader (titles and big numbers) and the dot pictures
 eyezenTests/    Swift Testing suites (engine, planner, insights, Claude Code parser, stats, preferences)

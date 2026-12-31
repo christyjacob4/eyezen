@@ -7,30 +7,30 @@ import { cn } from "@/lib/utils";
 import { Ground, SplitHead, wide } from "./layout";
 
 const cards = [
-  { title: "What you did today never leaves your Mac", color: "bg-leaf", rows: padlock.rows, width: "w-[64%]" },
-  { title: "There’s no account, so we don’t know who you are", color: "bg-sky", rows: badge.rows, width: "w-[53%]" },
-  { title: "One click wipes your whole history", color: "bg-cream", rows: eraser.rows, width: "w-[72%]" },
+  { title: "What you did today stays with you", color: "bg-leaf", rows: padlock.rows, width: "w-[64%]" },
+  { title: "Any app can stay a mystery", color: "bg-sky", rows: badge.rows, width: "w-[53%]" },
+  { title: "Start fresh whenever you like", color: "bg-cream", rows: eraser.rows, width: "w-[72%]" },
 ];
 
 const small: { title: string; text: string; icon: Rows }[] = [
   {
-    title: "No telemetry",
-    text: "No analytics and no usage pings.",
-    icon: ["g.......g", ".g.....g.", "..g...g..", "...g.g...", "....y....", "...g.g...", "..g...g..", ".g.....g.", "g.......g"],
-  },
-  {
     title: "Sites, not pages",
-    text: "It saves the domain, never the address.",
+    text: "The name of the site, never the page.",
     icon: ["...sss...", ".ss.s.ss.", ".s..s..s.", "s...s...s", "sssyyysss", "s...s...s", ".s..s..s.", ".ss.s.ss.", "...sss..."],
   },
   {
     title: "Leave any app out",
-    text: "Excluded apps aren’t recorded at all.",
+    text: "It won’t be recorded at all.",
     icon: ["ggg...ggg", "g.g...g.g", "ggg...ggg", ".........", ".........", ".........", "ggg...yyy", "g.g......", "ggg...yyy"],
   },
   {
+    title: "Works offline",
+    text: "On a train, in a cabin, anywhere.",
+    icon: [".........", ".y.sss...", "..y...s..", ".s.y...ss", "s...y...s", "s....y..s", ".ssss.y..", ".......y.", "........."],
+  },
+  {
     title: "Take it with you",
-    text: "Export to CSV or JSON, with Pro.",
+    text: "Export it all to CSV or JSON.",
     icon: ["....y....", "...yyy...", "..y.y.y..", "....y....", "....y....", "s...y...s", "s.......s", "s.......s", "sssssssss"],
   },
 ];
@@ -39,9 +39,8 @@ export function Privacy() {
   return (
     <Ground color="ink" id="privacy" labelledBy="privacy-title">
       <div className={wide}>
-        <SplitHead id="privacy-title" title="Your day stays on your Mac">
-          Keeping track of your day is only worth it if you can trust where it goes. It goes nowhere. We don&rsquo;t have
-          a server to send it to.
+        <SplitHead id="privacy-title" title="Your day stays yours">
+          Eyezen keeps your activity on your computer. What&rsquo;s in it is up to you.
         </SplitHead>
 
         <ul className="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6">
@@ -68,10 +67,6 @@ export function Privacy() {
             </li>
           ))}
         </ul>
-
-        <p className="mt-12 border-t border-cream/20 pt-7 text-[17px] leading-[1.45] text-cream/72">
-          Eyezen goes online for two things only: to check a Pro license key, and to fetch a site&rsquo;s icon from that site.
-        </p>
       </div>
     </Ground>
   );

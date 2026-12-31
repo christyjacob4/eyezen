@@ -41,7 +41,7 @@ const looks = [
 const steps = [
   {
     title: "Download Eyezen",
-    text: "Your first week includes Pro, with everything unlocked. There’s nothing to sign up for.",
+    text: "Your first week includes Pro, with everything unlocked.",
   },
   {
     title: "Buy Eyezen Pro",
@@ -84,7 +84,7 @@ export default function ProPage() {
       <Ground color="ink" labelledBy="pro-features-title">
         <div className={wide}>
           <SplitHead id="pro-features-title" title="What Pro adds">
-            Five additions to the free app. Like the rest of Eyezen, your data stays on your Mac.
+            Five additions to an app that’s already good for free.
           </SplitHead>
           <ul className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-6 lg:gap-6">
             {proFeatures.map((feature, i) => (
@@ -108,7 +108,7 @@ export default function ProPage() {
 
       <Ground color="leaf" labelledBy="pro-steps-title">
         <div className={wide}>
-          <CenterHead id="pro-steps-title" title="No account, just a key">
+          <CenterHead id="pro-steps-title" title="Yours in three steps">
             Pro comes with every download for a week. To keep it, buy it once and paste in the key you get by email.
           </CenterHead>
           <ol className="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6">
@@ -128,7 +128,7 @@ export default function ProPage() {
         linkToPro={false}
       />
       <Faq items={proFaqs} title="Before you buy" />
-      <Closing />
+      <Closing aboutPro={false} />
     </Page>
   );
 }

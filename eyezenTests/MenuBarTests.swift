@@ -92,4 +92,19 @@ struct MenuBarTests {
         #expect(StatusItemPosition.adjusted(300) == nil)
         #expect(StatusItemPosition.adjusted(StatusItemPosition.keepWithin) == nil)
     }
+
+    /// macOS pads the item, and fills the padding with grey, unless it's told not to.
+    @Test func theItemIsOnlyAsWideAsItsPill() throws {
+        let name = "eyezen.menubar.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        StatusItemFit.apply(to: defaults)
+        #expect(defaults.object(forKey: "NSStatusItemSpacing") as? Int == 0)
+        #expect(defaults.object(forKey: "NSStatusItemSelectionPadding") as? Int == 0)
+        // Nothing is saved, and spacing someone chose for themselves stays.
+        #expect(defaults.persistentDomain(forName: name)?["NSStatusItemSpacing"] == nil)
+        defaults.set(12, forKey: "NSStatusItemSpacing")
+        StatusItemFit.apply(to: defaults)
+        #expect(defaults.integer(forKey: "NSStatusItemSpacing") == 12)
+    }
 }

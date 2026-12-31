@@ -22,8 +22,8 @@ const signals: { icon: IconSvgElement; title: string; text: string }[] = [
   { icon: GameController01Icon, title: "A game", text: "Windowed or not" },
   { icon: SleepingIcon, title: "You left", text: "No input for a while" },
   { icon: LockKeyIcon, title: "Locked screen", text: "Until you unlock it" },
-  { icon: Moon01Icon, title: "Mac asleep", text: "Or just the display" },
-  { icon: Moon02Icon, title: "A macOS Focus", text: "Pause, or switch rhythm" },
+  { icon: Moon01Icon, title: "Asleep", text: "Screen off, timer off" },
+  { icon: Moon02Icon, title: "A Focus", text: "Pause, or switch rhythm" },
   { icon: Calendar03Icon, title: "Your hours", text: "Quiet after work" },
   { icon: CommandIcon, title: "You say so", text: "⌃⌥⌘P, any time" },
 ];
@@ -76,7 +76,7 @@ export function Waits() {
     <Ground color="sky" id="smart-pause" labelledBy="smart-pause-title" className="overflow-hidden">
       <div className={cn(wide, "relative")}>
         <CenterHead id="smart-pause-title" title="It knows when to wait">
-          No break in the middle of a call, a game or a coffee run. Eyezen pauses itself, and carries on when you&rsquo;re back.
+          Never in the middle of a call, a game or a coffee run. Eyezen pauses itself, and carries on when you do.
         </CenterHead>
 
         {/* A faint field of dots behind the wires. */}
@@ -129,7 +129,6 @@ export function Waits() {
             </ol>
           </div>
         </div>
-        <p className="relative mt-6 text-[16px] text-ink/75">Focus filters and working hours come with Eyezen Pro. The rest is free.</p>
       </div>
     </Ground>
   );

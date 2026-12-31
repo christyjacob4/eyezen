@@ -7,6 +7,8 @@ const TURN = 1.5;
 const VIEW = 12;
 const BACK = 1;
 const LOOP = SCREEN + TURN + VIEW + BACK;
+/** How long the page sits still after it loads, before the first flick. */
+const PAUSE = 1.6;
 
 /** The share of the height left empty at the top on a wide page, for the nav. */
 const CLEAR = 0.105;
@@ -298,8 +300,9 @@ function refocus(f: Field) {
 const views = [sea, fireflies, refocus];
 
 /** The hero's picture: the screen, then the sea, the screen again, then fireflies, and so on round. */
-export function screenToView(f: Field) {
+export function screenToView(field: Field) {
+  const f = { ...field, time: Math.max(0, field.time - PAUSE) };
   views[Math.floor(f.time / LOOP) % views.length](f);
 }
 /** A moment to hold when nothing should move: the sea, with the sun up. */
-export const STILL = SCREEN + TURN + 2;
+export const STILL = PAUSE + SCREEN + TURN + 2;

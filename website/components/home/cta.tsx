@@ -48,7 +48,7 @@ export function Cta({
   );
 }
 
-export function DownloadCta({ tone, wide, className, children = "Download for Mac" }: { tone?: Tone; wide?: boolean; className?: string; children?: React.ReactNode }) {
+export function DownloadCta({ tone, wide, className, children = "Download Eyezen" }: { tone?: Tone; wide?: boolean; className?: string; children?: React.ReactNode }) {
   return (
     <Cta href={site.dmg} download tone={tone} wide={wide} className={className}>
       {children}

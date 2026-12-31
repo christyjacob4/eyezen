@@ -15,7 +15,7 @@ export const site = {
   name: "Eyezen",
   tagline: "Focus deeply. Rest your eyes.",
   description:
-    "Eyezen is a menu bar app for macOS 26 that reminds you to look away with the 20-20-20 rule, guides short eye exercises during breaks, and shows where your time went, all on your Mac. Free to use, with Eyezen Pro for $25 once.",
+    "Eyezen is a macOS menu bar app that rests your eyes with the 20-20-20 rule, guides short eye exercises, and shows you where the day went. Free to download.",
   // Downloads and bug reports live in a public repo; the source repo is private.
   releases: "https://github.com/christyjacob4/eyezen-releases/releases",
   issues: "https://github.com/christyjacob4/eyezen-releases/issues",
@@ -39,6 +39,5 @@ export const site = {
 export const navLinks = [
   { href: "/#tour", label: "Features" },
   { href: "/research", label: "Research" },
-  { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ] as const;

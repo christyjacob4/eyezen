@@ -56,23 +56,40 @@ struct LookTests {
 
     // MARK: The exercises
 
-    @Test(arguments: [GuideStyle.distance, .blink, .movement, .nearFar, .breathe, .stretch, .hydrate, .walk])
+    @Test(arguments: LookTests.styles)
     func anExerciseIsNeverABlankScreen(style: GuideStyle) {
-        for t in stride(from: 0.0, to: 40, by: 0.5) + [DotGuides.stillMoment(style)] {
-            #expect(spots(style, t).contains { $0.size > 0.06 }, "\(style) at \(t) seconds")
+        for t in stride(from: 0.0, to: 40, by: 0.5) + [CalmGuides.stillMoment(style)] {
+            #expect(dots(style, t).contains { $0.size > 0.06 }, "\(style) at \(t) seconds")
         }
     }
 
     @Test func theEyeToFollowReachesEveryCorner() {
         var seen: Set<String> = []
         for t in stride(from: 0.0, to: 60, by: 0.25) {
-            let dot = places(.movement, t).filter { $0.ink == .accent }
+            let dot = dots(.movement, t).filter { $0.color == CalmInks.onDark.accent }
             guard !dot.isEmpty else { continue }
-            let x = dot.map(\.x).reduce(0, +) / Double(dot.count), y = dot.map(\.y).reduce(0, +) / Double(dot.count)
-            if abs(x - 21.5) > 9 { seen.insert(x < 21.5 ? "left" : "right") }
-            if abs(y - 16.5) > 5 { seen.insert(y < 16.5 ? "up" : "down") }
+            let x = dot.map { Double($0.x) }.reduce(0, +) / Double(dot.count), y = dot.map { Double($0.y) }.reduce(0, +) / Double(dot.count)
+            if abs(x - Self.columns / 2) > 12 { seen.insert(x < Self.columns / 2 ? "left" : "right") }
+            if abs(y - Double(ExerciseGuideView.rows) / 2) > 8 { seen.insert(y < Double(ExerciseGuideView.rows) / 2 ? "up" : "down") }
         }
         #expect(seen == ["left", "right", "up", "down"])
+    }
+
+    /// A guide never jumps: a thirtieth of a second later, about as much is lit, as a share of the most it ever lights.
+    /// The blink may change more as the lids snap shut, and so may the disc that shrinks to a point.
+    @Test(arguments: LookTests.styles)
+    func aGuideHoldsStillFromOneFrameToTheNext(style: GuideStyle) {
+        let allowed = switch style {
+        case .blink: 0.12
+        case .nearFar: 0.06
+        default: 0.04
+        }
+        let times = Array(stride(from: 0.0, to: 60, by: 0.1))
+        let most = times.map { litArea(style, $0) }.max() ?? 1
+        for t in times {
+            let change = abs(litArea(style, t + 1 / 30) - litArea(style, t))
+            #expect(change < allowed * most, "\(style) at \(t) seconds changed by \(change / most)")
+        }
     }
 
     // MARK: The cat
@@ -118,16 +135,16 @@ struct LookTests {
 
     // MARK: Helpers
 
-    private func places(_ style: GuideStyle, _ t: Double) -> [(x: Double, y: Double, ink: DotGuides.Ink, size: Double)] {
-        (0..<ExerciseGuideView.rows).flatMap { y in
-            (0..<ExerciseGuideView.columns).compactMap { x in
-                DotGuides.spot(style, Double(x), Double(y), t).map { (Double(x), Double(y), $0.ink, $0.size) }
-            }
-        }
+    nonisolated static let styles: [GuideStyle] = [.distance, .blink, .movement, .nearFar, .breathe, .stretch, .hydrate, .walk]
+    private static let columns = 64.0
+
+    private func dots(_ style: GuideStyle, _ t: Double) -> [DotField.Dot] {
+        ExerciseGuideView.dots(style, at: t, columns: Int(Self.columns), rows: ExerciseGuideView.rows, inks: .onDark).dots
     }
 
-    private func spots(_ style: GuideStyle, _ t: Double) -> [DotGuides.Spot] {
-        places(style, t).map { ($0.ink, $0.size) }
+    /// How much of the picture is lit, in cells.
+    private func litArea(_ style: GuideStyle, _ t: Double) -> Double {
+        dots(style, t).reduce(0) { $0 + Double($1.size * $1.size) }
     }
 
     /// WCAG contrast of an ink, thinned, on a flat colour.

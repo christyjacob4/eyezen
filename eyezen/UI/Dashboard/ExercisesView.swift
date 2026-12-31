@@ -34,7 +34,8 @@ struct ExercisesView: View {
             Text(title).title(24).padding(.top, 10)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                 ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
-                    ExerciseCard(exercise: exercise, paint: [Paint.sky, Paint.leaf, Paint.pale, Paint.sun][index % 4])
+                    ExerciseCard(exercise: exercise, paint: [Paint.sky, Paint.leaf, Paint.pale, Paint.sun][index % 4],
+                                 inks: index % 4 == 1 ? .onLeaf : .onLight)
                 }
             }
         }
@@ -44,6 +45,7 @@ struct ExercisesView: View {
 private struct ExerciseCard: View {
     let exercise: Exercise
     let paint: Color
+    let inks: CalmInks
 
     @Environment(AppModel.self) private var model
     @State private var hovering = false
@@ -61,9 +63,9 @@ private struct ExerciseCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                // The break screen's own guide, holding still until the pointer's on it.
+                // The break screen's calm guide, holding still until the pointer's on it.
                 TimelineView(.animation(minimumInterval: 1 / 12, paused: !hovering)) { timeline in
-                    ExerciseGuideView(style: exercise.guide, elapsed: hovering ? timeline.date.timeIntervalSince(began) : nil, inks: .onPaint)
+                    ExerciseGuideView(style: exercise.guide, elapsed: hovering ? timeline.date.timeIntervalSince(began) : nil, inks: inks)
                 }
                 .frame(width: 118, height: 92)
 
@@ -118,4 +120,9 @@ private struct ExerciseCard: View {
             hovering = over
         }
     }
+}
+
+private extension CalmInks {
+    /// The deep green accent would vanish on leaf, so the figure goes dark and the accent cream.
+    static let onLeaf = CalmInks(ink: Ink.ink, soft: 0x0F6A38, faint: 0x1E9A55, accent: Ink.cream)
 }

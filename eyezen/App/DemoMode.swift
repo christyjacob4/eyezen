@@ -306,6 +306,10 @@ enum DemoMode {
             case "siteicons": showSiteIcons(model)
             case "tabprobe": probeTabs()
             case "breakrender": renderBreak(model)
+            case "headsup": model.previewHeadsUp()
+            // The timer itself, three seconds from the heads-up.
+            case "headsupsoon": fastForward(model, by: model.engine.remaining - TimeInterval(model.prefs.preBreakWarningSeconds) - 3)
+            case "headsuprender": renderHeadsUp()
             default: break
             }
             // `-EyezenWindowHeight 1400` and `-EyezenWindowWidth 900` resize the main window for snapshots.
@@ -413,7 +417,6 @@ enum DemoMode {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        model.prefs.breakBackdrop = .paper
         model.suppressesBreakOverlay = true
         // Begun a few seconds ago, so the ensō and the guide have something to show.
         model.engine.now = { Date.now.addingTimeInterval(-14) }
@@ -428,35 +431,41 @@ enum DemoMode {
             try? data.write(to: url.appending(path: "\(name).png"))
         }
         func screen(primary: Bool, size: CGSize, dark: Bool = false) -> some View {
-            BreakOverlayView(isPrimary: primary, skipsArrival: true)
+            BreakOverlayView(isPrimary: primary, still: true)
                 .environment(model)
                 .frame(width: size.width, height: size.height)
                 .environment(\.colorScheme, dark ? .dark : .light)
         }
-        write("break-laptop", screen(primary: true, size: CGSize(width: 1728, height: 1117)))
-        write("break-laptop-night", screen(primary: true, size: CGSize(width: 1728, height: 1117), dark: true))
-        write("break-short", screen(primary: true, size: CGSize(width: 1280, height: 720)))
+        write("break-guided", screen(primary: true, size: CGSize(width: 1728, height: 1117)))
         write("break-second-display", screen(primary: false, size: CGSize(width: 1720, height: 720)))
-        for backdrop in [BreakBackdrop.midnight, .forest, .dusk, .ocean] {
-            model.prefs.breakBackdrop = backdrop
-            write("break-\(backdrop.rawValue)", screen(primary: true, size: CGSize(width: 1280, height: 800)))
+        for theme in BreakTheme.allCases {
+            model.engine.now = { Date.now.addingTimeInterval(-9) }
+            model.preview(theme)
+            model.engine.now = { Date.now }
+            model.engine.tick()
+            write("theme-\(theme.rawValue)", screen(primary: true, size: CGSize(width: 1440, height: 900)))
         }
 
-        // Every guide at a telling moment, its ring part way round.
-        let moments: [(GuideStyle, TimeInterval, Double)] = [
-            (.distance, 8, 0.4), (.blink, 1.6, 0.55), (.movement, 2, 0.7), (.nearFar, 5.5, 0.85),
-            (.breathe, 3.6, 0.3), (.stretch, 4.6, 0.5), (.hydrate, 4, 0.65), (.walk, 4.2, 0.9),
+        // Every guide at a telling moment, with its words.
+        let moments: [(GuideStyle, TimeInterval)] = [
+            (.distance, 8), (.blink, 1.6), (.movement, 2), (.nearFar, 5.5), (.breathe, 3.6), (.stretch, 4.6), (.hydrate, 4), (.walk, 4.2),
         ]
         for dark in [false, true] {
+            let ground = dark ? Color(hex: 0x17211C) : Color(hex: 0xDFE9FF)
             let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 0), count: 4), spacing: 0) {
                 ForEach(moments.indices, id: \.self) { index in
-                    let (style, t, progress) = moments[index]
-                    GuideInRing(style: style, elapsed: t, duration: t / progress, inks: dark ? .onDark : .onPaint)
-                        .frame(width: 380, height: 380)
-                        .padding(20)
+                    let (style, t) = moments[index]
+                    VStack(spacing: 10) {
+                        ExerciseGuideView(style: style, elapsed: t, inks: dark ? .onDark : .onLight)
+                            .frame(width: 380, height: 300)
+                        Text(CalmGuides.cue(style, at: t))
+                            .font(.heading(20))
+                            .foregroundStyle(dark ? Paint.cream : Paint.ink)
+                    }
+                    .padding(20)
                 }
             }
-            .background(dark ? Meadow.Inks.night.sky : Paint.sky)
+            .background(ground)
             write(dark ? "break-guides-night" : "break-guides", grid)
         }
     }
@@ -571,6 +580,25 @@ enum DemoMode {
 
     /// Renders every medal, light and dark, the showcase lineup large, and one award's detail,
     /// to PNGs in `-EyezenSnapshot dir`, for checking the medals without the dashboard.
+    /// The heads-up in every look, on a plain ground.
+    private static func renderHeadsUp() {
+        guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
+        let looks: [(HeadsUpLook, BreakTheme)] = HeadsUpLook.allCases.dropLast().map { ($0, .pond) } + [(.scene, .deep), (.scene, .petals), (.scene, .hills)]
+        let grid = LazyVGrid(columns: [GridItem(.fixed(400)), GridItem(.fixed(400))], spacing: 24) {
+            ForEach(looks.indices, id: \.self) { i in
+                HeadsUpView(card: HeadsUp(breakTitle: i == 5 ? "Long break" : "Break", next: "look into the distance", deadline: .now.addingTimeInterval(42),
+                                          length: 60, snoozeMinutes: i == 4 ? nil : 5, colors: looks[i].0.colors(for: looks[i].1)))
+                    .shadow(color: .black.opacity(0.25), radius: 14, y: 8)
+            }
+        }
+        .padding(30)
+        .background(Color(hex: 0x9AA79F))
+        let renderer = ImageRenderer(content: grid)
+        renderer.scale = 2
+        guard let image = renderer.cgImage, let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+        try? data.write(to: URL(fileURLWithPath: directory).appending(path: "headsup.png"))
+    }
+
     private static func renderMedals(_ model: AppModel) {
         guard let directory = UserDefaults.standard.string(forKey: "EyezenSnapshot") else { return }
         let url = URL(fileURLWithPath: directory)
@@ -584,6 +612,13 @@ enum DemoMode {
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url.appending(path: "\(name).png"))
         }
+
+        // The same medals dot by dot, for the website.
+        let medals = gallery.map { progress -> [String: Any] in
+            let drawn = MedalGrid.make(progress.award, columns: 42).rows(columns: 42)
+            return ["id": progress.award.id, "title": progress.award.title, "rule": progress.award.rule, "rows": drawn.rows, "colors": drawn.colors]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: medals, options: [.sortedKeys]) { try? data.write(to: url.appending(path: "medals.json")) }
 
         for dark in [false, true] {
             let grid = LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 12), count: 7), spacing: 18) {

@@ -126,7 +126,27 @@ enum SystemActivity {
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr
         else { return false }
-        return isRunningSomewhere(device)
+        return isRunningSomewhere(device) && othersAreHeard()
+    }
+
+    /// Whether an app other than Eyezen is sending out sound.
+    private static func othersAreHeard() -> Bool {
+        func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+            AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        }
+        var list = address(kAudioHardwarePropertyProcessObjectList)
+        var size = UInt32(0)
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &list, 0, nil, &size) == noErr, size > 0 else { return true }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &list, 0, nil, &size, &processes) == noErr else { return true }
+        return processes.contains { process in
+            var pid = pid_t(0), playing = UInt32(0)
+            var pidAddress = address(kAudioProcessPropertyPID), outputAddress = address(kAudioProcessPropertyIsRunningOutput)
+            var pidSize = UInt32(MemoryLayout<pid_t>.size), outputSize = UInt32(MemoryLayout<UInt32>.size)
+            guard AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr, pid != getpid(),
+                  AudioObjectGetPropertyData(process, &outputAddress, 0, nil, &outputSize, &playing) == noErr else { return false }
+            return playing != 0
+        }
     }
 
     private static func audioDevices() -> [AudioObjectID] {

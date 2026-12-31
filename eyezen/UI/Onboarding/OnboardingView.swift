@@ -388,8 +388,8 @@ private struct RhythmCard: View {
 private struct TryBreakStep: View {
     @State private var startedAt: Date?
     @State private var finished = false
-    @Environment(\.colorScheme) private var scheme
     private let duration: TimeInterval = 20
+    private let picture = BreakPicture(scene: .pond, length: 20)
 
     var body: some View {
         StepLayout(
@@ -397,19 +397,16 @@ private struct TryBreakStep: View {
             subtitle: "When it's time, Eyezen softly covers your screens and guides you. Look at something about 20 feet (6 m) away and let your eyes relax."
         ) {
             VStack(spacing: 12) {
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: startedAt == nil)) { context in
-                    let elapsed = startedAt.map { context.date.timeIntervalSince($0) }
-                    let done = (elapsed ?? 0) >= duration
-                    // The break screen in miniature: the far view, in a ring of twenty seconds.
-                    GuideInRing(style: .distance, elapsed: finished ? duration : elapsed, duration: duration,
-                                inks: scheme == .dark ? .onDark : .onPaint, showsCue: false)
-                        .frame(width: 232, height: 232)
-                        .onChange(of: done) { _, done in
-                            if done, !finished {
-                                withAnimation(.smooth) { finished = true; startedAt = nil }
-                            }
-                        }
-                }
+                // The break screen in miniature: still water, and the row of dots that fills as the time goes.
+                screen
+                    .frame(width: 400, height: 250)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .task(id: startedAt) {
+                        guard let startedAt else { return }
+                        try? await Task.sleep(for: .seconds(max(0, duration - Date.now.timeIntervalSince(startedAt))))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.smooth) { finished = true; self.startedAt = nil }
+                    }
 
                 ZStack {
                     if let startedAt {
@@ -442,6 +439,15 @@ private struct TryBreakStep: View {
                 startedAt = Date.now.addingTimeInterval(-7)
             }
             #endif
+        }
+    }
+
+    /// Held still before it starts, running while it does, and where it ended once it's done.
+    @ViewBuilder private var screen: some View {
+        if let startedAt {
+            DotScreen(picture: picture, began: startedAt)
+        } else {
+            DotStill(picture: picture, at: finished ? duration : 3, moves: finished)
         }
     }
 }
@@ -520,7 +526,7 @@ private struct PermissionsStep: View {
             VStack(spacing: 10) {
                 OnboardingPermissionRow(
                     symbol: "bell.badge.fill", tint: Paint.sun, title: "Notifications",
-                    detail: "A heads-up before each break, with Start now and Snooze.",
+                    detail: "To hear when you've earned an award.",
                     granted: notificationStatus == .authorized || notificationStatus == .provisional,
                     buttonTitle: notificationStatus == .denied ? "Open Settings" : "Allow"
                 ) {
@@ -534,12 +540,11 @@ private struct PermissionsStep: View {
                     }
                 }
                 OnboardingPermissionRow(
-                    symbol: "accessibility", tint: Paint.sky, title: "Accessibility",
-                    detail: "Window titles for your activity timeline, and pausing music during breaks.",
-                    granted: accessibility, buttonTitle: "Grant Access"
+                    symbol: "accessibility", tint: Paint.sky, title: Permissions.accessibilityName,
+                    detail: ["Window titles for your activity timeline, and pausing music during breaks.", Permissions.accessibilitySteps].compactMap(\.self).joined(separator: " "),
+                    granted: accessibility, buttonTitle: Permissions.accessibilitySteps == nil ? "Grant Access" : "Open Settings"
                 ) {
-                    Permissions.requestAccessibility()
-                    Permissions.openAccessibilitySettings()
+                    Permissions.askForAccessibility()
                 }
                 HStack(spacing: 14) {
                     PermissionIcon(symbol: "power", tint: Paint.leaf)
