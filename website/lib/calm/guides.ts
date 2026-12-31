@@ -82,7 +82,7 @@ const farFocus: Guide = {
   still: 8,
   cue: cueAt([[0, "Find something far away"], [7, "Let your eyes rest on it"], [14, "Soft eyes, slow breath"]]),
   draw(c, t) {
-    const sunY = -0.5 + 0.34 * ease(t / 20);
+    const sunY = -0.5 + 0.34 * ease(t / 30);
     c.each((px, py, x, y) => {
       const far = 0.02 + 0.09 * Math.sin(px * 2.3 + 0.6) + 0.04 * Math.sin(px * 5.1);
       const near = 0.5 + 0.11 * Math.sin(px * 1.6 + 2.1) + 0.04 * Math.sin(px * 3.7);

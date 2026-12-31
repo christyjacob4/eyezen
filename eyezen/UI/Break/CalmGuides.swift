@@ -136,7 +136,7 @@ nonisolated enum CalmGuides {
 
     /// Two ridges and a sun that sinks a little as you look. Only the sun moves.
     private static func distance(_ t: Double, _ u: Double) -> Shape {
-        let sunY = -0.5 + 0.34 * smooth(t / 20)
+        let sunY = -0.5 + 0.34 * smooth(t / 30)
         return { px, py, put in
             let far = 0.02 + 0.09 * sin(px * 2.3 + 0.6) + 0.04 * sin(px * 5.1)
             let near = 0.5 + 0.11 * sin(px * 1.6 + 2.1) + 0.04 * sin(px * 3.7)

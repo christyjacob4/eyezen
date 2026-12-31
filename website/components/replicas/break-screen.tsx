@@ -19,12 +19,8 @@ type BreakScreenProps = {
   /** The quiet line at the top: the clock, and which break this is. */
   clock: string;
   status: string;
-  /** Left-hand action. The real screen offers Snooze; demos may use something else. */
-  secondary: { label: string; hint?: string; onClick: () => void };
-  onSkip: () => void;
-  skipHint?: string;
-  /** Moves the keyboard to Skip, for a break the visitor started themselves. */
-  focusSkip?: boolean;
+  /** Ends it with a click anywhere, as Esc does on the real one, for a break over something else. */
+  onEnd?: () => void;
   /** Offers the scene's sound, off until it's asked for. */
   hasSound?: boolean;
   className?: string;
@@ -43,7 +39,6 @@ const sceneFor: Record<ExerciseId, string> = {
 };
 const places = { upper: "top-[17%]", middle: "top-[36%]", lower: "top-[58%]" };
 
-const button = "inline-flex h-[42px] items-center gap-2.5 rounded-[7px] px-4 text-[13.5px] whitespace-nowrap transition-opacity hover:opacity-85 pointer-coarse:h-11";
 
 /**
  * The break screen: a calm scene made of dots, all over the display. Looking into the distance has
@@ -57,18 +52,10 @@ export function BreakScreen({
   playing,
   clock,
   status,
-  secondary,
-  onSkip,
-  skipHint,
-  focusSkip = false,
+  onEnd,
   hasSound = false,
   className,
 }: BreakScreenProps) {
-  const skip = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (focusSkip) skip.current?.focus({ preventScroll: true });
-  }, [focusSkip]);
-
   const scene = ideas.find((i) => i.id === sceneFor[exercise.id])!;
   const elapsed = Math.max(0, total - remaining);
   // The countdown ticks in whole seconds. In between, the picture runs on its own clock, never more than a second ahead.
@@ -93,15 +80,25 @@ export function BreakScreen({
 
   const looking = exercise.id === "far-focus";
   const cue = cueAt(exercise.id, elapsed);
-  const paint = { background: scene.text, color: scene.ground };
 
   return (
-    <div className={cn("relative isolate overflow-hidden transition-colors duration-1000", className)} style={{ background: scene.ground, color: scene.text }}>
+    <div onClick={onEnd} className={cn("relative isolate overflow-hidden transition-colors duration-1000", className)} style={{ background: scene.ground, color: scene.text }}>
       <Picture key={scene.id} draw={draw} drawStill={drawStill} />
 
-      <div className="absolute inset-x-0 top-0 flex justify-between gap-4 px-5 pt-4 text-[13px] opacity-80 sm:px-6 sm:pt-5">
-        <p className="tabular">{clock}</p>
-        <p className="tabular">{status}</p>
+      <div className="absolute inset-x-0 top-0 flex items-center gap-4 px-5 pt-4 text-[13px] sm:px-6 sm:pt-5">
+        <p className="tabular opacity-80">{clock}</p>
+        <p className="tabular ml-auto opacity-80">{status}</p>
+        {hasSound && (
+          <button
+            type="button"
+            aria-pressed={sound}
+            onClick={() => setSound((on) => !on)}
+            className="relative rounded-[6px] px-3 py-1.5 whitespace-nowrap ring-1 ring-current/45 transition-opacity ring-inset before:absolute before:-inset-2 hover:opacity-80"
+            style={{ background: scene.ground }}
+          >
+            {sound ? "Sound off" : "Sound on"}
+          </button>
+        )}
       </div>
 
       <AnimatePresence initial={false}>
@@ -129,27 +126,12 @@ export function BreakScreen({
           </div>
         </motion.div>
       </AnimatePresence>
-      <p className="sr-only">{timeLeft(remaining)}</p>
-
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-2 px-3 pb-4 sm:gap-2.5 sm:pb-5">
-        <button type="button" onClick={secondary.onClick} className={button} style={paint}>
-          {secondary.label}
-          {secondary.hint && <Key>{secondary.hint}</Key>}
+      <p className="tabular absolute inset-x-0 bottom-[4%] text-center text-[14px]">{timeLeft(remaining)}</p>
+      {onEnd && (
+        <button type="button" onClick={onEnd} className="sr-only">
+          End the break
         </button>
-        <button ref={skip} type="button" onClick={onSkip} className={button} style={paint}>
-          Skip
-          {skipHint && <Key>{skipHint}</Key>}
-        </button>
-        {hasSound ? (
-          <button type="button" aria-pressed={sound} onClick={() => setSound((on) => !on)} className={button} style={paint}>
-            {sound ? "Sound off" : "Sound on"}
-          </button>
-        ) : (
-          <a href="/research" className={cn(button, "max-[359px]:hidden")} style={paint}>
-            Why this helps
-          </a>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -168,8 +150,4 @@ function Picture({ draw, drawStill }: { draw: (f: Field) => void; drawStill: (f:
 function timeLeft(seconds: number) {
   if (seconds < 60) return seconds === 1 ? "1 second left" : `${seconds} seconds left`;
   return `${formatClock(seconds)} left`;
-}
-
-function Key({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded-[4px] bg-current/18 px-1.5 py-px font-sans text-[11.5px] pointer-coarse:hidden">{children}</kbd>;
 }

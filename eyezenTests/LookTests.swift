@@ -10,21 +10,11 @@ struct LookTests {
     // MARK: Pictures
 
     @Test func picturesLoadAndUseOnlyKnownInks() {
-        for art in [DotArt.cat, .peekingCat, .questionCat, .faraway, .padlock] {
+        for art in [DotArt.faraway, .padlock] {
             #expect(art.rows.count > 1)
             #expect(Set(art.rows.map(\.count)).count == 1)
             #expect(Set(art.rows.joined()).isSubset(of: Set(".kcspgdy")))
         }
-    }
-
-    @Test func stampingShowsWhatsUnderneathOrClearsIt() {
-        let rows = ["kkkk", "kkkk", "kkkk"]
-        let stamped = Dots.stamp(rows, DotArt.Patch(x: 1, y: 1, rows: ["y._", "s"]))
-        #expect(stamped == ["kkkk", "kyk.", "kskk"])
-    }
-
-    @Test func aPatchThatRunsOffTheEdgeIsCutOff() {
-        #expect(Dots.stamp(["kk", "kk"], DotArt.Patch(x: 1, y: 1, rows: ["yyy", "yyy"])) == ["kk", "ky"])
     }
 
     @Test func digitsAreADotApart() {
@@ -37,7 +27,7 @@ struct LookTests {
     // MARK: The hour, a dot a minute
 
     @Test func anHourIsSixtyDotsWhateverTheRhythm() {
-        for config in [TimerConfig(focus: 20 * 60, shortBreak: 20, longBreak: 300, longBreakEvery: 3),
+        for config in [TimerConfig(focus: 20 * 60, shortBreak: 30, longBreak: 300, longBreakEvery: 3),
                        TimerConfig(focus: 25 * 60, shortBreak: 300, longBreak: 900, longBreakEvery: 4),
                        TimerConfig(focus: 180 * 60, shortBreak: 600, longBreak: nil, longBreakEvery: 1),
                        TimerConfig(focus: 60, shortBreak: 5, longBreak: nil, longBreakEvery: 1)] {
@@ -50,20 +40,20 @@ struct LookTests {
         let pomodoro = HourOfDots.minutes(TimerConfig(focus: 25 * 60, shortBreak: 300, longBreak: 900, longBreakEvery: 4))
         #expect(pomodoro.indices.filter { pomodoro[$0] } == Array(25..<30) + Array(55..<60))
         // A break too short for a dot of its own still marks its minute.
-        let eyeCare = HourOfDots.minutes(TimerConfig(focus: 20 * 60, shortBreak: 20, longBreak: 300, longBreakEvery: 3))
+        let eyeCare = HourOfDots.minutes(TimerConfig(focus: 20 * 60, shortBreak: 30, longBreak: 300, longBreakEvery: 3))
         #expect(eyeCare.indices.filter { eyeCare[$0] } == [19, 39])
     }
 
     // MARK: The exercises
 
     @Test(arguments: LookTests.styles)
-    func anExerciseIsNeverABlankScreen(style: GuideStyle) {
+    @concurrent nonisolated func anExerciseIsNeverABlankScreen(style: GuideStyle) async {
         for t in stride(from: 0.0, to: 40, by: 0.5) + [CalmGuides.stillMoment(style)] {
             #expect(dots(style, t).contains { $0.size > 0.06 }, "\(style) at \(t) seconds")
         }
     }
 
-    @Test func theEyeToFollowReachesEveryCorner() {
+    @Test @concurrent nonisolated func theEyeToFollowReachesEveryCorner() async {
         var seen: Set<String> = []
         for t in stride(from: 0.0, to: 60, by: 0.25) {
             let dot = dots(.movement, t).filter { $0.color == CalmInks.onDark.accent }
@@ -78,7 +68,7 @@ struct LookTests {
     /// A guide never jumps: a thirtieth of a second later, about as much is lit, as a share of the most it ever lights.
     /// The blink may change more as the lids snap shut, and so may the disc that shrinks to a point.
     @Test(arguments: LookTests.styles)
-    func aGuideHoldsStillFromOneFrameToTheNext(style: GuideStyle) {
+    @concurrent nonisolated func aGuideHoldsStillFromOneFrameToTheNext(style: GuideStyle) async {
         let allowed = switch style {
         case .blink: 0.12
         case .nearFar: 0.06
@@ -90,17 +80,6 @@ struct LookTests {
             let change = abs(litArea(style, t + 1 / 30) - litArea(style, t))
             #expect(change < allowed * most, "\(style) at \(t) seconds changed by \(change / most)")
         }
-    }
-
-    // MARK: The cat
-
-    @Test func theCatsEyesFollowAndShut() {
-        let left = CatEyes.stamped(look: CGPoint(x: -1, y: 0), lid: 0), right = CatEyes.stamped(look: CGPoint(x: 1, y: 0), lid: 0)
-        #expect(left != right)
-        #expect(left.joined().contains("y"))
-        let shut = CatEyes.stamped(look: .zero, lid: 1)
-        #expect(!shut.joined().contains("y"))
-        #expect(shut.map(\.count) == DotArt.peekingCat.rows.map(\.count))
     }
 
     // MARK: Inks
@@ -136,14 +115,14 @@ struct LookTests {
     // MARK: Helpers
 
     nonisolated static let styles: [GuideStyle] = [.distance, .blink, .movement, .nearFar, .breathe, .stretch, .hydrate, .walk]
-    private static let columns = 64.0
+    private nonisolated static let columns = 64.0
 
-    private func dots(_ style: GuideStyle, _ t: Double) -> [DotField.Dot] {
+    private nonisolated func dots(_ style: GuideStyle, _ t: Double) -> [DotField.Dot] {
         ExerciseGuideView.dots(style, at: t, columns: Int(Self.columns), rows: ExerciseGuideView.rows, inks: .onDark).dots
     }
 
     /// How much of the picture is lit, in cells.
-    private func litArea(_ style: GuideStyle, _ t: Double) -> Double {
+    private nonisolated func litArea(_ style: GuideStyle, _ t: Double) -> Double {
         dots(style, t).reduce(0) { $0 + Double($1.size * $1.size) }
     }
 

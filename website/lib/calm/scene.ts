@@ -1,7 +1,7 @@
 import { ease, type Field } from "@/lib/dots/field";
 
 /** Seconds: a short break, the way out of it, and a rest before a preview starts again. */
-export const BREAK = 20;
+export const BREAK = 30;
 export const LEAVE = 2.5;
 const REST = 1.5;
 
@@ -45,7 +45,7 @@ export type BreakIdea = {
   text: string;
   /** Where the words sit, so the picture can leave them room. */
   words: "middle" | "upper" | "lower";
-  /** Draws a frame of a break of any length, from 20 seconds to 15 minutes. */
+  /** Draws a frame of a break of any length, from 30 seconds to 15 minutes. */
   draw: (f: Field, m: Moment) => void;
   /** Its sound, a loop in public/sounds without its ending. The same as `id` unless it's all cues. */
   loop?: string;

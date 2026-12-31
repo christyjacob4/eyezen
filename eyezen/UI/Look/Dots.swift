@@ -30,19 +30,6 @@ enum Dots {
         return paths.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
     }
 
-    /// `top` laid over `rows` at a column and row. "." shows what's underneath and "_" clears it.
-    static func stamp(_ rows: [String], _ patch: DotArt.Patch) -> [String] {
-        guard !patch.rows.isEmpty else { return rows }
-        return rows.enumerated().map { y, row in
-            guard patch.rows.indices.contains(y - patch.y) else { return row }
-            var line = Array(row)
-            for (i, ink) in patch.rows[y - patch.y].enumerated() where ink != "." && line.indices.contains(patch.x + i) {
-                line[patch.x + i] = ink == "_" ? "." : ink
-            }
-            return String(line)
-        }
-    }
-
     /// Dot digits and a few letters, five by seven.
     static let glyphs: [Character: [String]] = [
         "0": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
@@ -73,24 +60,12 @@ enum Dots {
     }
 }
 
-/// A drawn picture, with patches for the parts that move.
+/// A drawn picture.
 struct DotArt: Decodable {
-    struct Patch: Decodable {
-        let x: Int
-        let y: Int
-        let rows: [String]
-    }
-
     let rows: [String]
-    /// The hero cat's tail through one sway, and its eye closing.
-    let tail: [Patch]?
-    let blink: [Patch]?
 
     var columns: Int { rows.first?.count ?? 1 }
 
-    static let cat = load("hero-cat")
-    static let peekingCat = load("peeking-cat")
-    static let questionCat = load("question-cat")
     static let faraway = load("faraway")
     static let padlock = load("padlock")
 
@@ -100,7 +75,7 @@ struct DotArt: Decodable {
               let art = try? JSONDecoder().decode(DotArt.self, from: data)
         else {
             assertionFailure("Missing picture \(name)")
-            return DotArt(rows: ["."], tail: nil, blink: nil)
+            return DotArt(rows: ["."])
         }
         return art
     }
@@ -276,97 +251,41 @@ extension Path {
 
 // MARK: - The meadow
 
-/// Grass in halftone, growing towards the ground, with the cat on its laptop if you like. The
-/// same scene as the top of eyezen.dev, by day or by night.
+/// Grass in halftone, growing towards the ground, for the pictures you share.
 struct Meadow: View {
     struct Inks {
         let sky: Color
         let grass: Color
         let ground: Color
-        /// Stand-ins for the cat's own inks, so it shows on this sky.
-        var cat: [Character: Color] = [:]
 
         static let day = Inks(sky: Paint.sky, grass: Paint.leaf, ground: Paint.leafDeep)
-        /// Moonlight: the same meadow in the dark, and a cat lit in blue.
-        static let night = Inks(sky: Color(hex: 0x0E1714), grass: Color(hex: 0x1B6B3E), ground: Color(hex: 0x134D2D),
-                                cat: ["k": Color(hex: 0x3A4C5E), "c": Paint.sky])
-        static let leaf = Inks(sky: Paint.leaf, grass: Paint.leafDeep, ground: Paint.leafDeep)
     }
 
     var inks: Inks = .day
     var pitch: CGFloat = 8
     /// Rows from nothing to full-sized grass.
     var fade: Double = 26
-    /// The cat's left edge as a share of the width, or nil for no cat.
-    var cat: CGFloat?
-    /// A breeze through the grass and a cat that isn't a statue. Off under Reduce Motion.
-    var moves = false
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if moves, !reduceMotion {
-            // A dozen frames a second suits dots, and costs under a tenth of one core on a laptop screen.
-            TimelineView(.animation(minimumInterval: 1 / 12)) { timeline in
-                picture(timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400))
-            }
-        } else {
-            picture(nil)
-        }
-    }
-
-    private func picture(_ time: Double?) -> some View {
-        Canvas(rendersAsynchronously: time == nil) { context, size in
+        Canvas(rendersAsynchronously: true) { context, size in
             let columns = Int((size.width / pitch).rounded(.up)) + 1
             let rows = Int((size.height / pitch).rounded(.up))
-            // Counted out from the middle, so the dots stay put as a window grows.
+            // Counted out from the middle, so both edges look alike.
             let left = size.width / 2 - CGFloat(columns / 2) * pitch
             var grass = Path(), ground = Path()
             for up in 0..<rows {
                 let grown = min(1, 1 - (Double(up) - 3) / fade)
                 guard grown > 0 else { break }
-                let share = 0.09 + 0.67 * grown * grown * (3 - 2 * grown)
+                let diameter = 0.09 + 0.67 * grown * grown * (3 - 2 * grown)
                 let y = size.height - (CGFloat(up) + 0.5) * pitch
                 for column in 0..<columns {
-                    var diameter = share
-                    if let time, share > 0.14 {
-                        diameter *= 1 + 0.5 * (Self.gust(Double(column), Double(up), time) - 0.5)
-                        diameter = min(0.94, diameter)
-                    }
                     let centre = CGPoint(x: left + CGFloat(column) * pitch, y: y)
                     if up < 3 { ground.addDot(centre, pitch * diameter) } else { grass.addDot(centre, pitch * diameter) }
                 }
             }
             context.fill(grass, with: .color(inks.grass))
             context.fill(ground, with: .color(inks.ground))
-
-            if let cat {
-                let column = ((size.width * cat - left) / pitch).rounded()
-                let origin = CGPoint(x: left + (column - 0.5) * pitch, y: size.height - CGFloat(DotArt.cat.rows.count + 2) * pitch)
-                for (ink, path) in Dots.paths(Self.pose(time), pitch: pitch, origin: origin) {
-                    context.fill(path, with: .color(inks.cat[ink] ?? Dots.paint(ink)))
-                }
-            }
         }
         .accessibilityHidden(true)
-    }
-
-    /// Slow waves of wind, from 0 to 1, crossing the grass from the left.
-    private static func gust(_ x: Double, _ y: Double, _ time: Double) -> Double {
-        let a = sin(x * 0.075 - time * 0.55 + sin(y * 0.11 + time * 0.13) * 1.3)
-        let b = sin(x * 0.031 + y * 0.09 - time * 0.34)
-        return 0.5 + 0.3 * a + 0.2 * b
-    }
-
-    /// The cat with its tail and eyelid where they are at `time`.
-    private static func pose(_ time: Double?) -> [String] {
-        let art = DotArt.cat
-        guard let time, let tails = art.tail, let blinks = art.blink, tails.count > 1, blinks.count > 1 else { return art.rows }
-        let mood = max(0, sin(time * 0.31))
-        let tail = Int(((sin(time * 1.7) * mood + 1) / 2 * Double(tails.count - 1)).rounded())
-        var rows = Dots.stamp(art.rows, tails[tail])
-        let blink = time.truncatingRemainder(dividingBy: 5.3)
-        if blink < 0.5 { rows = Dots.stamp(rows, blinks[blink < 0.1 || blink > 0.4 ? 0 : 1]) }
-        return rows
     }
 }

@@ -18,7 +18,7 @@ struct MoveToApplicationsView: View {
 
     var body: some View {
         ZStack {
-            SetupBackground(ground: .meadow(cat: false)).ignoresSafeArea()
+            Paint.ink.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image(nsImage: NSApp.applicationIconImage)
@@ -31,7 +31,7 @@ struct MoveToApplicationsView: View {
                         HStack(spacing: 7) {
                             ForEach(0..<5) { i in
                                 Circle()
-                                    .fill(Theme.text)
+                                    .fill(Paint.sun)
                                     .frame(width: 6, height: 6)
                                     .opacity(dotOpacity(i))
                                     .animation(loop, value: travel)
@@ -71,22 +71,23 @@ struct MoveToApplicationsView: View {
                 Spacer(minLength: 0)
 
                 HStack(spacing: 12) {
-                    Button("Not Now") {
+                    SetupButton(title: "Not now", isMain: false) {
                         InstallLocation.declineMove()
                         dismissWindow(id: WindowID.moveToApplications)
                         if model.prefs.needsOnboarding { model.openOnboarding() }
                     }
-                    .buttonStyle(FlatButtonStyle(kind: .paint(Paint.cream), height: 40))
                     .keyboardShortcut(.cancelAction)
 
-                    OnboardingPrimaryButton(title: moving ? "Moving…" : "Move to Applications", action: move)
+                    SetupButton(title: moving ? "Moving…" : "Move to Applications", action: move)
                         .disabled(moving)
                 }
                 .padding(.bottom, 30)
             }
             .padding(.horizontal, 32)
         }
-        .pageText()
+        .foregroundStyle(Paint.cream)
+        .environment(\.textInk, Paint.cream)
+        .preferredColorScheme(.dark)
         .frame(width: 520, height: 392)
         .task {
             #if DEBUG

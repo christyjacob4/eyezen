@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The break screen: one of the themes, all over the display. The words that say what to do leave
-/// once they've been read, and the buttons stay out of sight until the pointer moves, so there's
-/// nothing left to look at but the view.
+/// once they've been read, so there's nothing left to look at but the view, and how long is left
+/// at the bottom. There are no buttons: Esc ends a break, and S snoozes it.
 struct BreakOverlayView: View {
     let isPrimary: Bool
     /// Still renders draw the screen as it is once everything has arrived.
@@ -32,7 +32,11 @@ struct BreakOverlayView: View {
                 Color.black.opacity(currentStep?.step.exercise.guide == .breathe ? 0.5 : 0)
                     .animation(.easeInOut(duration: 1.6), value: currentStep?.index)
                 words(scene).foregroundStyle(Color(hex: UInt(scene?.text ?? Ink.cream)))
-                controls(scene)
+                Group {
+                    topLine
+                    countdown
+                }
+                .foregroundStyle(Color(hex: UInt(scene?.text ?? Ink.cream)))
             }
         }
         .ignoresSafeArea()
@@ -131,7 +135,7 @@ struct BreakOverlayView: View {
         return message.isEmpty || current.index > 0 ? current.step.exercise.instruction : message
     }
 
-    // MARK: Controls
+    // MARK: The time
 
     private func wake(for seconds: Double = 2.6) {
         awake = true
@@ -144,44 +148,30 @@ struct BreakOverlayView: View {
         }
     }
 
-    private func controls(_ scene: BreakScene?) -> some View {
-        let text = Color(hex: UInt(scene?.text ?? Ink.cream)), ground = Color(hex: UInt(scene?.ground ?? Ink.ink))
-        return VStack(spacing: 16) {
-            HStack {
-                TimelineView(.everyMinute) { context in Text(Format.time(context.date)) }
-                Spacer()
-                Text(progress)
-            }
-            .font(.system(size: 14))
-            .monospacedDigit()
-            .opacity(0.85)
+    /// The clock, and which break this is. Only while the pointer moves.
+    private var topLine: some View {
+        HStack {
+            TimelineView(.everyMinute) { context in Text(Format.time(context.date)) }
             Spacer()
-            Text(timeLeft)
-                .font(.system(size: 14))
-                .monospacedDigit()
-                .opacity(0.85)
-            HStack(spacing: 10) {
-                if engine.snoozesLeft > 0 {
-                    BreakButton(title: "Snooze \(prefs.snoozeMinutes) min", key: "S", text: ground, fill: text) { engine.snooze() }
-                        .help("Postpone this break (\(engine.snoozesLeft) left)")
-                }
-                if prefs.strictModeActive {
-                    Text("Strict mode is on").font(.system(size: 13.5)).frame(height: 42).padding(.horizontal, 10)
-                } else {
-                    BreakButton(title: "Skip", key: "esc", text: ground, fill: text) { engine.skipBreak() }
-                        .help("Skip this break")
-                }
-                if let step = currentStep?.step, !step.exercise.why.isEmpty {
-                    WhyButton(exercise: step.exercise, text: ground, fill: text)
-                }
-            }
+            Text(progress)
         }
-        .foregroundStyle(text)
+        .font(.system(size: 14))
+        .monospacedDigit()
         .padding(.horizontal, 40)
         .padding(.top, 28)
-        .padding(.bottom, 30)
-        .opacity(awake || still ? 1 : 0)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .opacity(awake || still ? 0.85 : 0)
         .animation(.easeInOut(duration: awake ? 0.4 : 1.4), value: awake)
+    }
+
+    /// Always there, under the row of dots that `BreakPicture` draws.
+    private var countdown: some View {
+        Text(timeLeft)
+            .font(.system(size: 15))
+            .monospacedDigit()
+            .padding(.bottom, 34)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .modifier(Passing(began: began, leaves: false, still: still))
     }
 
     private var progress: String {
@@ -245,67 +235,5 @@ private struct CueLine: View {
             .frame(height: 52, alignment: .top)
             .animation(.default, value: line)
         }
-    }
-}
-
-// MARK: - Buttons
-
-/// A flat button with its key beside it.
-private struct BreakButton: View {
-    let title: String
-    let key: String?
-    let text: Color
-    let fill: Color
-    let action: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 11) {
-                Text(title).font(.system(size: 13.5))
-                if let key {
-                    Text(key)
-                        .font(.system(size: 11.5))
-                        .fixedSize()
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(text.opacity(0.18), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                }
-            }
-            .foregroundStyle(text)
-            .padding(.horizontal, 16)
-            .frame(height: 42)
-            .background(fill.opacity(hovering ? 0.86 : 1), in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
-    }
-}
-
-/// "Why this helps", with the reasons and the studies in a popover.
-private struct WhyButton: View {
-    let exercise: Exercise
-    let text: Color
-    let fill: Color
-    @State private var showing = false
-
-    var body: some View {
-        BreakButton(title: "Why this helps", key: nil, text: text, fill: fill) { showing.toggle() }
-            .popover(isPresented: $showing, arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(exercise.why)
-                        .font(.system(size: 13))
-                        .fixedSize(horizontal: false, vertical: true)
-                    ForEach(exercise.citations, id: \.self) { citation in
-                        Link(citation.label, destination: citation.url)
-                            .font(.system(size: 12))
-                    }
-                }
-                .padding(16)
-                .frame(width: 340)
-            }
     }
 }

@@ -85,7 +85,7 @@ nonisolated struct DotField: Sendable {
         var color: UInt32
     }
 
-    /// Room kept clear for a guide and its words: an oval in shares of the grid, and how clear, from 0 to 1.
+    /// Room kept clear for a guide and its words, or for the time left: an oval in shares of the grid, and how clear, from 0 to 1.
     struct Quiet: Sendable {
         var x = 0.5
         var y = 0.5
@@ -98,7 +98,7 @@ nonisolated struct DotField: Sendable {
     let rows: Int
     /// Seconds, still counting after the break is done.
     var time: Double
-    var quiet: Quiet?
+    var quiet: [Quiet] = []
     private(set) var dots: [Dot] = []
 
     init(columns: Int, rows: Int, time: Double) {
@@ -111,7 +111,7 @@ nonisolated struct DotField: Sendable {
     /// Draws a dot in a cell, `size` a share of the cell. Places can fall between cells.
     mutating func dot(_ x: Double, _ y: Double, _ size: Double, _ color: UInt32) {
         var size = size
-        if let quiet, quiet.strength > 0 {
+        for quiet in quiet {
             let u = ((x + 0.5) / Double(columns) - quiet.x) / quiet.width
             let v = ((y + 0.5) / Double(rows) - quiet.y) / quiet.height
             let away = u * u + v * v

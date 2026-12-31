@@ -39,8 +39,8 @@ export const exercises: Exercise[] = [
     name: "Far Focus",
     title: "Look into the distance",
     instruction: "Find something at least 20 feet (6\u00a0m) away and let your eyes rest on it.",
-    summary: "The classic 20-20-20 look-away.",
-    seconds: 20,
+    summary: "Rest your eyes on something far away.",
+    seconds: 30,
     icon: BinocularsIcon,
   },
   {
@@ -58,7 +58,7 @@ export const exercises: Exercise[] = [
     title: "Follow the dot",
     instruction: "Keep your head still and follow the dot with just your eyes: left, right, up, down.",
     summary: "Left, right, up, down and across.",
-    seconds: 24,
+    seconds: 30,
     icon: ArrowAllDirectionIcon,
   },
   {
@@ -67,7 +67,7 @@ export const exercises: Exercise[] = [
     title: "Near and far",
     instruction: "Hold up a thumb about 10\u00a0in (25\u00a0cm) away. Focus on it, then on something far. Switch with the guide.",
     summary: "Alternate between close and distant points.",
-    seconds: 24,
+    seconds: 30,
     icon: CenterFocusIcon,
   },
   {

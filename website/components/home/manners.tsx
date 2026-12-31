@@ -56,7 +56,7 @@ export function Manners() {
               </ProductScope>
             </div>
             <Words title="Snooze, within limits">
-              You choose how many. Strict mode takes Skip away too.
+              You choose how many. With strict mode, breaks can&rsquo;t be skipped either.
             </Words>
           </article>
 

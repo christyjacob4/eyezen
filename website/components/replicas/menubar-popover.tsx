@@ -53,7 +53,7 @@ export function MenubarPopover({ remaining, total, paused, breakAt, onTogglePaus
       <div className="flex items-center justify-between">
         <span className="flex h-7 items-baseline gap-1.5 pl-1">
           <span className="app-title text-[20px] leading-7">Eye Care</span>
-          <span className="tabular text-[12px] text-ink/84">20m/20s</span>
+          <span className="tabular text-[12px] text-ink/84">20m/30s</span>
           <Icon icon={ArrowDown01Icon} size={12} strokeWidth={2.4} className="translate-y-0.5 text-ink/84" />
         </span>
         <div className="flex text-ink/84" aria-hidden>

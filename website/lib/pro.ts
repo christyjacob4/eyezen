@@ -3,7 +3,7 @@ import { site } from "@/lib/site";
 
 /** What stays free, with no time limit. */
 export const freeFeatures = [
-  "Timer and breaks: Eye Care (20-20-20), Pomodoro and Deep Work",
+  "Timer and breaks: Eye Care, Pomodoro and Deep Work",
   "The Still water break screen, with its sound",
   "Guided eye exercises",
   "Smart Pause",

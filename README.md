@@ -8,7 +8,7 @@ Eyezen is a menu bar app for macOS. It reminds you to look away from the screen,
 
 ## Features
 
-- **Break reminders** on the rhythm you choose: Eye Care (the 20-20-20 rule plus an hourly rest), Pomodoro, Deep Work or Custom.
+- **Break reminders** on the rhythm you choose: Eye Care (20 minutes, then 30 seconds looking far away, and 5 minutes every hour), Pomodoro, Deep Work or Custom.
 - **Guided eye exercises** sized to each break and based on [published research](docs/RESEARCH.md).
 - **Smart pause** during calls, games and fullscreen apps, and while you're away. Any macOS Focus can pause Eyezen or switch its rhythm.
 - **Time tracking** by app, website and Claude Code session, with a dashboard and CSV or JSON export.

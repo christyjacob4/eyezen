@@ -22,7 +22,7 @@ export default function NotFound() {
               Nothing to look at here
             </h1>
             <p className="mt-6 max-w-[30em] text-[clamp(18px,1.4vw,22px)] leading-[1.42] text-ink/80">
-              This page doesn&rsquo;t exist. Since you&rsquo;ve stopped anyway, give your eyes 20 seconds on something far away, then head back.
+              This page doesn&rsquo;t exist. Since you&rsquo;ve stopped anyway, give your eyes 30 seconds on something far away, then head back.
             </p>
             <Cta href="/" className="mt-8">
               Back to Eyezen

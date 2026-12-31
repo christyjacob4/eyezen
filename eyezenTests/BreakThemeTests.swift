@@ -69,10 +69,10 @@ struct BreakThemeTests {
     // MARK: Scenes
 
     /// Laptop, tall and very wide.
-    private static let grids = [(182, 114), (90, 150), (300, 110)]
+    private nonisolated static let grids = [(182, 114), (90, 150), (300, 110)]
 
     @Test(arguments: BreakTheme.scenes)
-    func aSceneFillsTheScreenForAsLongAsItLasts(theme: BreakTheme) throws {
+    @concurrent nonisolated func aSceneFillsTheScreenForAsLongAsItLasts(theme: BreakTheme) async throws {
         let scene = try #require(BreakScene.scene(theme))
         for (columns, rows) in Self.grids {
             for (t, length) in [(6.0, 20.0), (19, 20), (10, 900), (450, 900), (899, 900)] {
@@ -86,7 +86,7 @@ struct BreakThemeTests {
 
     /// Nothing jumps: from one frame to the next, the picture changes by very little of the most it ever lights.
     @Test(arguments: BreakTheme.scenes)
-    func aSceneMovesSoftly(theme: BreakTheme) throws {
+    @concurrent nonisolated func aSceneMovesSoftly(theme: BreakTheme) async throws {
         let scene = try #require(BreakScene.scene(theme))
         func lit(_ t: Double) -> Double { draw(scene, 182, 114, t, 20).reduce(0) { $0 + Double($1.size * $1.size) } }
         let most = stride(from: 3.0, to: 20, by: 1).map(lit).max() ?? 0
@@ -96,7 +96,7 @@ struct BreakThemeTests {
     }
 
     @Test(arguments: BreakTheme.scenes)
-    func aSceneArrivesAndLeavesLikeADimmer(theme: BreakTheme) throws {
+    @concurrent nonisolated func aSceneArrivesAndLeavesLikeADimmer(theme: BreakTheme) async throws {
         let scene = try #require(BreakScene.scene(theme))
         #expect(draw(scene, 182, 114, 0, 20).isEmpty)
         #expect(draw(scene, 182, 114, 22.5, 20).isEmpty)
@@ -116,7 +116,7 @@ struct BreakThemeTests {
 
     /// Every loop goes round without a click, and nothing in it is loud enough to hurt with headphones on.
     @Test(arguments: BreakTheme.scenes)
-    func aSceneIsGentleOnTheEars(theme: BreakTheme) throws {
+    @concurrent nonisolated func aSceneIsGentleOnTheEars(theme: BreakTheme) async throws {
         let scene = try #require(BreakScene.scene(theme))
         for name in [scene.loop, scene.tone.rawValue] {
             let url = try #require(Bundle.main.url(forResource: name, withExtension: "m4a"))
@@ -149,19 +149,20 @@ struct BreakThemeTests {
 
     // MARK: Sound
 
-    /// Plays the pond, too quietly to hear: its loop, a drop or two, then another scene, then nothing.
-    @Test func aSceneIsHeardUntilItEnds() async throws {
+    /// Plugging headphones in stops the engine, which mustn't leave the rest of the break silent.
+    @Test func aSceneCarriesOnWhenTheOutputChanges() async throws {
         let sound = SceneSound()
         guard sound.hasOutput else { return } // Some test machines have no sound.
-        sound.start(.pond, volume: 0.0005, began: .now)
-        for _ in 0..<80 where sound.cuesPlayed < 2 { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(sound.isPlaying)
-        #expect(sound.cuesPlayed >= 2)
         sound.start(.breath, volume: 0.0005, began: .now)
-        for _ in 0..<40 where !sound.isPlaying { try await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<80 where !sound.isPlaying { try await Task.sleep(for: .milliseconds(50)) }
         #expect(sound.isPlaying)
-        sound.stop(over: 0.2)
-        for _ in 0..<40 where sound.isPlaying { try await Task.sleep(for: .milliseconds(100)) }
+        sound.engine.stop()
+        #expect(!sound.isPlaying)
+        for _ in 0..<80 where !sound.isPlaying { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(sound.isPlaying)
+        // And once the break is over, it stays quiet.
+        sound.stop(over: 0)
+        try await Task.sleep(for: .milliseconds(400))
         #expect(!sound.isPlaying)
     }
 
@@ -247,13 +248,13 @@ struct BreakThemeTests {
 
     @Test func aGuideHasTheMiddleToItself() {
         var field = DotField(columns: 100, rows: 60, time: 5)
-        field.quiet = DotField.Quiet(strength: 1)
+        field.quiet = [DotField.Quiet(strength: 1)]
         for y in 0..<60 { for x in 0..<100 { field.dot(Double(x), Double(y), 0.5, Ink.cream) } }
         #expect(!field.dots.contains { abs($0.x - 50) < 10 && abs($0.y - 30) < 8 })
         #expect(field.dots.contains { $0.x < 5 && $0.size == 0.5 })
     }
 
-    private func draw(_ scene: BreakScene, _ columns: Int, _ rows: Int, _ t: Double, _ length: Double) -> [DotField.Dot] {
+    private nonisolated func draw(_ scene: BreakScene, _ columns: Int, _ rows: Int, _ t: Double, _ length: Double) -> [DotField.Dot] {
         var field = DotField(columns: columns, rows: rows, time: t)
         scene.draw(&field, BreakScene.Moment(t: t, length: length))
         return field.dots

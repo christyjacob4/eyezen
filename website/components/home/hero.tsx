@@ -19,7 +19,7 @@ export function Hero() {
           Give your eyes somewhere to go
         </h1>
         <p className="mt-6 max-w-[33em] text-[clamp(17px,1.35vw,21px)] leading-[1.42] text-cream/85 text-pretty">
-          Every 20 minutes, Eyezen gets you to look up, stretch and relax your eyes. It takes 20 seconds, and it soon becomes a healthy habit.
+          Every 20 minutes, Eyezen gets you to look up, stretch and relax your eyes. It takes 30 seconds, and it soon becomes a healthy habit.
         </p>
         <DownloadCta tone="sky" className="mt-8 self-start" />
       </div>

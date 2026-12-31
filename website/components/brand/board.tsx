@@ -182,7 +182,7 @@ function TypePanel({ d }: { d: Direction }) {
     <Panel title="Type">
       <p className="brand-display text-[clamp(34px,4.4vw,52px)] leading-[1.02] text-foreground">Look up. Your eyes will thank you.</p>
       <p className="mt-4 max-w-[52ch] text-[15.5px] leading-relaxed text-muted-foreground">
-        Every twenty minutes, look at something twenty feet away for twenty seconds. Eyezen keeps the rhythm and steps aside
+        Every twenty minutes, look at something twenty feet away for thirty seconds. Eyezen keeps the rhythm and steps aside
         when you&apos;re on a call.
       </p>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-primary-ink">

@@ -25,7 +25,7 @@ export function BreakSettings() {
       <Row title="Long breaks" detail="Stretch, hydrate or walk">
         <Switch label="Long breaks" checked={longBreaks} onChange={setLongBreaks} />
       </Row>
-      <Row title="Strict mode" detail={strict ? "Skip is hidden during breaks" : "Breaks can be skipped"}>
+      <Row title="Strict mode" detail={strict ? "Breaks run to the end" : "Press Esc to end a break"}>
         <Switch label="Strict mode" checked={strict} onChange={setStrict} />
       </Row>
     </div>
