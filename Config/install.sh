@@ -44,7 +44,7 @@ clean() {
 
 # Everything is in here, so nothing runs if the download of this file is cut short.
 main() {
-  [ "$(uname -s)" = Darwin ] || fail "Eyezen runs on macOS only."
+  [ "$(uname -s)" = Darwin ] || fail "Eyezen is only for macOS right now. Windows and Linux are coming soon."
   [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ] || fail "Eyezen needs macOS 26 Tahoe or later."
 
   trap clean EXIT

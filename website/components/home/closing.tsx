@@ -46,10 +46,6 @@ export function Closing({ aboutPro = true }: { aboutPro?: boolean }) {
           <ul className="mt-8 space-y-2 text-[16.5px]">
             <li className="flex items-start gap-2.5">
               <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
-              Paste it in Terminal, and Eyezen installs and opens by itself
-            </li>
-            <li className="flex items-start gap-2.5">
-              <Icon icon={Tick02Icon} size={18} strokeWidth={2} className="mt-[3px] shrink-0" />
               <span>
                 Free to use. Pro is {site.pro.price}, once, if you want it.
                 {aboutPro && (

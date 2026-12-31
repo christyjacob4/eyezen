@@ -33,7 +33,7 @@ export function Faq({ items, title = "Good questions" }: { items: Question[]; ti
               className="group rounded-[9px] bg-cream transition-colors duration-200 data-[state=open]:bg-ink data-[state=open]:text-cream"
             >
               <Accordion.Header>
-                <Accordion.Trigger className="flex min-h-[74px] w-full items-center justify-between gap-6 rounded-[9px] px-5 py-4 text-left text-[19px] leading-snug sm:px-7 sm:text-[20px]">
+                <Accordion.Trigger className="flex min-h-[74px] w-full items-center justify-between gap-6 rounded-[9px] px-5 py-4 text-left text-[19px] leading-snug focus-visible:-outline-offset-6 sm:px-7 sm:text-[20px]">
                   {item.q}
                   <Icon icon={PlusSignIcon} size={22} strokeWidth={1.6} className="group-data-[state=open]:hidden" />
                   <Icon icon={MinusSignIcon} size={22} strokeWidth={1.6} className="hidden group-data-[state=open]:block" />

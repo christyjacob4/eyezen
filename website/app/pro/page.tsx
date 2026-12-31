@@ -70,9 +70,9 @@ export default function ProPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {site.pro.checkout ? <BuyCta tone="ink" /> : <BuyCta />}
-              <CopyCommand tone="line" />
+              <CopyCommand />
             </div>
-            <p className="mt-3.5 text-[16px] text-ink/80">Your first week is free. Paste the line in Terminal to start it.</p>
+            <p className="mt-3.5 text-[16px] text-ink/80">Your first week is free.</p>
           </div>
           <figure className="mx-auto w-full max-w-[540px] self-end">
             <figcaption className="sr-only">Settings › Eyezen Pro in the app, where you paste your key.</figcaption>
