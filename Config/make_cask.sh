@@ -29,6 +29,20 @@ cask "eyezen" do
   depends_on macos: :tahoe
 
   app "Eyezen.app"
+CASK
+
+# macOS refuses to open a download Apple hasn't notarized. Without the mark that says it was downloaded, it opens.
+# This runs before the app is moved to Applications, where Homebrew may not be allowed to change it.
+if [[ "$NOTARIZED" != "true" ]]; then
+  cat <<'CASK'
+
+  preflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}/Eyezen.app"]
+  end
+CASK
+fi
+
+cat <<'CASK'
 
   uninstall quit: "orionlabs.work.eyezen"
 
@@ -45,9 +59,8 @@ if [[ "$NOTARIZED" != "true" ]]; then
   cat <<'CASK'
 
   caveats <<~EOS
-    This build of Eyezen isn't notarized by Apple yet. The first time you open it,
-    macOS will refuse; open System Settings › Privacy & Security and click
-    "Open Anyway" next to Eyezen. You only need to do this once.
+    Eyezen isn't notarized by Apple yet, so macOS would refuse to open it. This cask
+    removes the mark macOS puts on downloads, so Eyezen opens without Apple's check.
   EOS
 CASK
 fi

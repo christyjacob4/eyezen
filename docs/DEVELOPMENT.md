@@ -87,7 +87,7 @@ To release: on the source repo's Releases page, click **Draft a new release**, c
 
 1. Checks the tag looks like `v1.2.3` and that `RELEASES_TOKEN` and `HOMEBREW_TAP_DEPLOY_KEY` really work, and stops with a clear error if not.
 2. Builds `Eyezen.dmg` with `Config/package.sh` (version from the tag, build number from the run number).
-3. Attaches it to the release in this private repo.
+3. Attaches it to the release in this repo.
 4. Publishes it to the public [`christyjacob4/eyezen-releases`](https://github.com/christyjacob4/eyezen-releases), which is what the website's Download button (`/releases/latest/download/Eyezen.dmg`) points at.
 5. Writes the cask with `Config/make_cask.sh` into [`christyjacob4/homebrew-eyezen`](https://github.com/christyjacob4/homebrew-eyezen) (and retires the old `librelook` cask), which is what `brew install --cask christyjacob4/eyezen/eyezen` installs.
 
@@ -102,7 +102,7 @@ Repository secrets (Settings > Secrets and variables > Actions on the source rep
 | `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD` | Optional but needed for a smooth install. A Developer ID Application certificate (Apple Developer Program, $99 a year): create it at developer.apple.com > Certificates, install it, export it from Keychain Access as a `.p12` with a password, then `base64 -i cert.p12 \| pbcopy` for the secret. Without it builds are ad-hoc signed. |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | Optional, goes with the certificate. Your Apple ID email, the 10-character Team ID (developer.apple.com > Membership), and an app-specific password made at account.apple.com > Sign-In and Security. Together they notarize the build. |
 
-Without the Apple secrets the first release still works, but macOS blocks the app on first open until the user clicks **Open Anyway** in System Settings > Privacy & Security. The cask prints that as a caveat, and once builds are notarized it drops it by itself.
+Without the Apple secrets the first release still works, but macOS blocks the app on first open until the user clicks **Open Anyway** in System Settings > Privacy & Security. The cask avoids that by removing the download mark (`com.apple.quarantine`) before it installs the app, and says so when it does. Once builds are notarized, it stops doing both by itself.
 
 To check buying Pro in Dodo's test mode, buy it from the local site with a test card, then run `DodoTestModeTests` with the key (the file says how).
 

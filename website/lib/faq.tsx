@@ -24,8 +24,8 @@ export const questions: Question[] = [
         <a href={site.releases} target="_blank" rel="noreferrer">
           latest release
         </a>{" "}
-        and drag Eyezen to Applications. Builds aren&apos;t notarized yet, so the first time you open it, go to System Settings ›
-        Privacy &amp; Security and click Open Anyway next to Eyezen.
+        and drag Eyezen to Applications. Eyezen isn&apos;t notarized by Apple yet, so if you download it yourself, macOS will stop
+        it the first time. Go to System Settings › Privacy &amp; Security and click Open Anyway next to Eyezen.
       </>
     ),
   },
