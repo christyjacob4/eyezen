@@ -42,7 +42,7 @@ struct EyezenApp: App {
         }
 
         Window("Welcome to Eyezen", id: WindowID.onboarding) {
-            OnboardingView(step: Self.initialOnboardingStep)
+            OnboardingView(path: OnboardingPath(step: Self.initialOnboardingStep))
                 .environment(model)
         }
         .windowStyle(.hiddenTitleBar)
@@ -81,6 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !SharedModelContainer.isRunningTests else { return }
         AppModel.shared.launch()
         observeWindows()
+    }
+
+    /// Quitting takes the windows down too, which isn't the same as someone closing the welcome.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if !SharedModelContainer.isRunningTests { AppModel.shared.isQuitting = true }
+        return .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) {

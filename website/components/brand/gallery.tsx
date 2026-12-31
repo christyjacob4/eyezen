@@ -168,7 +168,7 @@ export function PaletteGallery() {
 
 const TYPE_ROLES: { role: FontRole; title: string; sample: string }[] = [
   { role: "display", title: "Headlines", sample: "Look up. Rest your eyes." },
-  { role: "body", title: "Text", sample: "Every twenty minutes, look at something twenty feet away for twenty seconds. Eyezen keeps the rhythm." },
+  { role: "body", title: "Text", sample: "Every twenty minutes, look at something twenty feet away for thirty seconds. Eyezen keeps the rhythm." },
   { role: "mono", title: "Numbers", sample: "12:34  20:00  0O 1lI" },
 ];
 

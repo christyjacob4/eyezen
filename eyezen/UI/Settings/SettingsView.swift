@@ -237,7 +237,7 @@ private struct TimerPane: View {
                     SliderRow(title: "Focus", value: $prefs.customFocusMinutes, range: 5...120, step: 5) {
                         "\(Int($0)) min"
                     }
-                    SliderRow(title: "Break", value: $prefs.customBreakSeconds, range: 10...900, step: 10) {
+                    SliderRow(title: "Break", value: $prefs.customBreakSeconds, range: Exercise.shortest...900, step: 10) {
                         Format.duration($0, showSeconds: true)
                     }
                     Toggle("Long breaks", isOn: $prefs.customLongBreaksEnabled)
@@ -262,7 +262,7 @@ private struct TimerPane: View {
                         ForEach(FocusMode.allCases) { mode in
                             let locked = mode == .custom && !prefs.proUnlocked
                             ModeCard(mode: mode, selected: prefs.activeMode == mode, locked: locked,
-                                     customConfig: TimerConfig(focus: prefs.customFocusMinutes * 60, shortBreak: prefs.customBreakSeconds,
+                                     customConfig: TimerConfig(focus: prefs.customFocusMinutes * 60, shortBreak: max(Exercise.shortest, prefs.customBreakSeconds),
                                                                longBreak: nil, longBreakEvery: 4)) {
                                 if locked { model.openSettings(.pro) } else { prefs.mode = mode }
                             }
@@ -474,6 +474,8 @@ struct SliderRow: View {
 // MARK: - About
 
 private struct AboutPane: View {
+    @Environment(AppModel.self) private var model
+
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -512,6 +514,7 @@ private struct AboutPane: View {
             }
 
             Section {
+                Button("Take the welcome tour") { model.openOnboarding() }.buttonStyle(.link).foregroundStyle(Theme.accent)
                 Link("eyezen.dev", destination: URL(string: "https://eyezen.dev")!).buttonStyle(.link).foregroundStyle(Theme.accent)
                 Link("Report an issue", destination: URL(string: "https://github.com/christyjacob4/eyezen-releases/issues")!).buttonStyle(.link).foregroundStyle(Theme.accent)
             } footer: {

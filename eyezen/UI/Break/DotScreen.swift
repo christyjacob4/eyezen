@@ -43,9 +43,14 @@ nonisolated struct BreakPicture: Sendable {
                 moment.arrive = 1
                 field.time = moment.t
             }
-            field.quiet = presence > 0 ? DotField.Quiet(strength: 0.94 * presence) : nil
+            if presence > 0 { field.quiet.append(DotField.Quiet(strength: 0.94 * presence)) }
+            let size = (width: Double(field.columns) * pitch, height: Double(field.rows) * pitch)
+            if showsGuides, isScreen(field, pitch) {
+                // Behind the time left and its dots.
+                field.quiet.append(DotField.Quiet(y: 1 - 54 / size.height, width: 260 / size.width, height: 78 / size.height, strength: 0.92 * smooth(t / 3)))
+            }
             scene.draw(&field, moment)
-            field.quiet = nil
+            field.quiet = []
         }
         guard showsGuides else { return }
         if let guide, presence > 0.02 {
@@ -57,11 +62,14 @@ nonisolated struct BreakPicture: Sendable {
         drawTime(t, pitch: pitch, in: &field)
     }
 
+    /// A real screen, not a miniature of one.
+    private func isScreen(_ field: DotField, _ pitch: Double) -> Bool { Double(field.rows) * pitch > 500 }
+
     /// Twenty small dots, low in the middle, that fill as the break goes.
     private func drawTime(_ t: Double, pitch: Double, in field: inout DotField) {
         let count = 20, gap = 2.0, rows = Double(field.rows)
-        // On a real screen, above the time left and the buttons. In miniature there's nothing under it.
-        let below = rows * pitch > 500 ? max(140 / pitch, rows * 0.115) : rows * 0.115
+        // On a real screen, just above the time left. In miniature there's nothing under it.
+        let below = isScreen(field, pitch) ? 76 / pitch : rows * 0.115
         let left = ((Double(field.columns) - Double(count - 1) * gap) / 2).rounded(), low = (rows - below).rounded()
         let dim = smooth(t / 3), filled = min(1, t / max(length, 0.1)) * Double(count)
         for i in 0..<count {

@@ -176,7 +176,7 @@ struct PreferencesTests {
     }
 
     @Test func modeLabels() {
-        #expect(TimerConfig.preset(.eyeCare)?.shortLabel == "20m/20s")
+        #expect(TimerConfig.preset(.eyeCare)?.shortLabel == "20m/30s")
         #expect(TimerConfig.preset(.pomodoro)?.shortLabel == "25m/5m")
     }
 

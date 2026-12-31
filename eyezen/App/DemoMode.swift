@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 /// `medalrender` draws every medal (light and dark), the showcase lineup and an award's detail to PNGs there.
 /// `-EyezenSettingsPane general|timer|breaks|smartPause|activity|pro|about` picks the pane for `settings`.
 /// `-EyezenProAccess free|trial|licensed` shows Eyezen Pro locked, mid-trial (the default) or unlocked.
-/// `-EyezenOnboardingStep 0…6` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
+/// `firstrun` launches as if Eyezen had never been opened. `-EyezenOnboardingStep 0…3` opens onboarding at a step; `-EyezenDMGBackground path` feeds the install preview.
 /// `-EyezenDaysAgo 5` opens the dashboard on an earlier day.
 /// `panel` runs the timer a few minutes in and shows the menu bar panel in a window, for snapshots.
 /// `menubarrender` draws the menu bar item in each state to PNGs in `-EyezenSnapshot dir`, without the screen.
@@ -31,7 +31,7 @@ enum DemoMode {
         let name = "eyezen.demo"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
-        defaults.set(Preferences.currentOnboardingVersion, forKey: Preferences.Key.onboardingVersion.rawValue)
+        if target != "firstrun" { defaults.set(Preferences.currentOnboardingVersion, forKey: Preferences.Key.onboardingVersion.rawValue) }
         defaults.set(false, forKey: Preferences.Key.globalShortcutsEnabled.rawValue)
         // Never trigger browser Automation prompts from demo runs.
         defaults.set(false, forKey: Preferences.Key.trackBrowserTabs.rawValue)

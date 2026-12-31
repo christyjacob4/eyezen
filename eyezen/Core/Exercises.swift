@@ -11,6 +11,9 @@ struct Citation: Hashable, Sendable {
 }
 
 struct Exercise: Identifiable, Hashable, Sendable {
+    /// No exercise is over in less than this, and so no break is either.
+    nonisolated static let shortest: TimeInterval = 30
+
     enum Focus: String, Sendable { case eyes, body }
 
     let id: String
@@ -21,8 +24,6 @@ struct Exercise: Identifiable, Hashable, Sendable {
     let focus: Focus
     /// Comfortable length on its own.
     let idealSeconds: TimeInterval
-    /// Shortest length that still makes sense.
-    let minimumSeconds: TimeInterval
     /// Plain-language "why", honest about the strength of evidence.
     let why: String
     let citations: [Citation]
@@ -36,8 +37,7 @@ enum ExerciseLibrary {
         symbol: "mountain.2",
         guide: .distance,
         focus: .eyes,
-        idealSeconds: 20,
-        minimumSeconds: 10,
+        idealSeconds: 30,
         why: "Distance vision relaxes the focusing muscle that works hard during screen time. In a two-week study, 20-20-20 reminders reduced eye-strain and dry-eye symptoms.",
         citations: [
             Citation(label: "Talens-Estarelles et al., Contact Lens & Anterior Eye (2023)",
@@ -53,7 +53,6 @@ enum ExerciseLibrary {
         guide: .blink,
         focus: .eyes,
         idealSeconds: 30,
-        minimumSeconds: 12,
         why: "We blink less, and less completely, at screens. Blinking exercises reduced incomplete blinks and dry-eye symptoms; 15 close-squeeze-open cycles worked best.",
         citations: [
             Citation(label: "Wolffsohn et al., Contact Lens & Anterior Eye (2025)",
@@ -71,7 +70,6 @@ enum ExerciseLibrary {
         guide: .movement,
         focus: .eyes,
         idealSeconds: 30,
-        minimumSeconds: 16,
         why: "Breaks the fixed stare of screen work and gently moves the muscles around your eyes. It's a relaxation technique; it won't change your prescription.",
         citations: []
     )
@@ -84,7 +82,6 @@ enum ExerciseLibrary {
         guide: .nearFar,
         focus: .eyes,
         idealSeconds: 30,
-        minimumSeconds: 16,
         why: "Switching focus distance exercises accommodation, the eye's ability to refocus, which tires during long periods of close work.",
         citations: []
     )
@@ -97,7 +94,6 @@ enum ExerciseLibrary {
         guide: .breathe,
         focus: .eyes,
         idealSeconds: 30,
-        minimumSeconds: 15,
         why: "Darkness and warmth for tired eyes, plus slow breathing. Evidence is mostly anecdotal, but it's a calming reset.",
         citations: []
     )
@@ -110,7 +106,6 @@ enum ExerciseLibrary {
         guide: .stretch,
         focus: .body,
         idealSeconds: 60,
-        minimumSeconds: 30,
         why: "Short breaks reliably boost energy and reduce fatigue. Moving your body adds to the effect.",
         citations: [
             Citation(label: "Albulescu et al., PLOS ONE meta-analysis (2022)",
@@ -126,7 +121,6 @@ enum ExerciseLibrary {
         guide: .hydrate,
         focus: .body,
         idealSeconds: 45,
-        minimumSeconds: 20,
         why: "A reason to stand up and look further than your screen. Staying hydrated also helps keep eyes comfortable.",
         citations: []
     )
@@ -139,7 +133,6 @@ enum ExerciseLibrary {
         guide: .walk,
         focus: .body,
         idealSeconds: 120,
-        minimumSeconds: 30,
         why: "Longer breaks help you recover from demanding work more than micro-breaks alone.",
         citations: [
             Citation(label: "Albulescu et al., PLOS ONE meta-analysis (2022)",
@@ -211,11 +204,11 @@ enum BreakPlanner {
             // Long break: far focus, one rotating eye exercise, then body movement filling the rest.
             var eyePicks: [Exercise] = farEnabled ? [ExerciseLibrary.farFocus] : []
             if !others.isEmpty { eyePicks.append(others[(rotation % others.count + others.count) % others.count]) }
-            for e in eyePicks where budget >= e.minimumSeconds {
+            for e in eyePicks where budget >= Exercise.shortest {
                 picks.append(e)
                 budget -= e.idealSeconds
             }
-            for e in body where budget >= e.minimumSeconds {
+            for e in body where budget >= Exercise.shortest {
                 picks.append(e)
                 budget -= e.idealSeconds
             }
@@ -225,25 +218,28 @@ enum BreakPlanner {
                 let e = eyeExercise(offset)
                 offset += 1
                 if picks.contains(e) { continue }
-                if picks.isEmpty || budget >= e.minimumSeconds {
+                if picks.isEmpty || budget >= Exercise.shortest {
                     picks.append(e)
                     budget -= e.idealSeconds
                 }
-            } while budget >= 12 && offset < eyes.count * 2
+            } while budget >= Exercise.shortest && offset < eyes.count * 2
         }
 
         return BreakPlan(kind: kind, duration: duration, steps: fit(picks, into: duration))
     }
 
-    /// Lays out exercises back to back, scaling them so they exactly fill `duration`.
+    /// Lays out exercises back to back so they exactly fill `duration`. Whatever is left once each has its
+    /// shortest goes to the ones that like to be longer, or to all of them alike.
     static func fit(_ exercises: [Exercise], into duration: TimeInterval) -> [BreakStep] {
         guard !exercises.isEmpty, duration > 0 else { return [] }
         let ideal = exercises.reduce(0) { $0 + $1.idealSeconds }
-        let scale = duration / ideal
+        let shortest = min(Exercise.shortest, duration / Double(exercises.count))
+        let spare = duration - shortest * Double(exercises.count), wanted = ideal - shortest * Double(exercises.count)
         var steps: [BreakStep] = []
         var cursor: TimeInterval = 0
         for (i, e) in exercises.enumerated() {
-            let length = i == exercises.count - 1 ? duration - cursor : (e.idealSeconds * scale).rounded()
+            let share = duration >= ideal ? e.idealSeconds * duration / ideal : shortest + (e.idealSeconds - shortest) * spare / wanted
+            let length = i == exercises.count - 1 ? duration - cursor : share.rounded()
             steps.append(BreakStep(exercise: e, start: cursor, duration: max(1, length)))
             cursor += length
         }

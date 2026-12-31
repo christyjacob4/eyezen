@@ -218,11 +218,6 @@ enum Permissions {
         open("x-apple.systempreferences:com.apple.Focus-Settings.extension")
     }
 
-    /// System Settings › Menu Bar, where macOS 26 can hide third-party menu bar items.
-    static func openMenuBarSettings() {
-        open("x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")
-    }
-
     private static func open(_ string: String) {
         if let url = URL(string: string) { NSWorkspace.shared.open(url) }
     }

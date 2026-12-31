@@ -31,8 +31,8 @@ export const questions: Question[] = [
     q: "What is the 20-20-20 rule?",
     a: (
       <>
-        Every 20 minutes, look at something about 20 feet (6 metres) away for 20 seconds. Eyezen keeps count for you. The{" "}
-        <Link href="/research">research</Link> is worth a look too.
+        Every 20 minutes, look at something about 20 feet (6 metres) away for 20 seconds. Eyezen gives you 30, and 5 minutes every
+        hour to get up and move. The <Link href="/research">research</Link> is worth a look too.
       </>
     ),
   },

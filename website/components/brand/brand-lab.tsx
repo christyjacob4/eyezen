@@ -406,7 +406,7 @@ function ColourTab({ dark }: { dark: boolean }) {
 
 const SAMPLES: Record<FontRole, { label: string; text: string; size: number }> = {
   display: { label: "Headlines", text: "Look up. Rest your eyes.", size: 23 },
-  body: { label: "Text", text: "Every twenty minutes, look at something twenty feet away for twenty seconds.", size: 13.5 },
+  body: { label: "Text", text: "Every twenty minutes, look at something twenty feet away for thirty seconds.", size: 13.5 },
   mono: { label: "Numbers", text: "12:34  0O 1lI 5S", size: 17 },
 };
 

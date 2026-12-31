@@ -11,7 +11,7 @@ struct ExerciseGuideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Rows of dots from top to bottom, so it stays a picture made of dots at any size.
-    static let rows = 48
+    nonisolated static let rows = 48
 
     var body: some View {
         Canvas { context, size in

@@ -8,25 +8,9 @@ struct ExercisesView: View {
             title: "Exercises",
             subtitle: "Short, research-informed routines Eyezen guides you through during breaks. Try any of them now."
         ) {
-            evidenceNote
             group("For your eyes", ExerciseLibrary.eyeExercises)
             group("For the rest of you, in long breaks", ExerciseLibrary.bodyExercises)
         }
-    }
-
-    private var evidenceNote: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("What the research says")
-                    .title(17)
-                Text("Regular breaks and blinking exercises have modest but real evidence for easing eye strain and dry eye. 20-second breaks alone may not be enough, which is why Eyezen adds a longer rest every hour. Eye-movement drills and palming are relaxation techniques; they won't change your prescription. If symptoms persist, see an optometrist.")
-                    .font(.system(size: 12.5))
-                    .lineSpacing(2)
-                    .foregroundStyle(.soft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .card(padding: 18)
     }
 
     private func group(_ title: String, _ exercises: [Exercise]) -> some View {

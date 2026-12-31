@@ -30,7 +30,7 @@ const signals: { icon: IconSvgElement; title: string; text: string }[] = [
 
 // The sample morning, minute by minute: 20 on, a break, 14 on, a half-hour call, and so on.
 const morning: { icon: IconSvgElement; what: string; time: string; result: string }[] = [
-  { icon: ViewIcon, what: "First break", time: "9:20 AM", result: "20 seconds at the window" },
+  { icon: ViewIcon, what: "First break", time: "9:20 AM", result: "30 seconds at the window" },
   { icon: ComputerVideoCallIcon, what: "Standup", time: "9:35 AM", result: "Camera’s on, so the timer waits" },
   { icon: PlayIcon, what: "Call over", time: "10:05 AM", result: "Timer picks up where it was" },
   { icon: Coffee02Icon, what: "Coffee", time: "10:55 AM", result: "You’re away, so it waits again" },

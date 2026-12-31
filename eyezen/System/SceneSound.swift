@@ -3,7 +3,7 @@ import AVFoundation
 /// A break scene's sound: a soft tone and its own loop, which fade in and out with it, and the small sounds that
 /// belong to a moment, such as a drop landing in the pond.
 final class SceneSound {
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private let bed = AVAudioPlayerNode()
     private let tone = AVAudioPlayerNode()
     /// Enough for the drops that can still be heard at once.
@@ -35,9 +35,12 @@ final class SceneSound {
                 guard !Task.isCancelled else { return }
                 self?.buffers[name] = read?.buffer
             }
-            guard !Task.isCancelled, let self, self.connect(loop: scene.loop, tone: withTone ? scene.tone.rawValue : nil) else { return }
+            let tone = withTone ? scene.tone.rawValue : nil
+            guard !Task.isCancelled, let self, self.connect(loop: scene.loop, tone: tone) else { return }
             self.fade(to: Float(volume), over: 2.5)
-            await self.follow(scene, began: began)
+            await self.follow(scene, began: began) {
+                if self.connect(loop: scene.loop, tone: tone) { self.fade(to: Float(volume), over: 1) }
+            }
         }
     }
 
@@ -73,6 +76,9 @@ final class SceneSound {
         }
         mixer.outputVolume = 0
         do { try engine.start() } catch { return false }
+        // Whatever was still waiting to be played, if the engine stopped by itself.
+        bed.stop()
+        tone.stop()
         bed.scheduleBuffer(sound, at: nil, options: .loops)
         bed.play()
         if let hum {
@@ -82,10 +88,12 @@ final class SceneSound {
         return true
     }
 
-    /// Plays each moment's sound as it comes, a little ahead so it lands on time.
-    private func follow(_ scene: BreakScene, began: Date) async {
+    /// Plays each moment's sound as it comes, a little ahead so it lands on time. macOS stops the engine when the
+    /// output changes, as when headphones are plugged in; `restart` is for picking the sound up again.
+    private func follow(_ scene: BreakScene, began: Date, restart: () -> Void) async {
         var heard = Date.now.timeIntervalSince(began)
         while !Task.isCancelled {
+            if !engine.isRunning { restart() }
             let now = Date.now.timeIntervalSince(began), ahead = now + 0.3
             for cue in scene.cues(heard, ahead) { play(cue, in: max(0, cue.at - now)) }
             heard = ahead

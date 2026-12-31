@@ -49,7 +49,7 @@ export function TimerPicture({ className }: { className?: string }) {
 const CX = 18.5;
 const CY = 12.5;
 
-/** An eye whose iris fills over twenty steps. `lid` closes it, from 0 to 1. */
+/** An eye whose iris fills over thirty steps. `lid` closes it, from 0 to 1. */
 function eye(filled: number, lid: number) {
   return plot(W, H, (x, y) => {
     const dx = (x - CX) / 18.8;
@@ -62,19 +62,19 @@ function eye(filled: number, lid: number) {
     if (away < 2.7) return "y";
     if (away < 7.9) {
       const turn = (Math.atan2(x - CX, CY - y) / (Math.PI * 2) + 1) % 1;
-      if (away > 4.4 && away < 6.9 && turn * 20 < filled) return "g";
+      if (away > 4.4 && away < 6.9 && turn * 30 < filled) return "g";
       return "k";
     }
     return "s";
   });
 }
 
-/** Twenty seconds: the ring round the pupil fills once a second, then the eye blinks. */
+/** Thirty seconds: the ring round the pupil fills once a second, then the eye blinks. */
 export function EyePicture({ className }: { className?: string }) {
   const [ref, step] = useSteps<HTMLDivElement>(125);
-  const cycle = step % 184;
-  const filled = step === 0 ? 14 : Math.min(20, Math.floor(cycle / 8));
-  const blink = [0.35, 0.8, 1, 1, 0.8, 0.35][cycle - 170] ?? 0;
+  const cycle = step % 264;
+  const filled = step === 0 ? 21 : Math.min(30, Math.floor(cycle / 8));
+  const blink = [0.35, 0.8, 1, 1, 0.8, 0.35][cycle - 250] ?? 0;
   return (
     <div ref={ref} className={className}>
       <DotPicture rows={eye(filled, blink)} />

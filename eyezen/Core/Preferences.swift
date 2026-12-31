@@ -150,7 +150,8 @@ final class Preferences {
 
     // MARK: Derived
 
-    static let currentOnboardingVersion = 2
+    /// Raised when the welcome has enough new in it to show again after an update.
+    static let currentOnboardingVersion = 3
 
     var needsOnboarding: Bool { onboardingVersion < Self.currentOnboardingVersion }
 
@@ -189,7 +190,7 @@ final class Preferences {
         if let preset = TimerConfig.preset(mode) { return preset }
         return TimerConfig(
             focus: max(1, customFocusMinutes) * 60,
-            shortBreak: max(5, customBreakSeconds),
+            shortBreak: max(Exercise.shortest, customBreakSeconds),
             longBreak: customLongBreaksEnabled ? max(1, customLongBreakMinutes) * 60 : nil,
             longBreakEvery: max(2, customLongBreakEvery)
         )

@@ -60,6 +60,7 @@ final class AppModel {
     @ObservationIgnored private var openPauses: [PauseReason: Pause] = [:]
     @ObservationIgnored private var watchers: [AnyObject] = []
     @ObservationIgnored private var launched = false
+    @ObservationIgnored var isQuitting = false
 
     init(container: ModelContainer = SharedModelContainer.shared, defaults: UserDefaults = .standard,
          claudeRoot: URL = ClaudeCodeLog.defaultRoot) {
@@ -271,7 +272,10 @@ final class AppModel {
         }
     }
 
+    /// The first time, the timer starts over, so nobody's first break comes straight after the welcome.
     func completeOnboarding() {
+        guard prefs.needsOnboarding else { return }
+        if prefs.onboardingVersion == 0 { engine.reconfigure(restart: true) }
         prefs.onboardingVersion = Preferences.currentOnboardingVersion
     }
 

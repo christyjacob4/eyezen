@@ -21,7 +21,7 @@ const steps = [
     picture: <DotPicture rows={faraway.rows} />,
   },
   {
-    title: "For 20 seconds",
+    title: "For 30 seconds",
     text: "Then it’s all back where you left it.",
     color: "bg-cream",
     picture: <EyePicture />,
@@ -29,7 +29,7 @@ const steps = [
 ];
 
 const rhythms = [
-  { name: "Eye Care", text: "20 minutes, then 20 seconds", focus: 20, rest: 1 / 3 },
+  { name: "Eye Care", text: "20 minutes, then 30 seconds", focus: 20, rest: 0.5 },
   { name: "Pomodoro", text: "25 minutes, then 5", focus: 25, rest: 5 },
   { name: "Deep Work", text: "50 minutes, then 10", focus: 50, rest: 10 },
   { name: "Custom", text: "Any rhythm you like", focus: 35, rest: 5 },
@@ -39,7 +39,7 @@ const rhythms = [
 function hour(focus: number, rest: number) {
   return plot(20, 3, (x, y) => {
     const minute = y * 20 + x;
-    // A 20-second break doesn't take up a minute, so it marks the one it falls in.
+    // A 30-second break doesn't take up a minute, so it marks the one it falls in.
     if (rest < 1) return minute % focus === focus - 1 ? "y" : "g";
     return minute % (focus + rest) >= focus ? "y" : "g";
   });
@@ -54,8 +54,8 @@ export function Twenty() {
       </div>
 
       <div className={cn(wide, "mt-24 sm:mt-32 lg:mt-[132px]")}>
-        <CenterHead id="how-title" title={<>Twenty, twenty, twenty</>}>
-          The 20-20-20 rule is simple. Remembering it isn&rsquo;t, so Eyezen does it for you.
+        <CenterHead id="how-title" title={<>Twenty, twenty, thirty</>}>
+          The 20-20-20 rule, with ten more seconds to rest. Remembering it is the hard part, so Eyezen does it for you.
         </CenterHead>
 
         <ol className="mt-12 grid gap-4 sm:mt-14 md:grid-cols-3 lg:gap-6">

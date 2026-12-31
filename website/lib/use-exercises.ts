@@ -5,7 +5,7 @@ import { useInView } from "motion/react";
 import { exercises, longBreakExercises, shortBreakExercises, type Exercise } from "@/lib/exercises";
 
 type State = { index: number; remaining: number };
-type Action = { type: "tick" | "skip" | "restart" } | { type: "select"; index: number };
+type Action = { type: "tick" } | { type: "select"; index: number };
 
 const start = (index: number): State => ({ index, remaining: exercises[index].seconds });
 
@@ -15,10 +15,6 @@ function reducer(state: State, action: Action): State {
       return state.remaining <= 1 ? start((state.index + 1) % exercises.length) : { ...state, remaining: state.remaining - 1 };
     case "select":
       return start(action.index);
-    case "skip":
-      return start((state.index + 1) % exercises.length);
-    case "restart":
-      return start(state.index);
   }
 }
 
@@ -42,8 +38,6 @@ export function useExercises<E extends HTMLElement = HTMLDivElement>() {
 
   const current = exercises[state.index];
   const group = current.longBreakOnly ? longBreakExercises : shortBreakExercises;
-  const restart = () => dispatch({ type: "restart" });
-  const skip = () => dispatch({ type: "skip" });
 
   const running = {
     inView,
@@ -51,8 +45,6 @@ export function useExercises<E extends HTMLElement = HTMLDivElement>() {
     remaining: state.remaining,
     elapsed: current.seconds - state.remaining,
     select: (id: Exercise["id"]) => dispatch({ type: "select", index: exercises.findIndex((e) => e.id === id) }),
-    skip,
-    restart,
     screenProps: {
       exercise: current,
       remaining: state.remaining,
@@ -60,8 +52,6 @@ export function useExercises<E extends HTMLElement = HTMLDivElement>() {
       playing: inView,
       clock: current.longBreakOnly ? "Long break" : "Eye break",
       status: `${group.findIndex((e) => e.id === current.id) + 1} of ${group.length}`,
-      secondary: { label: "Restart", onClick: restart },
-      onSkip: skip,
     },
   };
   return [ref, running] as const;

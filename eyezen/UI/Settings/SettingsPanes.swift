@@ -79,7 +79,7 @@ struct BreaksPane: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Strict mode")
-                            Text("Hide the Skip button. Snoozes still apply.")
+                            Text("Esc won't end a break early. Snoozes still apply.")
                                 .font(.system(size: 11))
                                 .foregroundStyle(.soft)
                         }

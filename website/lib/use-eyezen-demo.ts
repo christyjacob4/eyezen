@@ -7,7 +7,7 @@ import { formatClock } from "@/lib/format";
 import { dayStats } from "@/lib/sample-data";
 
 const FOCUS_SECONDS = 20 * 60;
-const BREAK_SECONDS = 20;
+const BREAK_SECONDS = 30;
 /** 6:02 PM, at the end of the sample Sunday. */
 const OPENING_TIME = (18 * 60 + 2) * 60;
 
@@ -17,7 +17,6 @@ type State = {
   total: number;
   paused: boolean;
   onBreak: boolean;
-  byHand: boolean;
   breakLeft: number;
   breaks: number;
 };
@@ -30,7 +29,6 @@ const initialState: State = {
   total: FOCUS_SECONDS,
   paused: false,
   onBreak: false,
-  byHand: false,
   breakLeft: BREAK_SECONDS,
   breaks: dayStats.breaksTaken,
 };
@@ -38,7 +36,6 @@ const initialState: State = {
 const backToWork = (state: State): State => ({
   ...state,
   onBreak: false,
-  byHand: false,
   paused: false,
   remaining: FOCUS_SECONDS,
   total: FOCUS_SECONDS,
@@ -58,7 +55,7 @@ function reducer(state: State, action: Action): State {
     case "togglePause":
       return { ...state, paused: !state.paused };
     case "breakNow":
-      return { ...state, onBreak: true, byHand: true, breakLeft: BREAK_SECONDS };
+      return { ...state, onBreak: true, breakLeft: BREAK_SECONDS };
     case "snooze": {
       const remaining = state.remaining + 5 * 60;
       return { ...state, remaining, total: Math.max(state.total, remaining) };
@@ -149,10 +146,7 @@ export function useEyezenDemo<E extends HTMLElement = HTMLDivElement>() {
       playing: inView,
       clock: timeOfDay(state.now),
       status: `Break ${state.breaks + 1} today`,
-      secondary: { label: "Snooze 5 min", hint: "S", onClick: () => dispatch({ type: "snoozeBreak" }) },
-      onSkip: skip,
-      skipHint: "esc",
-      focusSkip: state.byHand,
+      onEnd: skip,
     },
   };
   return [ref, demo] as const;
