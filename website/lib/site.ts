@@ -16,10 +16,12 @@ export const site = {
   tagline: "Focus deeply. Rest your eyes.",
   description:
     "Eyezen is a macOS menu bar app that rests your eyes with the 20-20-20 rule, guides short eye exercises, and shows you where the day went. Free to download.",
-  // Downloads and bug reports live in a public repo; the source repo is private.
+  // Downloads and bug reports have a repo of their own.
   releases: "https://github.com/christyjacob4/eyezen-releases/releases",
   issues: "https://github.com/christyjacob4/eyezen-releases/issues",
   dmg: "https://github.com/christyjacob4/eyezen-releases/releases/latest/download/Eyezen.dmg",
+  /** Puts Eyezen in Applications and opens it, with no warning from macOS (Config/install.sh). */
+  install: "curl -fsSL https://eyezen.dev/install | sh",
   brew: "brew install --cask christyjacob4/eyezen/eyezen",
   requirement: "macOS 26 or later",
   support: "support@eyezen.dev",
